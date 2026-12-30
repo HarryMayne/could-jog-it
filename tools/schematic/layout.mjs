@@ -90,11 +90,11 @@ export const LINES = {
 }
 /** Label sides chosen by eye where the automatic choice is poor. */
 export const SIDES = Object.fromEntries(`
-royal-oak s westbourne-park s ladbroke-grove n latimer-road s kensal-green n queens-park n kilburn-park s maida-vale ne warwick-avenue e willesden-junction nw paddington s1 edgware-road n edgware-road-bakerloo s marylebone s baker-street nw regents-park se
-great-portland-street n euston-square n euston ne1 farringdon n1 barbican s finchley-road e finchley-road-and-frognal n west-hampstead sw hampstead-heath s gospel-oak se kentish-town-west n camden-road s kilburn-high-road n south-hampstead n
+ westbourne-park s ladbroke-grove n latimer-road s kensal-green n queens-park n maida-vale ne warwick-avenue e willesden-junction nw paddington s1 edgware-road-bakerloo s marylebone s baker-street nw kings-cross-st-pancras se1 regents-park s
+great-portland-street n euston-square n euston ne1 farringdon n1 barbican s west-hampstead sw hampstead-heath s gospel-oak se kentish-town-west n camden-road s kilburn-high-road n 
 south-kensington s sloane-square s victoria nw st-jamess-park n westminster sw embankment se gloucester-road sw ravenscourt-park n stamford-brook s turnham-green n hammersmith s barons-court n west-kensington s chiswick-park s acton-town n south-ealing s northfields n
 east-acton n white-city s north-acton s west-acton s queensway n lancaster-gate s marble-arch n bond-street sw holborn ne chancery-lane s holland-park s
-highbury-and-islington se canonbury n dalston-kingsland n dalston-junction sw caledonian-road w stratford se maryland n blackhorse-road n tottenham-hale n seven-sisters nw south-tottenham s stamford-hill w
+highbury-and-islington se canonbury n dalston-kingsland n dalston-junction sw stratford se maryland n tottenham-hale n seven-sisters nw south-tottenham s stamford-hill w
 `.trim().split(/\s+/).reduce((a, x, i, all) => i % 2 ? [...a, [all[i - 1], x]] : a, []))
 // The Thames: matching reaches, ends pinned at landmarks. Real one from known bridge and bend positions (our own rough trace, lon,lat).
 export const RIVER = {

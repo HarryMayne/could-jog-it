@@ -24,7 +24,7 @@ function geographic(net: Network): Drawing {
   return { box: bounds([...at.values()]), stroke: 4, font: 5, leading: 5, at, marks: new Map([...at].map(([k, p]) => [k, path([p, p])])), segs, labels: [], diagram: false }
 }
 
-const FONT = 1.25
+const FONT = 1.05
 function diagram(net: Network, sch: Schematic, broad: boolean): Drawing {
   // Track to colour in is broader, with room for a felt tip
   const STROKE = broad ? 0.95 : 0.72, PITCH = broad ? 1.05 : 0.85

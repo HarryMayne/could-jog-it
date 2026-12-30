@@ -96,6 +96,6 @@ function label(view, size, scale) {
   for (let pass = 0, moved = 1; moved && pass < 30; pass++) { moved = 0; pick.forEach((q, i) => { let c = cost(i, q); for (const o of opts[i]) { const k = cost(i, o); if (k < c - .01) { c = k; pick[i] = o; moved = 1 } } }) }
   pick.forEach((q, i) => { stations[L[i].s.id][view] = q.d + (q.i || ''); if (view === 'd') pick.slice(i + 1).forEach((r, j) => { if (over(q.b, r.b) > .35) warn.push(`labels touch: ${L[i].s.id} ${q.d} and ${L[i + 1 + j].s.id} ${r.d}`) }) })
 }
-label('d', 1.25, 1); label('g', 1.7, 1)
+label('d', 1.05, 1); label('g', 1.7, 1)
 writeFileSync(new URL('public/data/schematic.json', root), JSON.stringify(sch))
 console.log(warn.join('\n')); console.log(`${Object.keys(stations).length} stations, ${edges.length} edges, ${edges.reduce((a, e) => a + e.n, 0)} points, ${warn.length} warnings`)
