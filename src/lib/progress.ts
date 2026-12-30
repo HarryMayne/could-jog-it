@@ -10,7 +10,7 @@ export interface Progress {
   edges: Map<string, Set<string>>
   stations: Set<string>; kmDone: number; kmTotal: number; stationsTotal: number
   runsDone: Set<string>; runsStarted: Set<string>
-  /** entry id -> 1, 2, 3... in date order: "Run 1 of 43" */
+  /** entry id -> "Run 1 of 43", in the order runs were started. Every part of a split run shares its number. */
   number: Map<string, number>
 }
 /** Same measure as run.straightKm, but only the stretches covered; each index pair counts once. */
@@ -30,6 +30,10 @@ export function progress(net: Network, log: Log): Progress {
     if (got.size) p.runsStarted.add(r.id)
     if (got.size >= r.stations.length - 1) p.runsDone.add(r.id)
   }
-  ;[...log.entries].filter(e => run.has(e.runId)).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)).forEach((e, i) => p.number.set(e.id, i + 1))
+  const nth = new Map<string, number>()
+  for (const e of [...log.entries].filter(e => run.has(e.runId)).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))) {
+    if (!nth.has(e.runId)) nth.set(e.runId, nth.size + 1)
+    p.number.set(e.id, nth.get(e.runId)!)
+  }
   return p
 }
