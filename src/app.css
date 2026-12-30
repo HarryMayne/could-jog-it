@@ -1,0 +1,26 @@
+@import '@fontsource/hammersmith-one';
+@import '@fontsource-variable/cabin';
+@import '@fontsource/reenie-beanie';
+:root {
+  color-scheme: light dark;
+  --display: 'Hammersmith One', 'Gill Sans', sans-serif;   /* a Johnston-inspired face */
+  --body: 'Cabin Variable', 'Gill Sans', sans-serif;
+  --hand: 'Reenie Beanie', cursive;                        /* captions people wrote, only */
+  --page: light-dark(#e4eaf2, #10142e);
+  --card: light-dark(#ffffff, #1b2145);
+  --ink: light-dark(#1a1f4d, #edf1fb);
+  --muted: light-dark(#5a6186, #a3abd0);
+  --rule: light-dark(#c5cee0, #333b69);
+  --unrun: light-dark(#bcc5d6, #3a426d);                   /* track nobody has run yet */
+  --tape: #ffc83d;
+  --signal: light-dark(#d5282a, #ff6a62);
+  --river: light-dark(#cfe0ef, #1b2b55);
+  --northern: light-dark(#000000, #ffffff);                /* the Northern line has to flip in the dark */
+}
+* { box-sizing: border-box }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 1rem/1.5 var(--body) }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.1; margin: 0; text-wrap: balance }
+button, input, select, textarea { font: inherit; color: inherit }
+:focus-visible { outline: 3px solid var(--tape); outline-offset: 2px }
+.boot { padding: 2rem }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important } }

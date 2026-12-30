@@ -1,0 +1,35 @@
+import type { Entry, Log, Network, Run } from './types'
+const R = Math.PI / 180
+export const edgeKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`)
+export function km(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
+  const x = Math.sin((b.lat - a.lat) * R / 2) ** 2 + Math.cos(a.lat * R) * Math.cos(b.lat * R) * Math.sin((b.lon - a.lon) * R / 2) ** 2
+  return 12742 * Math.asin(Math.sqrt(x))
+}
+export interface Progress {
+  /** line id -> set of edgeKey() run on that line. Shared track fills one line at a time. */
+  edges: Map<string, Set<string>>
+  stations: Set<string>; kmDone: number; kmTotal: number; stationsTotal: number
+  runsDone: Set<string>; runsStarted: Set<string>
+  /** entry id -> 1, 2, 3... in date order: "Run 1 of 43" */
+  number: Map<string, number>
+}
+/** Same measure as run.straightKm, but only the stretches covered; each index pair counts once. */
+const steps = (es: Entry[]) => { const s = new Set<number>(); for (const e of es) for (const [a, b] of e.done) for (let i = Math.min(a, b); i < Math.max(a, b); i++) s.add(i); return s }
+export function progress(net: Network, log: Log): Progress {
+  const st = new Map(net.stations.map(s => [s.id, s])); const run = new Map(net.runs.map(r => [r.id, r]))
+  const p: Progress = { edges: new Map(net.lines.map(l => [l.id, new Set()])), stations: new Set(), kmDone: 0, kmTotal: 0, stationsTotal: net.stations.length, runsDone: new Set(), runsStarted: new Set(), number: new Map() }
+  const len = (r: Run, i: number) => km(st.get(r.stations[i])!, st.get(r.stations[i + 1])!)
+  for (const r of net.runs) {
+    for (let i = 0; i < r.stations.length - 1; i++) p.kmTotal += len(r, i)
+    const got = steps(log.entries.filter(e => e.runId === r.id))
+    for (const i of got) {
+      if (i < 0 || i >= r.stations.length - 1) continue
+      p.kmDone += len(r, i); p.edges.get(r.line)!.add(edgeKey(r.stations[i], r.stations[i + 1]))
+      p.stations.add(r.stations[i]); p.stations.add(r.stations[i + 1])
+    }
+    if (got.size) p.runsStarted.add(r.id)
+    if (got.size >= r.stations.length - 1) p.runsDone.add(r.id)
+  }
+  ;[...log.entries].filter(e => run.has(e.runId)).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)).forEach((e, i) => p.number.set(e.id, i + 1))
+  return p
+}
