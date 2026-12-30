@@ -14,6 +14,6 @@
     {#await load() then m}<m.default world={w} id={route.current.id} query={route.current.query} />{/await}
   {:else}
     <!-- Home owns the map and shows run and station pages as panels over it -->
-    <Home world={w} page={route.current.page} id={route.current.id} />
+    <Home world={w} page={route.current.page} id={route.current.id} query={route.current.query} />
   {/if}
 {:catch e}<p class="boot">The map data did not load. Check your connection and refresh. ({e.message})</p>{/await}

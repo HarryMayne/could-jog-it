@@ -2,8 +2,9 @@
   import type { World } from '../data'
   import type { Run } from '../types'
   import { cleanName, lineName, share, stName, stretch } from './helpers'
-  let { world, run }: { world: World; run: Run } = $props()
-  let open = $state(false), name = $state(''), from = $state(0), said = $state(''), field: HTMLInputElement | undefined = $state()
+  let { world, run, start = false }: { world: World; run: Run; start?: boolean } = $props()
+  // svelte-ignore state_referenced_locally
+  let open = $state(start), name = $state(''), from = $state(0), said = $state(''), field: HTMLInputElement | undefined = $state()
   // svelte-ignore state_referenced_locally
   let to = $state(run.stations.length - 1)
   const who = $derived(cleanName(name)), a = $derived(Math.min(from, to)), b = $derived(Math.max(from, to))
@@ -25,13 +26,13 @@
       <label class="field"><span>Leaves at</span><select bind:value={to}>{#each run.stations as id, i}<option value={i}>{stName(world, id)}</option>{/each}</select></label>
     </div>
     {#if a === b}<p class="msg">Pick two different stations.</p>{:else}
-      <div class="row">{#if canShare}<button class="btn" onclick={send}>Share link</button>{/if}<button class="btn" class:plain={canShare} onclick={copy}>Copy link</button><a class="link tap" href={url.slice(url.indexOf('#'))}>See what they get</a></div>
+      <div class="row">{#if canShare}<button class="btn" onclick={send}>Share link</button>{/if}<button class="btn" class:plain={canShare} onclick={copy}>Copy link</button><a class="link tap" href={url.slice(url.indexOf('#'))}>See the invite</a></div>
       <p class="msg" role="status">{said}</p>
       <label class="field"><span>The link</span><input readonly value={url} onfocus={e => e.currentTarget.select()} /></label>
     {/if}
   </div>
 {/if}
 <style>
-  .box { flex: 1 1 100%; display: grid; gap: .8rem; padding: 1rem; background: var(--page); border-radius: 6px } h2 { font-size: 1.25rem }
+  .box { --line: var(--page); --on-line: var(--ink); flex: 1 1 100%; display: grid; gap: .9rem; padding: 1.3rem; background: var(--page); color: var(--ink); border-radius: 24px } h2 { font-size: 1.4rem }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem } .msg { margin: 0 } .msg:empty { display: none }
 </style>

@@ -2,25 +2,28 @@
   import type { World } from '../data'
   import type { Progress } from '../progress'
   import type { Run } from '../types'
-  import { lineName, lineStyle, n1, plannedDate, runName, shortDate, status } from './helpers'
-  let { world, progress, run }: { world: World; progress: Progress; run: Run } = $props()
-  const line = $derived(world.line.get(run.line)!), s = $derived(status(world, progress, run.id)), date = $derived(plannedDate(world, run.id))
+  import { covered, dayMonth, lineName, lineStyle, plannedDate, runKm, runName, shots, spread, status } from './helpers'
+  import Snap from './Snap.svelte'
+  let { world, progress, run, dots = false }: { world: World; progress: Progress; run: Run; dots?: boolean } = $props()
+  const line = $derived(world.line.get(run.line)!), s = $derived(status(world, progress, run.id)), entries = $derived(world.log.entries.filter(e => e.runId === run.id))
+  const been = $derived(covered(run, entries)), pics = $derived(dots ? spread(entries.flatMap(e => shots(run, e)), 8) : [])
+  const date = $derived(s === 'planned' ? plannedDate(world, run.id) : undefined)
 </script>
-<a href="#/run/{run.id}" style={lineStyle(line)}>
-  <span class="bar {s}" aria-hidden="true"></span>
-  <span class="what"><b>{runName(world, run)}</b><span class="quiet">{lineName(line)}</span></span>
-  <span class="num"><b>{n1(world.routes[run.id]?.km ?? run.straightKm)} km</b><span class="quiet">{s === 'done' ? 'Done' : s === 'part' ? 'Part done' : s === 'planned' ? shortDate(date!) : ''}</span></span>
+<a href="#/run/{run.id}" class:done={s === 'done'} class:dots style={lineStyle(line)}>
+  <i class="key" aria-hidden="true"></i>
+  <strong>{runName(world, run)}<span class="sr">, {lineName(line)}{s === 'done' ? ', done' : s === 'part' ? ', part done' : ''}</span></strong>
+  <span class="km">{date && dots ? dayMonth(date) : `${runKm(world, run)} km`}</span>
+  {#if dots}<span class="stops" aria-hidden="true">{#if s === 'done' && pics.length}{#each pics as p}<span class="pic"><Snap photo={p.photo} alt="" /></span>{/each}{:else}{#each run.stations as _, i}<i class:been={been.has(i)}></i>{/each}{/if}</span>{/if}
 </a>
 <style>
-  a { display: flex; gap: .8rem; align-items: stretch; padding: .5rem .3rem; min-height: 56px; color: inherit; text-decoration: none; border-radius: 6px }
-  a:hover { background: var(--page) }
-  b { font: 400 1.02rem/1.2 var(--display); display: block }
-  .quiet { font-size: .92rem; line-height: 1.3 }
-  .what { flex: 1; min-width: 0; align-self: center }
-  .num { flex: none; text-align: right; align-self: center }
-  /* An outline until it is run: colour is earned */
-  .bar { flex: none; width: 12px; border: 2px solid var(--line); border-radius: 3px; position: relative; overflow: hidden }
-  .bar { box-shadow: 0 0 0 1px light-dark(transparent, var(--muted)) }
-  .bar.done { background: var(--line) }
-  .bar.part::after { content: ''; position: absolute; inset: 50% 0 0; background: var(--line) }
+  a { display: grid; grid-template-columns: 14px 1fr auto; gap: .8rem; align-items: center; min-height: 54px; padding: .7rem 1.2rem; border-radius: var(--r-start, var(--r, 8px)) var(--r-start, var(--r, 8px)) var(--r-end, var(--r, 8px)) var(--r-end, var(--r, 8px)); background: var(--soft); color: inherit; text-decoration: none; transition: scale .3s var(--spring) }
+  a:active { scale: .985 }
+  strong { font-weight: 500; line-height: 1.2 } .done strong { font-weight: 650 }
+  .km { font-variant-numeric: tabular-nums; white-space: nowrap }
+  .key { width: 14px; height: 14px; border-radius: 50%; background: var(--line) }
+  .done { background: var(--line); color: var(--on-line) } .done .key { background: var(--on-line) }
+  .dots { grid-template-columns: 300px 78px 1fr } .dots .key { display: none } .dots .km { text-align: right }
+  .stops { display: flex; flex-wrap: wrap; gap: 3px; padding-left: .6rem } .stops i { width: 13px; height: 13px; border-radius: 50%; background: color-mix(in oklab, var(--line) 34%, var(--page)) } .stops .been { background: var(--line) } .done .stops i { background: var(--on-line) }
+  .pic { width: 40px; height: 40px; border-radius: 10px; overflow: hidden } .pic :global(img), .pic :global(.broken) { height: 40px; aspect-ratio: 1; border-radius: 0; font-size: 0 }
+  @media (max-width: 759px) { .dots { grid-template-columns: 1fr auto; row-gap: .6rem } .stops { grid-column: 1 / -1; padding: 0 } a { padding-inline: 1rem } }
 </style>

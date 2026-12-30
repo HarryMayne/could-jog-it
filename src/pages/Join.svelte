@@ -1,12 +1,12 @@
 <script lang="ts">
   import '../lib/ui/ui.css'
-  import { PEOPLE, SITE } from '../lib/config'
+  import { SITE } from '../lib/config'
   import type { World } from '../lib/data'
   import { progress } from '../lib/progress'
   import DemoBar from '../lib/ui/DemoBar.svelte'
   import Footer from '../lib/ui/Footer.svelte'
   import Gpx from '../lib/ui/Gpx.svelte'
-  import { cleanName, cleanStretch, isWhole, lineName, lineStyle, longDate, n1, plannedDate, share, stName, stretch, stretchKm } from '../lib/ui/helpers'
+  import { cleanName, cleanStretch, isWhole, lineName, lineStyle, longDate, n1, plannedDate, runName, share, stName, stretch, stretchKm } from '../lib/ui/helpers'
   import TubeMap from '../lib/map/TubeMap.svelte'
   import Sheet, { type Inset } from '../lib/ui/Sheet.svelte'
   let { world, id, query }: { world: World; id: string; query: URLSearchParams } = $props()
@@ -27,24 +27,33 @@
   <div class="stage">
     <Sheet bind:inset label="Invitation"><div class="pad">
       {#if run && line}
-        <h1 style={lineStyle(line)}>{name ? `${name}, come` : 'Come'} and run {whole && run.stations.length < 4 ? '' : 'a bit of '}the <span>{lineName(line)}</span></h1>
-        <p class="lead">{PEOPLE.join(' and ')} are running every Tube, DLR, Overground and Elizabeth line, with a selfie at every station. They would like you in some of the photos.</p>
-        <div class="ask"><h2>{whole ? `All of it, ${where}` : where}</h2><p>About {n1(stretchKm(world, run, ...bit))} km, {bit[1] - bit[0] + 1} stations</p><p>{date ? longDate(date) : 'No date yet, so you can help pick one'}</p></div>
-        <div><p>Message {PEOPLE.join(' or ')} to say yes. They will tell you where and when to meet.</p><div class="row"><button class="btn" onclick={yes}>Send a yes</button><span role="status">{said}</span></div></div>
-        <section><h2>Your stations</h2><ol style={lineStyle(line)}>{#each run.stations.slice(bit[0], bit[1] + 1) as s}<li>{stName(world, s)}</li>{/each}</ol></section>
-        {#await geo then has}{#if has}<section><h2>The route</h2>{#if !whole}<p class="gap">This is the whole run. Join it at {stName(world, run.stations[bit[0]])}.</p>{/if}{#if world.routes[run.id]?.warnings?.length}<ul>{#each world.routes[run.id].warnings as warning}<li>{warning}</li>{/each}</ul>{/if}<Gpx id={run.id} /></section>{/if}{/await}
-        <p class="row"><a class="link tap" href="#/run/{run.id}">See the whole run</a><a class="link tap" href="#/">What is this?</a></p>
-      {:else}<h1>This invitation does not match a run</h1><p>The link may have been cut short. Ask for it again, or look at the map.</p><a class="btn" href="#/">See the map</a>{/if}
+        <article class="on-line" style={lineStyle(line)}>
+          <h1>{name ? `${name}, run` : 'Run'} {where} with us</h1>
+          <p class="facts"><b>{date ? longDate(date) : 'No date yet'}</b><br />{lineName(line)}, about {n1(stretchKm(world, run, ...bit))} km</p>
+          <button class="btn yes" onclick={yes}>Send a yes</button>
+          <p class="said" role="status">{said}</p>
+          <ol>{#each run.stations.slice(bit[0], bit[1] + 1) as s}<li>{stName(world, s)}</li>{/each}</ol>
+          {#await geo then has}{#if has}<Gpx id={run.id} />{#if !whole}<p class="covers">The file covers all of {runName(world, run)}.</p>{/if}{#if world.routes[run.id]?.warnings?.length}<ul>{#each world.routes[run.id].warnings as warning}<li>{warning}</li>{/each}</ul>{/if}{/if}{/await}
+        </article>
+        <p class="row"><a class="btn plain" href="#/run/{run.id}">{whole ? 'See the run' : 'See the whole run'}</a><a class="btn plain" href="#/">See the map</a></p>
+      {:else}<h1 class="lost">This invitation does not match a run</h1><a class="btn" href="#/">See the map</a>{/if}
       <Footer />
     </div></Sheet>
     <div class="map"><TubeMap {world} progress={p} selectedRun={run?.id ?? null} {inset} /></div>
   </div></div>
 <style>
   .app { position: fixed; inset: 0; height: 100dvh; display: flex; flex-direction: column; overflow: clip } .stage { position: relative; flex: 1; min-height: 0; overflow: clip } .map { position: absolute; inset: 0; z-index: 0 }
-  .pad { padding: 1.6rem; display: grid; gap: 1.5rem } .pad > * { min-width: 0 } p { margin: 0 }
-  h1 { font-size: clamp(1.9rem, 8.5vw, 2.7rem); overflow-wrap: anywhere } h1 span { background: var(--line); color: var(--on-line); padding: 0 .2em; box-decoration-break: clone; -webkit-box-decoration-break: clone } h2 { font-size: 1.35rem; margin-bottom: .3rem }
-  .lead { font-size: 1.05rem } .row { margin-top: .7rem } .gap { margin-bottom: .8rem }
-  .ask { position: relative; padding: 1.2rem 1rem .9rem; background: var(--page); rotate: -.6deg } .ask::before { content: ''; position: absolute; top: -10px; left: 24px; width: 70px; height: 21px; rotate: -4deg; background: var(--tape); opacity: .9 }
-  ol { list-style: none; margin: 0; padding: 0 0 0 1rem; border-left: 8px solid var(--line) } li { padding: .3rem 0 }
-  @media (max-width: 759px) { .pad { padding: .9rem 1.1rem 1rem } }
+  .pad { padding: 1.4rem }
+  article { padding: 1.6rem 1.5rem; border-radius: 28px; background: var(--line); color: var(--on-line) }
+  h1 { font-size: clamp(2.2rem, 9.6vw, 2.9rem); line-height: 1; letter-spacing: -.035em; font-weight: 680; overflow-wrap: break-word } .lost { margin: .6rem 0 1.4rem }
+  .facts { margin: 1.1rem 0 1.3rem; font-size: 1.15rem }
+  .yes { width: 100%; min-height: 56px; font-size: 1.15rem }
+  .said { margin-top: .7rem; font-weight: 500 } .said:empty { display: none }
+  ol { list-style: none; margin: 1.7rem 0 1.2rem; padding: 0 }
+  ol li { position: relative; display: flex; align-items: center; min-height: 44px; padding-left: 40px; font-size: 1.25rem; font-weight: 600; line-height: 1.15 }
+  ol li::before { content: ''; position: absolute; left: 8px; top: 50%; height: 100%; width: 8px; background: var(--on-line) } ol li:last-child::before { display: none }
+  ol li::after { content: ''; position: absolute; left: 0; top: calc(50% - 12px); width: 24px; height: 24px; border: 5px solid var(--on-line); border-radius: 50%; background: var(--line) }
+  .covers { margin-top: .8rem } ul { margin: .8rem 0 0; padding-left: 1.2rem } ul li + li { margin-top: .4rem }
+  .row { margin-top: 1.2rem }
+  @media (max-width: 759px) { .pad { padding: .6rem .8rem 1rem } }
 </style>

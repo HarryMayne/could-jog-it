@@ -30,17 +30,19 @@ Vite, Svelte 5 (runes), TypeScript, plain CSS. Hash routes, static build, GitHub
 The real log and photos live in a second repo, `could-jog-it-photos` (`log.json`, `photos/<entry-id>/*.jpg`), read over raw.githubusercontent.com, so uploads need no redeploy and never touch code.
 
 ## Design
-Subject: a tube map somebody has been scrapbooking on. The one bold idea is the **photo-booth strip**: station selfies hang in strips like the ones from a station photo booth, on the line's colour, a little crooked, taped down. Everything else is quiet.
-- Tokens are in `src/app.css`. Use them; add no new colours except line colours, which mean only that line.
-- Hammersmith One for headings, Cabin for text, Reenie Beanie only for things a person wrote (captions, notes, guest names on photos).
-- Unrun track is `--unrun`. Colour is earned by running it.
-- No all-caps labels, no eyebrow headings, no middle-dot joined metadata, no arrows on buttons, no gradients, no identical card grids.
+The map is the site. Beside it: one statement ("48 of 420 stations"), the next run on its line's colour, then a wall of every selfie. A run opens as a coloured block with its photos in station order, and the map follows as you scroll.
+- Tokens are in `src/app.css`. Use them; add no new colours except line colours, which mean only that line. `lineStyle` and `textOn` pick white or ink for text on a line colour.
+- Google Sans Flex (`src/fonts`, a subset with its licence) for everything. Hierarchy comes from size and weight.
+- Unrun track is the line's colour at 34%. Full colour is earned by running it.
+- One plain statement per screen. No taglines, subtitles, captions that explain the page, grey asides, quotes or slogans.
+- No all-caps labels, middle dots, arrows, emoji, borders, gradients or shadows on the page itself. Pill buttons, one primary. Joined blocks: large outer corners, small inner ones, 3px gaps.
+- Station names never touch each other or a track they do not belong to.
 - Phone first: people use this mid-run, one-handed. Tap targets 44px. Light and dark both. Keyboard and reduced motion work.
-- Copy: British English, plain, dry, short. No em dashes. "Overground", "Elizabeth line".
+- Copy: British English, plain, short. No em dashes. "Overground", "Elizabeth line".
 - Do not use the TfL roundel, TfL's map artwork or their typeface, or imply TfL is involved. The footer says it is unofficial.
 
 ## Privacy: this repo is public
 Never add surnames for Hal or guests, home addresses, meeting points or start times. Planned runs show a date only. Strip location data from every photo. Never commit a token or the upload password.
 
 ## Shared agent coordination
-Read AGENTS.md, docs/STATUS.md and agents/README.md before working. Codex main coordinates the first release; Gemini assignments and file ownership are in agents/BOARD.md.
+Read AGENTS.md, docs/STATUS.md and agents/README.md before working. Claude main coordinates; assignments and file ownership are in agents/BOARD.md.

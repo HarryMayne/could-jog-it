@@ -1,14 +1,18 @@
-/* Shared by the pages in this folder */
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .4rem 1.1rem; border: 2px solid var(--ink); border-radius: 6px; background: var(--ink); color: var(--card); font: 400 1rem/1.2 var(--display); text-decoration: none; cursor: pointer; text-align: center }
-.btn.plain { background: transparent; color: var(--ink) }
-.btn:hover { background: var(--muted); border-color: var(--muted); color: var(--card) }
-.btn:active { transform: translateY(1px) }
-.link { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px }
-.link:hover { text-decoration-thickness: 2px }
+/* Shared by every page */
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: .3rem 1.4rem; border: 0; border-radius: 99px; background: var(--ink); color: var(--page); font-weight: 600; line-height: 1.2; text-decoration: none; text-align: center; cursor: pointer; transition: scale .3s var(--spring) }
+.btn.plain { background: var(--soft); color: var(--ink) }
+.btn:active { scale: .96 }
+.btn:disabled { opacity: .45; cursor: default }
+/* On a panel painted in a line's colour */
+.on-line .btn { background: var(--on-line); color: var(--line) }
+.on-line .btn.plain { background: color-mix(in oklab, var(--on-line) 17%, var(--line)); color: var(--on-line) }
+.link { color: inherit; text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px }
 .tap { display: inline-flex; align-items: center; min-height: 44px }
-.hand { font: 400 1.7rem/1 var(--hand) }
-.quiet { color: var(--muted) }
-.row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center }
-.field { display: grid; gap: .2rem; min-width: 0 }
-.field > span { font-size: .9rem; color: var(--muted) }
-.field input, .field select { width: 100%; min-width: 0; min-height: 44px; padding: .3rem .6rem; border: 2px solid var(--rule); border-radius: 6px; background: var(--card); color: var(--ink) }
+.row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center }
+.say { font-size: clamp(2.4rem, 10vw, 3.1rem); line-height: 1; letter-spacing: -.03em } .say b { font-weight: 680 }
+.wide { width: 100%; max-width: 1120px; margin: 0 auto; padding: 1.4rem 1.6rem 3rem }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.field { display: grid; gap: .3rem; min-width: 0 }
+.field > span { font-weight: 500 }
+.field input, .field select { width: 100%; min-width: 0; min-height: 48px; padding: .3rem .9rem; border: 0; border-radius: 14px; background: var(--soft); color: var(--ink) }
+@media (max-width: 759px) { .wide { padding: .7rem 1.1rem 2rem } }

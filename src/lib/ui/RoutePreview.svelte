@@ -23,9 +23,9 @@
     <text x={Math.max(8, Math.min(v.W - 8, p[0]))} y={p[1] + (p[1] > v.dots[i ? 0 : v.dots.length - 1].p[1] ? 24 : -14)} text-anchor={p[0] < 110 ? 'start' : p[0] > v.W - 110 ? 'end' : 'middle'}>{stName(world, id)}</text>{/each}
 </svg>
 <style>
-  svg { display: block; width: 100%; height: auto; background: var(--page); border-radius: 6px }
+  svg { display: block; width: 100%; height: auto; background: var(--page) }
   path { fill: none; stroke-linejoin: round; stroke-linecap: round }
   .near { stroke: var(--unrun); stroke-width: 2; opacity: .7 } .under { stroke: var(--card); stroke-width: 9 } .route { stroke: var(--line); stroke-width: 4.5 }
   circle { fill: var(--card); stroke: var(--ink); stroke-width: 2.5 }
-  text { font: 400 14px var(--display); fill: var(--ink); paint-order: stroke; stroke: var(--page); stroke-width: 5px; stroke-linejoin: round }
+  text { font: 600 14px var(--body); fill: var(--ink); paint-order: stroke; stroke: var(--page); stroke-width: 5px; stroke-linejoin: round }
 </style>

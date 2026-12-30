@@ -1,18 +1,31 @@
 // Draws the map on a canvas and handles touch. All geometry is ready before the first frame: a frame only blends two sets of points.
 import type { World } from '../data'
 import { edgeKey, type Progress } from '../progress'
-import { buildEdges, buildRiver, labelLayout, project, type Edge, type Schematic } from './geometry'
+import { buildEdges, buildRiver, labelLayout, parseSide, project, KM, type Edge, type Schematic } from './geometry'
 
 export interface State {
   progress: Progress; view: 'diagram' | 'geographic'; selectedRun: string | null; selectedStation: string | null; planned: string[]
   inset: { top: number; right: number; bottom: number; left: number }; interactive: boolean; animateRun: string | null
+  /** Index into the selected run's stations: the camera follows it. */
+  at: number | null
 }
 interface Cam { x: number; y: number; z: number }
 interface MapEdge extends Edge { key: string; run: string; twin: boolean; at: Float32Array; w: number }
-interface Stop { id: string; name: string; d: number[]; g: [number, number]; side: [string, string]; pin: [number, number]; big: boolean; rank: number; tick: [number, number]; at: number[] }
+interface Stop { id: string; name: string; d: number[]; g: [number, number]; side: [string, string]; pin: [number, number]; big: boolean; rank: number; tick: [number, number]; at: number[]; line: string; end: { e: MapEdge; i: number } }
 type Box = [number, number, number, number]
 
-const MORPH = 1250, DRAW = 2400, MAX_Z = 34
+/** Real London, already projected to map units. Widths are in map units too. */
+interface Backdrop { park: Path2D; water: Path2D; boundary: Path2D; rivers: { w: number; p: Path2D }[] }
+interface Geo { features: { properties: { kind: string; width?: number }; geometry: { type: string; coordinates: any } }[] }
+
+const MORPH = 1250, DRAW = 2400, MAX_Z = 30
+// Sizes in map units, the ones the label solver in tools/schematic works with.
+const TRACK = .74, PITCH = 1.05, TEXT = 1.12
+const FONT = '"Google Sans Flex", system-ui, sans-serif'
+const LOOK = {
+  light: { text: '#1b2350', ring: '#16181d', park: '#e2f1dd', edge: '#dcdfe5', faint: .34 },
+  dark: { text: '#e9ecf4', ring: '#f3f4f6', park: '#1c2b22', edge: '#2c3039', faint: .42 },
+}
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x))
 const ease = (t: number) => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2
@@ -21,13 +34,13 @@ const LANDMARKS = new Set('kings-cross-st-pancras waterloo bank oxford-circus st
 
 export class MapEngine {
   private ctx: CanvasRenderingContext2D; private edges: MapEdge[]; private byRun = new Map<string, { e: MapEdge; back: boolean }[]>(); private stops: Stop[]; private stop = new Map<string, Stop>()
-  private river: { d: Float32Array; g: Float32Array }; private bounds: { d: Box; g: Box }
+  private river: { d: Float32Array; g: Float32Array }; private backdrop: Backdrop | null = null; private backdropFade = 0; private bounds: { d: Box; g: Box }
   private cam: Cam = { x: 85, y: 52, z: 5 }; private w = 0; private h = 0; private dpr = 1
   private t = 0; private morph: { from: number; to: number; t0: number; cam0: Cam; cam1: Cam } | null = null
   private fly: { t0: number; ms: number; a: Cam; b: Cam } | null = null; private vel = { x: 0, y: 0 }; private draw0 = 0; private labelFade = 1; private labelT = 0
   private raf = 0; private dirty = true; private dead = false; private off: (() => void)[] = []
-  private css = {} as Record<'page' | 'ink' | 'unrun' | 'river' | 'northern' | 'card', string>; private dark = false; private tint = new Map<string, string>()
-  private sprites = new Map<string, HTMLCanvasElement>(); private widths = new Map<string, number>(); private shown: { id: string; box: Box }[] = []; private kept = new Set<string>()
+  private css = {} as Record<'page' | 'ink' | 'unrun' | 'river' | 'northern' | 'focus', string>; private dark = false; private tint = new Map<string, string>()
+  private sprites = new Map<string, HTMLCanvasElement>(); private widths = new Map<string, number>(); private shown: { id: string; box: Box }[] = []; private kept = new Map<string, string>()
   private ptr = new Map<number, { x: number; y: number }>(); private press: { x: number; y: number; t: number; moved: boolean; multi: boolean } | null = null; private lastTap = { t: 0, x: 0, y: 0 }; private tapTimer = 0
   private home: 'centre' | 'fit' | 'free' = 'centre'
   private reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -42,19 +55,32 @@ export class MapEngine {
     const ends = new Set(world.net.runs.flatMap(r => [r.from, r.to]))
     const degree = new Map<string, number>(); for (const l of world.net.lines) for (const x of l.edges.flat()) degree.set(x, (degree.get(x) ?? 0) + 1)
     this.stops = world.net.stations.map(st => {
-      const m = sch.stations[st.id], side = (x: string): [string, number] => { const q = /^([nsew]+)(\d?)$/.exec(x)!; return [q[1], +q[2] || 0] }, a = side(m.d), b = side(m.g)
+      const m = sch.stations[st.id], a = parseSide(m.d), b = parseSide(m.g)
       const e = this.edges.find(e => e.a === st.id || e.b === st.id)!, i = e.a === st.id ? 0 : e.n - 1, j = i ? i - 1 : 1, dx = e.d[j * 4] - e.d[i * 4], dy = e.d[j * 4 + 1] - e.d[i * 4 + 1], l = Math.hypot(dx, dy) || 1
-      let tick: [number, number] = [-dy / l, dx / l]; const want = [a[0].includes('e') ? 1 : a[0].includes('w') ? -1 : 0, a[0].includes('s') ? 1 : a[0].includes('n') ? -1 : 0]
+      let tick: [number, number] = [-dy / l, dx / l]; const want = [a.side.includes('e') ? 1 : a.side.includes('w') ? -1 : 0, a.side.includes('s') ? 1 : a.side.includes('n') ? -1 : 0]
       if (tick[0] * want[0] + tick[1] * want[1] < 0) tick = [-tick[0], -tick[1]]
       const rank = (LANDMARKS.has(st.id) ? 20 : 0) + st.lines.length * 2 + (ends.has(st.id) ? 4 : 0)
-      return { id: st.id, name: st.name, d: m.p, g: project(st.lon, st.lat), side: [a[0], b[0]], pin: [a[1], 0], big: st.lines.length > 1 || m.p.length > 2 || (degree.get(st.id) ?? 0) > 2, rank, tick, at: m.p.map(() => 0) }
+      return { id: st.id, name: st.name, d: m.p, g: project(st.lon, st.lat), side: [m.d, m.g], pin: [a.pin, 0], big: st.lines.length > 1 || m.p.length > 2 || (degree.get(st.id) ?? 0) > 2, rank, tick, at: m.p.map(() => 0), line: e.line, end: { e, i } }
     })
     for (const q of this.stops) this.stop.set(q.id, q)
     this.river = buildRiver(sch)
     const span = (f: (q: Stop) => number[]): Box => { const p = this.stops.flatMap(f), x = p.filter((_, i) => i % 2 === 0), y = p.filter((_, i) => i % 2); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)] }
     this.bounds = { d: span(q => q.d), g: span(q => q.g) }
     this.t = s.view === 'diagram' ? 0 : 1; if (s.animateRun) this.draw0 = performance.now() + 350
-    this.theme(); this.listen(); this.resize(); document.fonts?.load('500 12px "Cabin Variable"').then(() => { this.sprites.clear(); this.widths.clear(); this.wake() })
+    this.theme(); this.listen(); this.resize(); document.fonts?.load(`500 12px ${FONT}`).then(() => { this.sprites.clear(); this.widths.clear(); this.wake() })
+  }
+  /** Hand over public/data/london.json once it has loaded. Projected once; after that each frame only strokes ready-made paths. */
+  setBackdrop(data: Geo) {
+    const b: Backdrop = { park: new Path2D(), water: new Path2D(), boundary: new Path2D(), rivers: [] }, rivers = new Map<number, Path2D>()
+    const add = (p: Path2D, c: any, closed: boolean) => {
+      if (typeof c[0][0] !== 'number') { for (const q of c) add(p, q, closed); return }
+      c.forEach((q: number[], i: number) => { const [x, y] = project(q[0], q[1]); i ? p.lineTo(x, y) : p.moveTo(x, y) }); if (closed) p.closePath()
+    }
+    for (const { properties: { kind, width }, geometry: g } of data.features) {
+      if (kind === 'park' || kind === 'water' || kind === 'boundary') add(b[kind], g.coordinates, true)
+      else { const w = width ?? 10; if (!rivers.has(w)) rivers.set(w, new Path2D()); add(rivers.get(w)!, g.coordinates, false) }
+    }
+    b.rivers = [...rivers].map(([w, p]) => ({ w: w / 1000 * KM, p })); this.backdrop = b; this.wake()
   }
   destroy() { this.dead = true; cancelAnimationFrame(this.raf); clearTimeout(this.tapTimer); this.off.forEach(f => f()) }
 
@@ -63,11 +89,12 @@ export class MapEngine {
     const inset = (['top', 'right', 'bottom', 'left'] as const).some(k => o.inset[k] !== s.inset[k])
     if (s.animateRun !== o.animateRun && s.animateRun) this.draw0 = performance.now() + 350
     if (s.view !== o.view) {
-      const to = s.view === 'diagram' ? 0 : 1, cam1 = s.selectedRun ? this.runCam(s.selectedRun) : this.home === 'free' ? this.carry(o.view === 'diagram' ? 0 : 1, to) : this.homeCam()
+      const to = s.view === 'diagram' ? 0 : 1, cam1 = s.selectedRun ? this.aim() : this.home === 'free' ? this.carry(o.view === 'diagram' ? 0 : 1, to) : this.homeCam()
       this.fly = null; this.vel = { x: 0, y: 0 }
       if (this.reduced.matches || !this.w) { this.t = to; this.morph = null; this.cam = cam1; this.labelFade = 1 } else this.morph = { from: this.t, to, t0: performance.now(), cam0: { ...this.cam }, cam1 }
-    } else if (s.selectedStation && (s.selectedStation !== o.selectedStation || inset)) this.reveal(s.selectedStation)
-    else if (s.selectedRun !== o.selectedRun || (inset && s.selectedRun)) { if (s.selectedRun) this.go(this.runCam(s.selectedRun)); else if (this.home !== 'free') this.go(this.homeCam()) }
+    } else if (s.selectedRun && s.at !== null && (s.at !== o.at || s.selectedRun !== o.selectedRun || inset)) this.go(this.aim())
+    else if (s.selectedStation && (s.selectedStation !== o.selectedStation || inset)) this.reveal(s.selectedStation)
+    else if (s.selectedRun !== o.selectedRun || (s.selectedRun && (inset || s.at !== o.at))) { if (s.selectedRun) this.go(this.aim()); else if (this.home !== 'free') this.go(this.homeCam()) }
     else if (inset && this.home !== 'free') this.go(this.homeCam())
     this.wake()
   }
@@ -93,6 +120,21 @@ export class MapEngine {
     if (b[0] > b[2]) return this.homeCam()
     const a = this.area(); return this.fitBox(b, Math.min(64, a.w * .13, a.h * .16))
   }
+  /** Where the selected run wants the camera: all of it, or one station with the next one each way in view. */
+  private aim(): Cam {
+    const run = this.world.run.get(this.s.selectedRun!), i = this.s.at, p = i === null ? null : this.place(i); if (!run || i === null || !p) return this.runCam(this.s.selectedRun!)
+    const near = [this.place(i - 1), this.place(i + 1)].filter(q => q !== null), a = this.area()
+    const dx = Math.max(1, ...near.map(q => Math.abs(q[0] - p[0]))), dy = Math.max(1, ...near.map(q => Math.abs(q[1] - p[1]))), padX = Math.min(90, a.w * .2), padY = Math.min(60, a.h * .18)
+    const z = clamp(Math.min((a.w / 2 - padX) / dx, (a.h / 2 - padY) / dy), .6, 13)
+    return { z, x: p[0] - (a.cx - this.w / 2) / z, y: p[1] - (a.cy - this.h / 2) / z }
+  }
+  /** The end of track that meets station i of the selected run. */
+  private endAt(i: number): { e: MapEdge; i: number } | null {
+    const id = this.world.run.get(this.s.selectedRun ?? '')?.stations[i]; if (!id) return null
+    for (const { e } of this.byRun.get(this.s.selectedRun!) ?? []) if (e.a === id) return { e, i: 0 }; else if (e.b === id) return { e, i: e.n - 1 }
+    return null
+  }
+  private place(i: number): [number, number] | null { const q = this.endAt(i); if (!q) return null; const v = q.e[this.s.view === 'diagram' ? 'd' : 'g']; return [v[q.i * 4], v[q.i * 4 + 1]] }
   /** Same place in the other view, judged by the nearest stations. */
   private carry(from: number, to: number): Cam {
     const a = this.area(), c = this.cam, px = c.x + (a.cx - this.w / 2) / c.z, py = c.y + (a.cy - this.h / 2) / c.z; let sx = 0, sy = 0, sw = 0
@@ -174,20 +216,23 @@ export class MapEngine {
   private theme() {
     const probe = document.createElement('span'); probe.style.display = 'none'; this.box.append(probe)
     const read = (v: string) => { probe.style.color = `var(--${v})`; return getComputedStyle(probe).color }
-    for (const k of ['page', 'ink', 'unrun', 'river', 'northern', 'card'] as const) this.css[k] = read(k)
+    for (const k of ['page', 'ink', 'unrun', 'river', 'northern', 'focus'] as const) this.css[k] = read(k)
     probe.remove(); this.dark = lum(rgb(this.css.page)) < .3; this.tint.clear(); this.sprites.clear()
   }
   private color(line: string) {
     let c = this.tint.get(line); if (c) return c
     c = line === 'northern' ? this.css.northern : this.world.line.get(line)!.color
     // The darkest lines vanish on the dark page, so lift them a little there.
-    const p = rgb(c); if (this.dark && lum(p) < .3) c = `rgb(${p.map(v => Math.round(mix(v, 255, .28))).join()})`
+    const p = rgb(c); if (this.dark && lum(p) < .4) c = `rgb(${p.map(v => Math.round(mix(v, 255, .3))).join()})`
     this.tint.set(line, c); return c
   }
+  /** Track nobody has run: the line's own colour, faded into the page. Black and grey lines use the plain grey instead. */
+  private faded(line: string) { return line === 'northern' || line === 'liberty' ? this.css.unrun : blend(this.color(line), this.css.page, this.look.faint) }
+  private get look() { return LOOK[this.dark ? 'dark' : 'light'] }
   private resize() {
     const w = this.box.clientWidth, h = this.box.clientHeight; if (!w || !h) return
     const first = !this.w; this.w = w; this.h = h; this.dpr = Math.min(devicePixelRatio || 1, this.s.interactive ? 2.5 : 3); this.canvas.width = Math.round(w * this.dpr); this.canvas.height = Math.round(h * this.dpr)
-    if (first || this.home !== 'free' || this.s.selectedRun) { this.fly = null; const c = this.s.selectedRun ? this.runCam(this.s.selectedRun) : this.homeCam(); if (this.morph) this.morph.cam1 = c; else this.cam = c }
+    if (first || this.home !== 'free' || this.s.selectedRun) { this.fly = null; const c = this.s.selectedRun ? this.aim() : this.homeCam(); if (this.morph) this.morph.cam1 = c; else this.cam = c }
     if (first && this.s.selectedStation && !this.s.selectedRun) { this.reveal(this.s.selectedStation); if (this.fly) { this.cam = (this.fly as { b: Cam }).b; this.fly = null } }
     this.dirty = true; cancelAnimationFrame(this.raf); this.raf = 0; this.frame(performance.now())
   }
@@ -203,17 +248,22 @@ export class MapEngine {
     else if (!this.ptr.size && Math.hypot(this.vel.x, this.vel.y) > .02) { this.cam.x -= this.vel.x * dt / this.cam.z; this.cam.y -= this.vel.y * dt / this.cam.z; const f = Math.exp(-dt / 190); this.vel.x *= f; this.vel.y *= f; this.limit(); more = true }
     const want = this.morph ? 0 : 1; if (this.labelFade !== want) { this.labelFade = this.reduced.matches ? want : clamp(this.labelFade + (want ? dt / 260 : -dt / 140), 0, 1); more = true }
     if (this.draw0 && now < this.draw0 + DRAW) more = true
+    if (this.backdrop && this.backdropFade < 1 && this.t > 0) { this.backdropFade = this.reduced.matches ? 1 : Math.min(1, this.backdropFade + dt / 400); more = true }
     if (this.dirty || more) { this.dirty = false; this.render(now) }
     if (more) this.wake()
   }
-  private line(z: number) { return clamp(z * .66, 1.7, 10) }
+  private line(z: number) { return clamp(z * TRACK, 1.7, 14) * mix(1, .85, this.t) }
 
   private render(now: number) {
-    const { ctx, cam, w, h, t, s } = this, z = cam.z, W = this.line(z), pitch = W * 1.2, ox = w / 2 - cam.x * z, oy = h / 2 - cam.y * z
+    const { ctx, cam, w, h, t, s } = this, z = cam.z, W = this.line(z), pitch = W * PITCH, ox = w / 2 - cam.x * z, oy = h / 2 - cam.y * z
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); ctx.fillStyle = this.css.page; ctx.fillRect(0, 0, w, h); ctx.lineJoin = 'round'; ctx.lineCap = 'round'
-    // river
-    const { d, g } = this.river; ctx.beginPath(); for (let i = 0; i < d.length; i += 2) { const x = mix(d[i], g[i], t) * z + ox, y = mix(d[i + 1], g[i + 1], t) * z + oy; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y) }
-    ctx.strokeStyle = this.css.river; ctx.lineWidth = Math.max(3, mix(2.3, 1.5, t) * z); ctx.stroke()
+    // The drawn river gives way to the real one, with the parks, as the map turns geographic.
+    const real = this.backdrop ? this.backdropFade * clamp((t - .35) / .65, 0, 1) : 0
+    if (real > 0) this.drawBackdrop(real, z, ox, oy)
+    if (real < 1) {
+      const { d, g } = this.river; ctx.beginPath(); for (let i = 0; i < d.length; i += 2) { const x = mix(d[i], g[i], t) * z + ox, y = mix(d[i + 1], g[i + 1], t) * z + oy; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y) }
+      ctx.globalAlpha = 1 - real; ctx.strokeStyle = this.css.river; ctx.lineWidth = Math.max(3, mix(2.6, 1, t) * z); ctx.stroke(); ctx.globalAlpha = 1
+    }
     // track
     for (const e of this.edges) {
       const a = e.at, d = e.d, g = e.g; let vis = 0
@@ -228,19 +278,27 @@ export class MapEngine {
     const stroke = (es: MapEdge[], c: string, wide: number, twin: boolean, casing = 0) => {
       if (!es.length) return; path(es)
       if (casing) { ctx.strokeStyle = this.css.page; ctx.lineWidth = wide + casing; ctx.stroke() }
-      ctx.strokeStyle = c; ctx.lineWidth = wide; ctx.stroke(); if (twin && wide > 2.2) { ctx.strokeStyle = this.css.page; ctx.lineWidth = wide * .36; ctx.stroke() }
+      ctx.strokeStyle = c; ctx.lineWidth = wide; ctx.stroke(); if (twin && wide > 2.2) { ctx.strokeStyle = this.css.page; ctx.lineWidth = wide * .34; ctx.stroke() }
     }
-    const grey = sel ? blend(this.css.unrun, this.css.page, .45) : this.css.unrun, lines = this.world.net.lines, groups = lines.map(l => ({ l, off: [] as MapEdge[], on: [] as MapEdge[] })), at = new Map(groups.map(q => [q.l.id, q]))
+    const lines = this.world.net.lines, groups = lines.map(l => ({ l, off: [] as MapEdge[], on: [] as MapEdge[] })), at = new Map(groups.map(q => [q.l.id, q])), back = (c: string, keep: number) => sel ? blend(c, this.css.page, keep) : c
     for (const e of this.edges) if (e.w && e.run !== sel) { const q = at.get(e.line)!; (s.progress.edges.get(e.line)?.has(e.key) && e.run !== animating ? q.on : q.off).push(e) }
-    for (const q of groups) stroke(q.off, grey, W, q.l.mode !== 'tube')
-    for (const q of groups) stroke(q.on, sel ? blend(this.color(q.l.id), this.css.page, .3) : this.color(q.l.id), W * 1.06, q.l.mode !== 'tube')
+    for (const q of groups) stroke(q.off, back(this.faded(q.l.id), .72), W, q.l.mode !== 'tube')
+    for (const q of groups) stroke(q.on, back(this.color(q.l.id), .6), W, q.l.mode !== 'tube')
     for (const id of plan) if (id !== sel) { // dashed outline in the line's colour, open in the middle
       const es = (this.byRun.get(id) ?? []).map(q => q.e).filter(e => e.w && !s.progress.edges.get(e.line)?.has(e.key)); if (!es.length) continue
       const c = this.color(es[0].line); path(es); ctx.lineCap = 'butt'; ctx.setLineDash([W * 1.5, W * .9]); ctx.strokeStyle = sel ? blend(c, this.css.page, .3) : c; ctx.lineWidth = W * 1.35; ctx.stroke(); ctx.setLineDash([]); ctx.strokeStyle = this.css.page; ctx.lineWidth = W * .6; ctx.stroke(); ctx.lineCap = 'round'
     }
-    if (sel) { const es = (this.byRun.get(sel) ?? []); if (es.length && sel !== animating) stroke(es.map(q => q.e), this.color(es[0].e.line), W * 1.35 + .6, es[0].e.twin, 3) }
-    if (animating) this.grow(animating, ease(grow), W * (sel === animating ? 1.35 : 1.06))
+    if (sel) { const es = (this.byRun.get(sel) ?? []); if (es.length && sel !== animating) stroke(es.map(q => q.e), this.color(es[0].e.line), W * 1.2, es[0].e.twin, 2) }
+    if (animating) this.grow(animating, ease(grow), W * (sel === animating ? 1.2 : 1))
     this.stations(z, W, t, sel); this.labels(z, W, sel)
+  }
+  private drawBackdrop(alpha: number, z: number, ox: number, oy: number) {
+    const { ctx, dpr } = this, b = this.backdrop!; ctx.save(); ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * ox, dpr * oy); ctx.globalAlpha = alpha
+    ctx.fillStyle = this.look.park; ctx.fill(b.park, 'evenodd'); ctx.strokeStyle = this.look.edge; ctx.lineWidth = 1.2 / z; ctx.stroke(b.boundary)
+    ctx.fillStyle = ctx.strokeStyle = this.css.river; ctx.fill(b.water, 'evenodd')
+    // Small rivers and canals would vanish at true width, so none is thinner than a hairline; the Thames keeps a little more.
+    for (const { w, p } of b.rivers) { ctx.lineWidth = Math.max(w, (w > .4 ? 3 : 1) / z); ctx.stroke(p) }
+    ctx.restore()
   }
   /** The run drawn up to a fraction of its length. */
   private grow(id: string, f: number, wide: number) {
@@ -252,65 +310,94 @@ export class MapEngine {
       for (let i = 1; i < n && left > 0; i++) { const X = e.at[p(i)], Y = e.at[p(i) + 1], l = Math.hypot(X - x, Y - y), u = l > left ? left / l : 1; x += (X - x) * u; y += (Y - y) * u; ctx.lineTo(x, y); left -= l }
     }
     const c = this.color(es[0].e.line); ctx.strokeStyle = this.css.page; ctx.lineWidth = wide + 3; ctx.stroke(); ctx.strokeStyle = c; ctx.lineWidth = wide; ctx.stroke()
-    if (es[0].e.twin && wide > 2.2) { ctx.strokeStyle = this.css.page; ctx.lineWidth = wide * .36; ctx.stroke() }
+    if (es[0].e.twin && wide > 2.2) { ctx.strokeStyle = this.css.page; ctx.lineWidth = wide * .34; ctx.stroke() }
     if (f < 1) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, wide * 1.3, 0, 7); ctx.fill() }
   }
   private stations(z: number, W: number, t: number, sel: string | null) {
     const { ctx, cam, w, h, s } = this, ox = w / 2 - cam.x * z, oy = h / 2 - cam.y * z, on = sel ? new Set(this.world.run.get(sel)?.stations) : null, small = clamp((z - 2.2) / 1.2, 0, 1)
-    const soft = blend(this.css.ink, this.css.page, .32), ring = [new Path2D(), new Path2D()], core = [new Path2D(), new Path2D()], dots = [new Path2D(), new Path2D()], ticks = [new Path2D(), new Path2D()]
-    const r = Math.max(1.7, W * .86), tick = t < .5 ? 1 - t * 2 : 0, dot = 1 - tick
+    const { ring: ink } = this.look, page = this.css.page, soft = blend(ink, page, .5), ring = [new Path2D(), new Path2D()], core = [new Path2D(), new Path2D()], ticks = new Map<string, Path2D>()
+    const r = Math.max(1.9, W), rim = Math.max(1.3, W * .34), tick = clamp(1 - t * 2, 0, 1), dot = 1 - tick, dots = new Path2D(), pitch = W * PITCH
     for (const q of this.stops) {
       for (let i = 0; i < q.d.length; i += 2) { q.at[i] = mix(q.d[i], q.g[0], t) * z + ox; q.at[i + 1] = mix(q.d[i + 1], q.g[1], t) * z + oy }
       const [x, y] = q.at; if (x < -40 || x > w + 40 || y < -40 || y > h + 40) continue
       const k = on && !on.has(q.id) ? 1 : 0
       if (q.big) { ring[k].moveTo(x, y); core[k].moveTo(x, y); for (let i = 0; i < q.at.length; i += 2) { ring[k].lineTo(q.at[i] + .01, q.at[i + 1]); core[k].lineTo(q.at[i] + .01, q.at[i + 1]) } }
       else if (small > 0) {
-        if (tick > 0) { const e = W * (.5 + .75 * tick); ticks[k].moveTo(x, y); ticks[k].lineTo(x + q.tick[0] * e, y + q.tick[1] * e) }
-        if (dot > 0) { dots[k].moveTo(x + W * .3 * dot, y); dots[k].arc(x, y, W * .3 * dot, 0, 7) }
+        const { e, i } = q.end, X = e.at[i * 2], Y = e.at[i * 2 + 1]
+        if (tick > 0) {
+          const run = s.progress.stations.has(q.id) || !!on?.has(q.id), full = this.color(q.line), c = run ? full : blend(full, page, k ? .42 : .6), a = W * .3, l = W * (.5 + .72 * tick)
+          let p = ticks.get(k && run ? blend(full, page, .6) : c); if (!p) ticks.set(k && run ? blend(full, page, .6) : c, p = new Path2D())
+          p.moveTo(X + q.tick[0] * a, Y + q.tick[1] * a); p.lineTo(X + q.tick[0] * l, Y + q.tick[1] * l)
+        }
+        if (dot > 0) { const a = W * .27 * dot; dots.moveTo(X + a, Y); dots.arc(X, Y, a, 0, 7) }
       }
     }
-    for (const k of [1, 0]) {
-      ctx.globalAlpha = small; ctx.lineCap = 'butt'; ctx.strokeStyle = k ? soft : this.css.ink; ctx.lineWidth = Math.max(1.2, W * .62); if (tick > 0) ctx.stroke(ticks[k])
-      ctx.fillStyle = this.dark ? this.css.page : this.css.card; if (dot > 0) ctx.fill(dots[k]); ctx.globalAlpha = 1; ctx.lineCap = 'round'
-      ctx.strokeStyle = k ? soft : this.css.ink; ctx.lineWidth = r * 2; ctx.stroke(ring[k]); ctx.strokeStyle = this.dark ? this.css.page : this.css.card; ctx.lineWidth = r * 2 - Math.max(1.3, W * .5); ctx.stroke(core[k])
-    }
+    ctx.globalAlpha = small; ctx.lineCap = 'butt'; ctx.lineWidth = Math.max(1.2, W * .62); for (const [c, p] of ticks) { ctx.strokeStyle = c; ctx.stroke(p) }
+    if (dot > 0) { ctx.fillStyle = page; ctx.fill(dots) } ctx.globalAlpha = 1; ctx.lineCap = 'round'
+    for (const k of [1, 0]) { ctx.strokeStyle = k ? soft : ink; ctx.lineWidth = r * 2; ctx.stroke(ring[k]); ctx.strokeStyle = page; ctx.lineWidth = r * 2 - rim * 2; ctx.stroke(core[k]) }
     const q = s.selectedStation && this.stop.get(s.selectedStation)
-    if (q) { ctx.lineWidth = r * 2 + 11; ctx.strokeStyle = this.css.ink; ctx.beginPath(); ctx.moveTo(q.at[0], q.at[1]); for (let i = 0; i < q.at.length; i += 2) ctx.lineTo(q.at[i] + .01, q.at[i + 1]); ctx.stroke(); ctx.lineWidth = r * 2 + 6; ctx.strokeStyle = getComputedStyle(this.box).getPropertyValue('--tape') || '#ffc83d'; ctx.stroke(); ctx.lineWidth = r * 2 - 2; ctx.strokeStyle = this.css.ink; ctx.stroke() }
+    if (q) { ctx.beginPath(); ctx.moveTo(q.at[0], q.at[1]); for (let i = 0; i < q.at.length; i += 2) ctx.lineTo(q.at[i] + .01, q.at[i + 1]); for (const [wide, c] of [[r * 2 + 10, ink], [r * 2 + 6, this.css.focus], [r * 2 - 2, ink]] as const) { ctx.lineWidth = Math.max(2, wide); ctx.strokeStyle = c; ctx.stroke() } }
+    const here = s.at === null ? null : this.endAt(s.at)
+    if (here) {
+      const x = here.e.at[here.i * 2], y = here.e.at[here.i * 2 + 1], R = Math.max(9, W * 1.5), c = this.color(here.e.line)
+      for (const [size, fill] of [[R + 3, page], [R, c], [R * .38, page]] as const) { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, size, 0, 7); ctx.fill() }
+    }
   }
-  private measure(size: number) { return (s: string) => { const k = s; let v = this.widths.get(k); if (v === undefined) { this.ctx.font = `500 100px "Cabin Variable", "Gill Sans", sans-serif`; v = this.ctx.measureText(s).width / 100; this.widths.set(k, v) } return v * size } }
+  private measure(size: number) { return (s: string) => { const k = s; let v = this.widths.get(k); if (v === undefined) { this.ctx.font = `500 100px ${FONT}`; v = this.ctx.measureText(s).width / 100; this.widths.set(k, v) } return v * size } }
   private labels(z: number, W: number, sel: string | null) {
     this.shown = []; if (this.labelFade <= 0) return
-    const { ctx, w, h, s } = this, geo = this.t > .5 ? 1 : 0, size = Math.round(clamp(z * 1.25, 10.5, 15) * 2) / 2, on = sel ? new Set(this.world.run.get(sel)?.stations) : null, width = this.measure(size), grid = new Map<number, Box[]>(), next = new Set<string>()
+    const { ctx, w, h, s } = this, geo = this.t > .5 ? 1 : 0, size = Math.round(clamp(z * TEXT, 10.5, 17) * 2) / 2, on = sel ? new Set(this.world.run.get(sel)?.stations) : null, width = this.measure(size), grid = new Map<number, Box[]>(), next = new Map<string, string>()
     const hit = (b: Box, add: boolean, pad = 1) => { for (let x = Math.floor((b[0] - pad) / 64); x <= Math.floor((b[0] + b[2] + pad) / 64); x++) for (let y = Math.floor((b[1] - pad) / 64); y <= Math.floor((b[1] + b[3] + pad) / 64); y++) { const k = x * 4096 + y, c = grid.get(k); if (add) c ? c.push(b) : grid.set(k, [b]); else if (c?.some(q => b[0] < q[0] + q[2] + pad && b[0] + b[2] + pad > q[0] && b[1] < q[1] + q[3] && b[1] + b[3] > q[1])) return true } return false }
     // a label may not cover another interchange
-    for (const q of this.stops) if (q.big) { const r = W * .8; for (let i = 0; i < q.at.length; i += 2) if (q.at[i] > -20 && q.at[i] < w + 20 && q.at[i + 1] > -20 && q.at[i + 1] < h + 20) hit([q.at[i] - r, q.at[i + 1] - r, r * 2, r * 2], true) }
+    for (const q of this.stops) if (q.big) { const r = W * .85; for (let i = 0; i < q.at.length; i += 2) if (q.at[i] > -20 && q.at[i] < w + 20 && q.at[i + 1] > -20 && q.at[i + 1] < h + 20) hit([q.at[i] - r, q.at[i + 1] - r, r * 2, r * 2], true) }
+    if (geo && this.backdrop) { const i = s.inset; hit([i.left + 8, h - i.bottom - 34, 190, 30], true) }   // the map credit
+    // The drawn positions are solved for the diagram at reading size. Elsewhere text looks for the side with least track under it.
+    const free = geo === 1 || z < 9, track = free ? this.trackCells(z) : null, ox = w / 2 - this.cam.x * z, oy = h / 2 - this.cam.y * z
+    const cover = (b: Box) => { let n = 0, all = 0; for (let x = Math.floor((b[0] - ox) / CELL); x <= Math.floor((b[0] + b[2] - ox) / CELL); x++) for (let y = Math.floor((b[1] - oy) / CELL); y <= Math.floor((b[1] + b[3] - oy) / CELL); y++) { all++; if (track!.has((x + 8192) * 16384 + y + 8192)) n++ } return n / all }
     const score = (q: Stop) => q.rank + (q.id === s.selectedStation ? 1000 : 0) + (on?.has(q.id) ? 200 : 0) + (this.kept.has(q.id) ? 1.5 : 0)
     const list = this.stops.filter(q => q.at[0] > -80 && q.at[0] < w + 80 && q.at[1] > -30 && q.at[1] < h + 30 && (!on || on.has(q.id) || z > 7)).map(q => [score(q), q] as const).sort((a, b) => b[0] - a[0])
     const most = z < 2.4 ? 14 : z < 3.6 ? 26 : 400; let n = 0
     for (const [, q] of list) {
-      if (n >= most && !on?.has(q.id)) break
-      const at = q.pin[geo] * 2, gap = q.big ? W * .86 + 3 : W * 1.1 + 3, own = q.side[geo], sides = q.rank > 15 || on?.has(q.id) ? [own, ...(z < 9 || geo ? ['e', 'w', 'n', 's'] : [])] : geo ? [own, 'e', 'w'] : [own]
-      for (const side of sides) {
-        const l = labelLayout(q.name, side, q.at[at], q.at[at + 1], size, gap, width), b: Box = [l.box[0], l.box[1] + size * .1, l.box[2], l.box[3] - size * .2]
+      const must = !!on?.has(q.id) || q.id === s.selectedStation; if (n >= most && !must) break
+      if (z < 6.5 && !must && !q.big && q.rank < 15) continue
+      const at = q.pin[geo] * 2, gap = Math.max(q.big ? W * .95 + 3 : (geo ? W * .5 : W * 1.15) + 3, (q.big ? 1.25 : 1) * Math.min(z, 16) * (geo ? .9 : 1)), own = q.side[geo]
+      let best: { l: ReturnType<typeof labelLayout>; b: Box; side: string } | null = null, cost = Infinity
+      for (const side of free ? [own, ...SIDES] : [own]) {
+        // laid out in map units, the units a nudge like "ne:0.4,-0.2" is written in, then scaled up
+        const l = scaled(labelLayout(q.name, side, q.at[at] / z, q.at[at + 1] / z, size / z, gap / z, t => width(t) / z), z), b: Box = [l.box[0], l.box[1] + size * .1, l.box[2], l.box[3] - size * .2]
         if (hit(b, false)) continue
-        hit(b, true); n++; next.add(q.id); this.shown.push({ id: q.id, box: l.box })
-        ctx.globalAlpha = this.labelFade * (on && !on.has(q.id) ? .4 : 1); this.sprite(q.name, l, size); break
+        const c = free ? cover(b) + (side === own ? 0 : .06) - (this.kept.get(q.id) === side ? .12 : 0) + (must && (b[0] < s.inset.left || b[0] + b[2] > w - s.inset.right) ? .5 : 0) : 0
+        if (c < cost) { cost = c; best = { l, b, side } } if (!free) break
       }
+      if (!best || (free && cost > (must ? 2 : q.rank > 15 ? .6 : .3))) continue
+      hit(best.b, true); n++; next.set(q.id, best.side); this.shown.push({ id: q.id, box: best.l.box })
+      ctx.globalAlpha = this.labelFade * (on && !on.has(q.id) ? .5 : 1); this.sprite(q.name, best.l, size)
     }
     ctx.globalAlpha = 1; this.kept = next
   }
-  /** Text is drawn once per size, then copied: far cheaper than drawing haloed text every frame. */
+  /** Cells of a coarse grid with track in them. The grid is fixed to the map, so panning does not move labels from side to side. */
+  private trackCells(z: number) {
+    const cells = new Set<number>(), ox = this.w / 2 - this.cam.x * z, oy = this.h / 2 - this.cam.y * z
+    for (const e of this.edges) if (e.w) for (let j = 2, a = e.at; j < a.length; j += 2) {
+      const x0 = a[j - 2] - ox, y0 = a[j - 1] - oy, dx = a[j] - ox - x0, dy = a[j + 1] - oy - y0, m = Math.min(400, Math.ceil(Math.hypot(dx, dy) / (CELL * .7))) || 1
+      for (let k = 0; k <= m; k++) cells.add((Math.floor((x0 + dx * k / m) / CELL) + 8192) * 16384 + Math.floor((y0 + dy * k / m) / CELL) + 8192)
+    }
+    return cells
+  }
+  /** Text is drawn once per size, then copied: far cheaper than setting type every frame. */
   private sprite(name: string, l: ReturnType<typeof labelLayout>, size: number) {
     const k = `${name}|${size}|${l.anchor}`, d = this.dpr, pad = 4; let c = this.sprites.get(k)
     if (!c) {
       if (this.sprites.size > 1400) this.sprites.clear()
-      c = document.createElement('canvas'); c.width = Math.ceil((l.box[2] + pad * 2) * d); c.height = Math.ceil((l.box[3] + pad * 2) * d); const x = c.getContext('2d')!; x.scale(d, d); x.font = `500 ${size}px "Cabin Variable", "Gill Sans", sans-serif`; x.textAlign = l.anchor === 'middle' ? 'center' : l.anchor === 'end' ? 'right' : 'left'; x.lineJoin = 'round'
-      const ax = l.x - l.box[0] + pad; x.strokeStyle = this.css.page; x.lineWidth = 3.2; x.globalAlpha = .85; l.lines.forEach((t, i) => x.strokeText(t, ax, l.ys[i] - l.box[1] + pad)); x.globalAlpha = 1; x.fillStyle = this.css.ink; l.lines.forEach((t, i) => x.fillText(t, ax, l.ys[i] - l.box[1] + pad)); this.sprites.set(k, c)
+      c = document.createElement('canvas'); c.width = Math.ceil((l.box[2] + pad * 2) * d); c.height = Math.ceil((l.box[3] + pad * 2) * d); const x = c.getContext('2d')!; x.scale(d, d); x.font = `500 ${size}px ${FONT}`; x.textAlign = l.anchor === 'middle' ? 'center' : l.anchor === 'end' ? 'right' : 'left'
+      const ax = l.x - l.box[0] + pad; x.fillStyle = this.look.text; l.lines.forEach((t, i) => x.fillText(t, ax, l.ys[i] - l.box[1] + pad)); this.sprites.set(k, c)
     }
     this.ctx.drawImage(c, Math.round((l.box[0] - pad) * d) / d, Math.round((l.box[1] - pad) * d) / d, c.width / d, c.height / d)
   }
 }
 
+const CELL = 6, SIDES = ['e', 'w', 'n', 's', 'ne', 'se', 'nw', 'sw']
+const scaled = (l: ReturnType<typeof labelLayout>, z: number): ReturnType<typeof labelLayout> => ({ ...l, x: l.x * z, ys: l.ys.map(y => y * z), box: l.box.map(v => v * z) as Box })
 function segment(x: number, y: number, ax: number, ay: number, bx: number, by: number) { const dx = bx - ax, dy = by - ay, t = dx || dy ? clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1) : 0; return Math.hypot(x - ax - dx * t, y - ay - dy * t) }
 function rgb(c: string): number[] {
   if (c[0] === '#') { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255] }

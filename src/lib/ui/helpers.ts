@@ -2,18 +2,20 @@ import type { World } from '../data'
 import { km } from '../progress'
 import type { Progress } from '../progress'
 import type { Entry, Line, Photo, Run } from '../types'
+export { spread } from '../print/shared'
 
 /** The Northern line is black, so it has to flip in the dark. */
 export const lineColor = (l: Line) => l.id === 'northern' ? 'var(--northern)' : l.color
 const lum = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4).reduce((s, c, i) => s + c * [.2126, .7152, .0722][i], 0)
-/** Text on a line colour: white or ink, whichever is easier to read. */
-export const inkOn = (l: Line) => { if (l.id === 'northern') return 'var(--page)'; const L = lum(l.color); return 1.05 / (L + .05) > (L + .05) / (lum('#1a1f4d') + .05) ? '#ffffff' : '#1a1f4d' }
+/** Text on a line colour: white wherever it reads at our sizes (3 to 1), ink on the pale lines. */
+export const inkOn = (l: Line) => { if (l.id === 'northern') return 'var(--page)'; const L = lum(l.color); return 1.05 / (L + .05) >= 3 ? '#ffffff' : '#121317' }
 export const lineStyle = (l: Line) => `--line:${lineColor(l)};--on-line:${inkOn(l)}`
 export const lineName = (l: Line) => /line$/i.test(l.name) || l.mode === 'dlr' ? l.name : `${l.name} line`
 
 const fmt = (o: Intl.DateTimeFormatOptions) => { const f = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...o }); return (d: string) => { const t = new Date(d + 'T00:00:00Z'); return isNaN(+t) ? d : f.format(t) } }
 export const longDate = fmt({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 export const shortDate = fmt({ day: 'numeric', month: 'short', year: 'numeric' })
+export const dayMonth = fmt({ day: 'numeric', month: 'long' })
 export const duration = (m: number) => { m = Math.round(m); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` }
 export const list = (a: string[]) => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`
 export const n1 = (x: number) => String(Math.round(x * 10) / 10)
@@ -24,6 +26,10 @@ export const stretch = (w: World, r: Run, a: number, b: number) => {
   const at = (i: number) => stName(w, r.stations[Math.max(0, Math.min(r.stations.length - 1, i))])
   return a === b ? at(a) : `${at(a)} to ${at(b)}`
 }
+/** The designed route's length once there is one, otherwise the straight-line length. */
+export const runKm = (w: World, r: Run) => n1(w.routes[r.id]?.km ?? r.straightKm)
+/** Indexes into run.stations that have been run to. */
+export const covered = (r: Run, es: Entry[]) => { const s = new Set<number>(); for (const e of es) for (const [a, b] of e.done) for (let i = Math.max(0, Math.min(a, b)); i <= Math.min(r.stations.length - 1, Math.max(a, b)); i++) s.add(i); return s }
 export const isWhole = (r: Run, a: number, b: number) => Math.min(a, b) <= 0 && Math.max(a, b) >= r.stations.length - 1
 /** Rough route distance of part of a run: the designed route, shared out by straight-line distance. */
 export function stretchKm(w: World, r: Run, a: number, b: number) {
@@ -46,10 +52,6 @@ export function nextRun(w: World, p: Progress): { run: Run; date?: string } | un
 
 /** One photo in viewing order. `at` is an index into run.stations; a loose photo sits half way to the next stop. */
 export interface Shot { photo: Photo; at: number; loose: boolean; entry: Entry; run: Run }
-export type Piece = { kind: 'shot'; shot: Shot; n: number } | { kind: 'gap'; stations: number[] }
-export type Block = { kind: 'strip'; pieces: Piece[] } | { kind: 'loose'; snaps: { shot: Shot; n: number }[] }
-export const FRAMES = 4
-
 /** Station photos in running order, with loose ones where they sit in the log: after the last station photo before them. */
 export function shots(run: Run, entry: Entry): Shot[] {
   const seen = new Map<string, number>(), out: Shot[] = []
@@ -63,24 +65,6 @@ export function shots(run: Run, entry: Entry): Shot[] {
   }
   return out.sort((a, b) => a.at - b.at)
 }
-/** Four photos to a strip, like the real thing. Stations with no photo become short gaps inside the strip. */
-export function strips(run: Run, entry: Entry): Block[] {
-  const all = shots(run, entry), have = new Set(all.filter(s => !s.loose).map(s => run.stations[s.at])), out: Block[] = []
-  const covered = new Set(entry.done.flatMap(([a, b]) => { const r = []; for (let i = Math.max(0, Math.min(a, b)); i <= Math.min(run.stations.length - 1, Math.max(a, b)); i++) r.push(i); return r }))
-  let pieces: Piece[] = [], wait: { shot: Shot; n: number }[] = [], frames = 0
-  const flush = () => { if (pieces.length) out.push({ kind: 'strip', pieces }); if (wait.length) out.push({ kind: 'loose', snaps: wait }); pieces = []; wait = []; frames = 0 }
-  if (!all.length) return out
-  const events = [...all.map((s, n) => ({ at: s.at, s, n })), ...[...covered].filter(i => !have.has(run.stations[i])).map(at => ({ at, s: null, n: -1 }))].sort((a, b) => a.at - b.at)
-  for (const e of events) {
-    if (!e.s) { const p = pieces.at(-1); if (p?.kind === 'gap') p.stations.push(e.at); else pieces.push({ kind: 'gap', stations: [e.at] }); continue }
-    if (e.s.loose) { wait.push({ shot: e.s, n: e.n }); continue }
-    if (frames === FRAMES) flush()
-    pieces.push({ kind: 'shot', shot: e.s, n: e.n }); frames++
-  }
-  flush()
-  return out
-}
-
 /** Names from a link: no control characters, one line, short. */
 export const cleanName = (s: string | null) => (s ?? '').replace(/[\p{C}\p{Z}\s]+/gu, ' ').trim().slice(0, 40).trim()
 export function cleanStretch(run: Run, from: string | null, to: string | null): [number, number] {

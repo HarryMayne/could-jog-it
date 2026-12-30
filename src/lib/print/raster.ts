@@ -1,7 +1,5 @@
-// The poster SVG as a big PNG. An SVG drawn as an image cannot fetch anything, so fonts and photos go in with it.
-import display from '@fontsource/hammersmith-one/files/hammersmith-one-latin-400-normal.woff2?url'
-import body from '@fontsource-variable/cabin/files/cabin-latin-wght-normal.woff2?url'
-import hand from '@fontsource/reenie-beanie/files/reenie-beanie-latin-400-normal.woff2?url'
+// The poster SVG as a big PNG. An SVG drawn as an image cannot fetch anything, so the typeface and photos go in with it.
+import face from '../../fonts/google-sans-flex.woff2?url'
 import { loadPhoto } from './shared'
 
 const dataUrl = async (u: string) => { const b = await (await fetch(u)).blob(); return new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = no; r.readAsDataURL(b) }) }
@@ -15,8 +13,7 @@ async function small(src: string) {
 
 export async function posterPng(svg: SVGSVGElement): Promise<{ blob: Blob; width: number }> {
   const copy = svg.cloneNode(true) as SVGSVGElement
-  const faces = await Promise.all(([['Hammersmith One', display, '400'], ['Cabin Variable', body, '400 700'], ['Reenie Beanie', hand, '400']] as const).map(async ([f, u, w]) => `@font-face{font-family:"${f}";font-weight:${w};src:url(${await dataUrl(u)}) format("woff2")}`))
-  const style = document.createElementNS('http://www.w3.org/2000/svg', 'style'); style.textContent = faces.join(''); copy.prepend(style)
+  const style = document.createElementNS('http://www.w3.org/2000/svg', 'style'); style.textContent = `@font-face{font-family:"Google Sans Flex";font-weight:400 700;src:url(${await dataUrl(face)}) format("woff2")}`; copy.prepend(style)
   await Promise.all([...copy.querySelectorAll('image')].map(async i => i.setAttribute('href', await small(i.getAttribute('href')!).catch(() => ''))))
   const box = svg.viewBox.baseVal
   // 300 dpi on A2 first. Phones cap a canvas at 16.7 million pixels, which is still 300 dpi on A3.

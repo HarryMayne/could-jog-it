@@ -1,16 +1,16 @@
-// The share image. One template: line colour above, white footer below, only the content changes.
+// The share image. One template: line colour above, white below, only the content changes.
 import type { World } from '../data'
 import type { Entry, Run } from '../types'
 import { progress } from '../progress'
-import { ADDRESS, BODY, DISPLAY, HAND, INK, MUTED, PAPER, TAPE, UNRUN, cover, doneSteps, flat, isDone, joinNames, lineTitle, longDate, names, stationPts, textOn, type Pt } from './shared'
+import { ADDRESS, FACE, INK, PAPER, cover, doneSteps, flat, isDone, joinNames, lineTitle, longDate, names, stationPts, textOn, type Pt } from './shared'
 import { SITE } from '../config'
 import { miniMap } from './minimap'
 import type { Schematic } from '../map/geometry'
 
 export const SIZES = {
-  portrait: { w: 1080, h: 1350, label: 'Portrait', use: 'Instagram and Strava' },
-  square: { w: 1080, h: 1080, label: 'Square', use: 'WhatsApp and anywhere' },
-  story: { w: 1080, h: 1920, label: 'Story', use: 'Instagram and WhatsApp stories' },
+  portrait: { w: 1080, h: 1350, label: 'Portrait' },
+  square: { w: 1080, h: 1080, label: 'Square' },
+  story: { w: 1080, h: 1920, label: 'Story' },
 } as const
 export type SizeId = keyof typeof SIZES
 export type Hero = 'route' | 'stations'
@@ -18,7 +18,7 @@ export interface CardData { world: World; run: Run; entry?: Entry; geo?: Pt[]; g
 
 interface Box { x: number; y: number; w: number; h: number }
 type C = CanvasRenderingContext2D
-const M = 72
+const M = 72, GAP = 6, ROUND = 44
 
 export function drawCard(canvas: HTMLCanvasElement, d: CardData, sizeId: SizeId, hero: Hero) {
   const { w: W, h: H } = SIZES[sizeId]
@@ -42,23 +42,26 @@ export function drawCard(canvas: HTMLCanvasElement, d: CardData, sizeId: SizeId,
   const then = entry ? { ...world.log, entries: world.log.entries.filter(e => (num.get(e.id) ?? 0) <= num.get(entry.id)!) } : world.log
   const prog = progress(world.net, then)
 
-  c.fillStyle = bg; c.fillRect(0, 0, W, H)
+  c.fillStyle = PAPER; c.fillRect(0, 0, W, H)
+  const field = new Path2D(); field.roundRect(0, -ROUND, W, footY + ROUND, [0, 0, ROUND * 1.3, ROUND * 1.3])
+  c.fillStyle = bg; c.fill(field)
   c.textBaseline = 'alphabetic'
 
   // Title block
-  let y = story ? 262 : square ? 92 : 108
-  text(c, lineTitle(line), M, y, `${square ? 36 : 40}px ${DISPLAY}`, fg)
-  text(c, entry ? `Run ${num.get(entry.id)} of ${world.net.runs.length}` : 'Next up', W - M, y, `${square ? 36 : 40}px ${DISPLAY}`, fg, 'right')
+  let y = story ? 262 : square ? 96 : 112
+  const small = square ? 36 : 40
+  text(c, lineTitle(line), M, y, 600, small, fg)
+  text(c, entry ? `Run ${num.get(entry.id)} of ${world.net.runs.length}` : 'Next', W - M, y, 600, small, fg, 'right')
   const l1 = name(a), l2 = `to ${name(b)}`
-  let t = story ? 128 : square ? 92 : 118
-  for (; t > 40; t -= 2) { c.font = `${t}px ${DISPLAY}`; if (Math.max(c.measureText(l1).width, c.measureText(l2).width) <= W - 2 * M) break }
-  y += t * 0.95 + (square ? 14 : 26); text(c, l1, M - t * 0.04, y, `${t}px ${DISPLAY}`, fg)
-  y += t * 1.04; text(c, l2, M - t * 0.04, y, `${t}px ${DISPLAY}`, fg)
+  let t = story ? 132 : square ? 98 : 124
+  for (; t > 40; t -= 2) { face(c, 680, t); if (Math.max(c.measureText(l1).width, c.measureText(l2).width) <= W - 2 * M) break }
+  y += t * 0.98 + (square ? 14 : 28); text(c, l1, M - t * 0.04, y, 680, t, fg)
+  y += t; text(c, l2, M - t * 0.04, y, 680, t, fg)
 
   const sub: string[] = []
   const guests = entry ? names(entry.guests) : []
-  const sf = `${square ? 32 : 36}px ${BODY}`
-  c.font = sf
+  const ss = square ? 34 : 38
+  face(c, 500, ss)
   if (entry) {
     let who = guests.length ? `${longDate(entry.date)}, with ${joinNames(guests)}` : longDate(entry.date)
     for (let n = guests.length - 1; n > 0 && wrap(c, who, W - 2 * M).length > 2; n--) who = `${longDate(entry.date)}, with ${guests.slice(0, n).join(', ')} and ${guests.length - n} more`
@@ -69,25 +72,28 @@ export function drawCard(canvas: HTMLCanvasElement, d: CardData, sizeId: SizeId,
     sub.push(plan ? `Planned for ${longDate(plan.date)}` : 'Not run yet')
   }
   y += t * 0.16 + (square ? 8 : 12) // clear of a descending g
-  for (const s of sub) { y += square ? 40 : 46; text(c, s, M, y, sf, fg) }
+  for (const s of sub) { y += square ? 42 : 48; text(c, s, M, y, 500, ss, fg) }
   const top = y + (square ? 42 : 48)
 
-  // Photos take a column on the right and hang over the footer a little
-  const n = d.images.length
-  let right = W - M
-  let strips: { box: Box; imgs: HTMLImageElement[]; tilt: number }[] = []
+  // Photos sit on the right, joined into one block that ends level with the figures
+  const n = d.images.length, end = footY - (square ? 40 : 56)
+  let block: Box | undefined, cells: Box[] = [], words: string[] = []
   if (n) {
-    const end = footY + (story ? -70 : square ? -20 : 34), h = end - top - 10
-    if (square && n > 2) {
-      const cw = 212; right = W - M - 2 * cw - 20 - 44
-      strips = [{ box: { x: W - M - 2 * cw - 20, y: top + 10, w: cw, h: h - 14 }, imgs: d.images.slice(0, 2), tilt: -1.8 }, { box: { x: W - M - cw, y: top + 24, w: cw, h: (h - 14) * (n === 3 ? 0.56 : 1) }, imgs: d.images.slice(2), tilt: 2 }]
-    } else {
-      const most = n === 1 ? (square ? 370 : 430) : n === 2 ? (square ? 300 : 380) : 340
-      const room = (h - 20 * (n + 1)) / n, cw = Math.round(Math.min(most, Math.max(210, room * 1.2 + 40))), ph = Math.min(room, (cw - 40) * 1.3)
-      right = W - M - cw - 48
-      strips = [{ box: { x: W - M - cw, y: top + 10, w: cw, h: ph * n + 20 * (n + 1) + (d.caption && n === 1 ? 44 : 0) }, imgs: d.images, tilt: 2 }]
+    let w = n === 1 ? (square ? 370 : 430) : n === 2 ? (square ? 300 : 370) : square ? 270 : 350
+    const long = hero === 'stations' && run.stations.length > 22 // forty names need the width more than the photos do
+    if (long) w = square ? 200 : 236
+    face(c, 600, 30); if (n === 1 && d.caption) { words = wrap(c, d.caption, w); if (words.length > 3) words = [...words.slice(0, 2), `${words[2].replace(/[.,]?$/, '')}…`] }
+    const room = end - top - words.length * 38 - (words.length ? 10 : 0), tall = (room - GAP * (n - 1)) / n
+    if (long || n < 3 || tall >= w * 0.62) {
+      const ph = Math.min(tall, w * (n === 1 ? 1.3 : 1.15)); cells = d.images.map((_, i) => ({ x: 0, y: i * (ph + GAP), w, h: ph }))
+    } else { // no room to stack them: pairs, with an odd one across the top
+      w = square ? 390 : 430; const half = (w - GAP) / 2, ph = Math.min((room - GAP) / 2, half * 1.5)
+      cells = n === 3 ? [{ x: 0, y: 0, w, h: ph }, { x: 0, y: ph + GAP, w: half, h: ph }, { x: half + GAP, y: ph + GAP, w: half, h: ph }]
+        : d.images.map((_, i) => ({ x: (i % 2) * (half + GAP), y: Math.floor(i / 2) * (ph + GAP), w: half, h: ph }))
     }
+    const h = Math.max(...cells.map(q => q.y + q.h)); block = { x: W - M - w, y: top + room - h, w, h }
   }
+  const right = block ? block.x - 48 : W - M
 
   // Stats sit on the bottom of the colour. Each figure carries its own unit, so no labels.
   const stats: [string, string][] = []
@@ -99,55 +105,44 @@ export function drawCard(canvas: HTMLCanvasElement, d: CardData, sizeId: SizeId,
   const rows = n && stats.length > 2 ? 2 : 1, cols = Math.ceil(stats.length / rows)
   const sw = right - M, rowH = square ? 66 : 84
   let size = square ? 58 : 72
-  const wide = ([v, u]: [string, string]) => { c.font = `${size}px ${DISPLAY}`; const v1 = c.measureText(v).width; c.font = `${size * 0.5}px ${BODY}`; return v1 + size * 0.16 + c.measureText(u).width }
+  const wide = ([v, u]: [string, string]) => { face(c, 680, size); const v1 = c.measureText(v).width; face(c, 500, size * 0.5); return v1 + size * 0.16 + c.measureText(u).width }
   const colW = () => Array.from({ length: cols }, (_, i) => Math.max(...stats.filter((_, k) => k % cols === i).map(wide)))
   while (size > 24 && colW().reduce((p, q) => p + q, 0) + (cols - 1) * 36 > sw) size -= 2
   const ws = colW(), gap = cols > 1 ? Math.min(76, (sw - ws.reduce((p, q) => p + q, 0)) / (cols - 1)) : 0
-  const statY = footY - (square ? 40 : 56) - (rows - 1) * rowH
+  const statY = end - (rows - 1) * rowH
   stats.forEach(([v, u], i) => {
     const k = i % cols, sx = M + ws.slice(0, k).reduce((p, q) => p + q + gap, 0), sy = statY + Math.floor(i / cols) * rowH
-    c.font = `${size}px ${DISPLAY}`; const vw = c.measureText(v).width
-    text(c, v, sx, sy, c.font, fg); text(c, u, sx + vw + size * 0.16, sy, `${size * 0.5}px ${BODY}`, fg)
+    face(c, 680, size); const vw = c.measureText(v).width
+    text(c, v, sx, sy, 680, size, fg); text(c, u, sx + vw + size * 0.16, sy, 500, size * 0.5, fg)
   })
 
   const box: Box = { x: M, y: top, w: right - M, h: statY - size - (square ? 26 : 44) - top }
-  if (hero === 'route') drawRoute(c, d, done, box, fg, bg, { x: 0, y: 0, w: W, h: footY })
+  if (hero === 'route') drawRoute(c, d, done, box, fg, bg, field)
   else drawStations(c, d, done, box, fg, bg)
 
-  // Footer: the part that never changes
-  c.fillStyle = PAPER; c.fillRect(0, footY, W, footH)
-  if (story) {
-    miniMap(c, d, prog, { x: M, y: footY + 40, w: 430, h: 260 })
-    text(c, SITE.name, W - M, footY + 172, `60px ${DISPLAY}`, INK, 'right')
-    text(c, ADDRESS, W - M, footY + 222, `28px ${BODY}`, MUTED, 'right')
-  } else {
-    const tx = n && !square ? right : W - M
-    miniMap(c, d, prog, { x: M, y: footY + 22, w: square ? 250 : 320, h: footH - 44 })
-    if (n && !square) { // the strip hangs over the right edge, so the name moves in and sits lower
-      text(c, SITE.name, W - M, footY + 118, `50px ${DISPLAY}`, INK, 'right'); text(c, ADDRESS, W - M, footY + 162, `27px ${BODY}`, MUTED, 'right')
-    } else {
-      text(c, SITE.name, tx, footY + footH / 2 + (square ? 2 : 4), `${square ? 48 : 56}px ${DISPLAY}`, INK, 'right'); text(c, ADDRESS, tx, footY + footH / 2 + (square ? 44 : 50), `28px ${BODY}`, MUTED, 'right')
-    }
+  // The part that never changes
+  const map = story ? { x: M, y: footY + 44, w: 430, h: 260 } : { x: M, y: footY + 26, w: square ? 260 : 340, h: footH - 52 }
+  miniMap(c, d, prog, map)
+  const mid = map.y + map.h / 2
+  text(c, SITE.name, W - M, mid + (square ? -2 : 0), 680, square ? 48 : 60, INK, 'right')
+  text(c, ADDRESS, W - M, mid + (square ? 42 : 50), 500, square ? 28 : 30, INK, 'right')
+
+  if (block) {
+    const { x, y, w, h } = block
+    c.save(); c.beginPath(); c.roundRect(x, y, w, h, ROUND * 0.8); c.clip()
+    d.images.forEach((im, i) => cover(c, im, x + cells[i].x, y + cells[i].y, cells[i].w, cells[i].h)); c.restore()
+    words.forEach((s, i) => text(c, s, x, y + h + 44 + i * 38, 600, 30, fg))
   }
-  for (const s of strips) strip(c, s.box, s.imgs, s.tilt, n === 1 ? d.caption : undefined)
 }
 
-function text(c: C, s: string, x: number, y: number, font: string, fill: string, align: CanvasTextAlign = 'left') { c.font = font; c.fillStyle = fill; c.textAlign = align; c.fillText(s, x, y); c.textAlign = 'left' }
+/** Big type is set a little tighter. */
+function face(c: C, weight: number, size: number) { c.font = `${weight} ${size}px ${FACE}`; c.letterSpacing = `${size > 44 ? -size * 0.03 : 0}px` }
+function text(c: C, s: string, x: number, y: number, weight: number, size: number, fill: string, align: CanvasTextAlign = 'left') { face(c, weight, size); c.fillStyle = fill; c.textAlign = align; c.fillText(s, x, y); c.textAlign = 'left' }
 
 function wrap(c: C, s: string, w: number) {
   const out: string[] = []; let cur = ''
   for (const word of s.split(' ')) { const t = cur ? `${cur} ${word}` : word; if (cur && c.measureText(t).width > w) { out.push(cur); cur = word } else cur = t }
   return cur ? [...out, cur] : out
-}
-
-function strip(c: C, b: Box, imgs: HTMLImageElement[], tilt: number, caption?: string) {
-  const g = 20, foot = caption ? 44 : 0, ph = (b.h - foot - g * (imgs.length + 1)) / imgs.length
-  c.save(); c.translate(b.x + b.w / 2, b.y + b.h / 2); c.rotate(tilt * Math.PI / 180); c.translate(-b.w / 2, -b.h / 2)
-  c.save(); c.shadowColor = 'rgba(0,0,0,.28)'; c.shadowBlur = 22; c.shadowOffsetY = 8; c.fillStyle = PAPER; c.fillRect(0, 0, b.w, b.h); c.restore()
-  imgs.forEach((im, i) => cover(c, im, g, g + i * (ph + g), b.w - 2 * g, ph))
-  if (caption) { let s = 46; do c.font = `${s}px ${HAND}`; while (c.measureText(caption).width > b.w - 2 * g && --s > 24); let cap = caption; while (c.measureText(cap).width > b.w - 2 * g) cap = cap.replace(/.…?$/, '') + '…'; text(c, cap, b.w / 2, b.h - 18, c.font, INK, 'center') }
-  c.translate(b.w / 2, 0); c.rotate(-0.05); c.globalAlpha = 0.9; c.fillStyle = TAPE; c.fillRect(-62, -20, 124, 40)
-  c.restore()
 }
 
 /** Match each station, in order, to a point on the drawn route. */
@@ -183,7 +178,7 @@ function dense(ps: Pt[]): Pt[] {
   return out
 }
 
-function drawRoute(c: C, d: CardData, done: Set<number>, b: Box, fg: string, bg: string, clip: Box) {
+function drawRoute(c: C, d: CardData, done: Set<number>, b: Box, fg: string, bg: string, clip: Path2D) {
   const pts = stationPts(d.world.net), st = d.run.stations.map(s => pts.get(s)!)
   const route = d.geo && d.geo.length > 1 ? d.geo.map(([la, lo]) => flat(la, lo)) : st
   const at = route === st ? st.map((_, i) => i) : locate(route, st)
@@ -201,7 +196,7 @@ function drawRoute(c: C, d: CardData, done: Set<number>, b: Box, fg: string, bg:
   }
   c.lineJoin = c.lineCap = 'round'
   // The rest of the network, just visible, so the shape has somewhere to be
-  c.save(); c.beginPath(); c.rect(clip.x, clip.y, clip.w, clip.h); c.clip(); c.globalAlpha = 0.1; c.strokeStyle = fg; c.lineWidth = 5; c.beginPath()
+  c.save(); c.clip(clip); c.globalAlpha = 0.1; c.strokeStyle = fg; c.lineWidth = 5; c.beginPath()
   const seen = new Set<string>()
   for (const l of d.world.net.lines) for (const [p, q] of l.edges) { const k = p < q ? p + q : q + p; if (seen.has(k)) continue; seen.add(k); c.moveTo(...P(pts.get(p)!)); c.lineTo(...P(pts.get(q)!)) }
   c.stroke(); c.restore()
@@ -223,7 +218,7 @@ function drawRoute(c: C, d: CardData, done: Set<number>, b: Box, fg: string, bg:
   const taken: Box[] = []
   ends.forEach(([x, y], i) => {
     const label = d.world.station.get(d.run.stations[stops[i]])!.name
-    c.font = `600 30px ${BODY}`; const w = c.measureText(label).width, h = 34
+    face(c, 600, 32); const w = c.measureText(label).width, h = 34
     const spots: Pt[] = [[x + 36, y - h / 2], [x - 36 - w, y - h / 2], [x - w / 2, y + 32], [x - w / 2, y - 32 - h], [x - 20, y + 32], [x - w + 20, y + 32], [x - 20, y - 32 - h], [x - w + 20, y - 32 - h]]
     let best = spots[0], low = Infinity
     spots.forEach(([lx, ly], k) => {
@@ -235,8 +230,7 @@ function drawRoute(c: C, d: CardData, done: Set<number>, b: Box, fg: string, bg:
       if (bad < low) { low = bad; best = [cx, ly] }
     })
     taken.push({ x: best[0], y: best[1], w, h })
-    c.save(); c.lineWidth = 10; c.strokeStyle = bg; c.strokeText(label, best[0], best[1] + 27); c.restore()
-    text(c, label, best[0], best[1] + 27, `600 30px ${BODY}`, fg)
+    text(c, label, best[0], best[1] + 28, 600, 32, fg)
   })
 }
 
@@ -248,7 +242,7 @@ function drawStations(c: C, d: CardData, done: Set<number>, b: Box, fg: string, 
   for (let k = 1; k <= 4; k++) {
     const r = Math.ceil(n / k), cw = b.w / k
     let f = Math.min(60, (b.h - (k > 1 ? 40 : 10)) / Math.max(1.6, r) * 0.72)
-    c.font = `600 ${f}px ${BODY}`; const w = Math.max(...all.map(s => c.measureText(s).width))
+    c.letterSpacing = '0px'; c.font = `600 ${f}px ${FACE}`; const w = Math.max(...all.map(s => c.measureText(s).width))
     f = Math.min(f, f * (cw - f * 1.5 - (k > 1 ? 14 : 0)) / w)
     if (f > size * 1.08) { size = f; cols = k; rows = r }
   }
@@ -270,7 +264,7 @@ function drawStations(c: C, d: CardData, done: Set<number>, b: Box, fg: string, 
     c.globalAlpha = yes ? 1 : 0.6
     if (end) { c.fillStyle = bg; c.lineWidth = lw * 0.55; c.beginPath(); c.arc(x, y, lw * 0.85, 0, 7); c.fill(); c.stroke() }
     else { c.fillStyle = fg; c.fillRect(x, y - lw * 0.3, lw * 1.25, lw * 0.6) }
-    text(c, all[i], x + lw * 1.25 + size * 0.38, y + size * 0.34, `600 ${size}px ${BODY}`, fg)
+    text(c, all[i], x + lw * 1.25 + size * 0.38, y + size * 0.34, 600, size, fg)
     c.globalAlpha = 1
   })
 }

@@ -12,13 +12,14 @@
   }
 </script>
 <form onsubmit={submit}>
-  <p>This page is for Harry and Hal. It needs the upload password.</p>
   {#if notice}<p class="problem" role="alert">{notice}</p>{/if}
-  <label class="field">Password
+  <label class="field"><span>Upload password</span>
     <input type={show ? 'text' : 'password'} bind:value={password} autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="unlock-error" />
   </label>
-  <label class="tick"><input type="checkbox" bind:checked={show} /> Show the password</label>
-  <label class="tick"><input type="checkbox" bind:checked={remember} /> Remember on this phone</label>
+  <div class="joined">
+    <label class="tick"><input type="checkbox" bind:checked={show} /> Show the password</label>
+    <label class="tick"><input type="checkbox" bind:checked={remember} /> Remember it on this phone</label>
+  </div>
   <p id="unlock-error" class="problem" role="alert">{error}</p>
-  <button class="main" disabled={busy}>{busy ? 'Checking' : 'Unlock'}</button>
+  <button class="btn full" disabled={busy}>{busy ? 'Checking' : 'Unlock'}</button>
 </form>

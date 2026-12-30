@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../lib/ui/ui.css'
   import type { World } from '../lib/data'
   import type { Photo, Run } from '../lib/types'
   import { progress } from '../lib/progress'
@@ -36,7 +37,7 @@
     blob = null; failed = false
     void (async () => {
       try {
-        const [sch, shape, got] = await Promise.all([schematic, g, Promise.allSettled(photos.map(loadPhoto)), fontsReady(JSON.stringify(e?.guests ?? ''))])
+        const [sch, shape, got] = await Promise.all([schematic, g, Promise.allSettled(photos.map(loadPhoto)), fontsReady()])
         if (mine !== turn) return
         const images = got.flatMap(x => x.status === 'fulfilled' ? [x.value] : [])
         missing = got.length - images.length
@@ -67,8 +68,8 @@
 </script>
 
 <svelte:head><title>Share image, Could Jog It</title></svelte:head>
-<main>
-  <a class="back" href={run ? `#/run/${run.id}` : '#/'}>{run ? 'Back to the run' : 'Back to the map'}</a>
+<main class="wide">
+  <a class="btn plain" href={run ? `#/run/${run.id}` : '#/'}>{run ? 'Back to the run' : 'Back to the map'}</a>
   {#if run}
     <div class="layout">
       <div class="preview" style:--ratio={SIZES[size].w / SIZES[size].h}>
@@ -77,18 +78,17 @@
       </div>
       <div class="side">
         <h1>Share {entry ? 'this run' : 'the next run'}</h1>
-        <div class="actions">
-          {#if canShare}<button class="main" onclick={share}>Share</button>{/if}
-          <button class={{ main: !canShare }} disabled={!blob} onclick={save}>Save image</button>
-          {#if canCopy}<button disabled={!blob} onclick={copy}>Copy image</button>{/if}
+        <div class="row">
+          {#if canShare}<button class="btn" onclick={share}>Share</button>{/if}
+          <button class={['btn', canShare && 'plain']} disabled={!blob} onclick={save}>Save image</button>
+          {#if canCopy}<button class="btn plain" disabled={!blob} onclick={copy}>Copy image</button>{/if}
         </div>
-        <p class="said" role="status">{failed ? 'The image could not be made. Refresh and try again.' : said}</p>
+        <p role="status">{failed ? 'The image could not be made. Refresh and try again.' : said}</p>
         <fieldset><legend>Size</legend>
-          {#each Object.entries(SIZES) as [k, v]}<label class="opt"><input type="radio" name="size" value={k} bind:group={size} /><span>{v.label}<small>{v.use}</small></span></label>{/each}
+          <div class="pick">{#each Object.entries(SIZES) as [k, v]}<label><input type="radio" name="size" value={k} bind:group={size} />{v.label}</label>{/each}</div>
         </fieldset>
         <fieldset><legend>Picture</legend>
-          <label class="opt"><input type="radio" name="hero" value="route" bind:group={hero} /><span>Shape of the run</span></label>
-          <label class="opt"><input type="radio" name="hero" value="stations" bind:group={hero} /><span>Every station</span></label>
+          <div class="pick"><label><input type="radio" name="hero" value="route" bind:group={hero} />Shape of the run</label><label><input type="radio" name="hero" value="stations" bind:group={hero} />Every station</label></div>
         </fieldset>
         {#if entry?.photos.length}
           <fieldset><legend>Photos, up to four</legend>
@@ -107,35 +107,35 @@
     <h1>Share a run</h1>
     {#if id}<p>There is no run called “{id}”. Pick one here.</p>{/if}
     <ul>
-      {#each newest as e}<li><a href="#/card/{encodeURIComponent(e.id)}">Run {num.get(e.id)}: {title(world.run.get(e.runId)!)}</a></li>{/each}
-      {#each world.log.planned.filter(p => world.run.has(p.runId) && !newest.some(e => e.runId === p.runId)) as p}<li><a href="#/card/{p.runId}">Next up: {title(world.run.get(p.runId)!)}</a></li>{/each}
+      {#each newest as e}<li><a href="#/card/{encodeURIComponent(e.id)}">Run {num.get(e.id)}, {title(world.run.get(e.runId)!)}</a></li>{/each}
+      {#each world.log.planned.filter(p => world.run.has(p.runId) && !newest.some(e => e.runId === p.runId)) as p}<li><a href="#/card/{p.runId}">Next, {title(world.run.get(p.runId)!)}</a></li>{/each}
     </ul>
   {/if}
 </main>
 
 <style>
-  main { max-width: 68rem; margin: 0 auto; padding: .5rem 1rem 3rem }
-  a { color: inherit }
-  .back { display: inline-flex; align-items: center; min-height: 44px }
-  h1 { font-size: 1.75rem }
-  .layout { display: grid; gap: 1.5rem }
-  .preview { display: grid; justify-items: center }
-  canvas { display: block; height: auto; width: min(100%, calc(62svh * var(--ratio))); box-shadow: 0 0 0 1px var(--rule) }
-  .side { display: grid; gap: 1rem; align-content: start }
-  .actions { display: flex; flex-wrap: wrap; gap: .5rem }
-  .actions button { min-height: 48px; padding: 0 1.25rem; border: 2px solid var(--ink); border-radius: 6px; background: none; cursor: pointer; flex: 1 0 auto }
-  .actions .main { background: var(--ink); color: var(--page) }
-  button:disabled { opacity: .5; cursor: default }
-  .said { margin: 0; min-height: 1.5em; color: var(--muted) }
+  h1 { font-size: clamp(2rem, 8vw, 2.6rem); letter-spacing: -.03em }
+  main > h1 { margin: 1.4rem 0 1rem }
+  .layout { display: grid; gap: 1.6rem; margin-top: 1.2rem }
+  .preview { display: grid; justify-items: center; align-content: start; padding: 1.1rem; border-radius: 28px; background: var(--soft) }
+  canvas { display: block; height: auto; width: min(100%, calc(60svh * var(--ratio))); border-radius: 12px }
+  .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.3rem; align-content: start }
+  .row .btn { flex: 1 0 auto }
+  [role='status']:empty { display: none }
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0 }
-  legend { font-family: var(--display); font-size: 1.125rem; padding: 0; margin-bottom: .25rem }
-  .opt { display: flex; align-items: center; gap: .75rem; min-height: 44px; cursor: pointer }
-  .opt input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--ink) }
-  small { color: var(--muted); font-size: .875rem; margin-left: .6rem }
-  .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: .5rem; max-height: 17rem; overflow: auto; padding: 4px }
-  .thumbs button { padding: 0; border: 0; background: none; aspect-ratio: 1; cursor: pointer }
-  .thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .45 }
-  .thumbs [aria-pressed='true'] { box-shadow: 0 0 0 3px var(--ink) } .thumbs [aria-pressed='true'] img { opacity: 1 }
-  li a { display: inline-flex; min-height: 44px; align-items: center }
-  @media (min-width: 800px) { .layout { grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 1fr); gap: 3rem } canvas { width: min(100%, calc(84svh * var(--ratio))) } }
+  legend { font-weight: 600; font-size: 1.15rem; padding: 0; margin-bottom: .5rem }
+  fieldset p { margin-top: .6rem }
+  .pick { display: flex; gap: 3px; border-radius: 22px; overflow: hidden }
+  .pick label { position: relative; flex: 1 1 auto; display: grid; place-items: center; min-height: 48px; padding: .3rem .7rem; border-radius: 6px; background: var(--soft); font-weight: 500; line-height: 1.15; text-align: center; cursor: pointer }
+  .pick label:has(:checked) { background: var(--ink); color: var(--page); font-weight: 600 }
+  .pick label:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: -4px }
+  .pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
+  .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 3px; max-height: 19rem; overflow: auto; border-radius: 22px }
+  .thumbs button { position: relative; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: var(--soft); aspect-ratio: 1; cursor: pointer }
+  .thumbs button:disabled { cursor: default } .thumbs button:focus-visible { outline-offset: -4px }
+  .thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .35 }
+  .thumbs [aria-pressed='true'] img { opacity: 1 }
+  ul { display: grid; gap: 3px; margin: 1rem 0 0; padding: 0; list-style: none; border-radius: 26px; overflow: hidden }
+  li a { display: flex; align-items: center; min-height: 56px; padding: .5rem 1.2rem; border-radius: 8px; background: var(--soft); color: inherit; font-weight: 600; text-decoration: none }
+  @media (min-width: 800px) { .layout { grid-template-columns: minmax(0, 1.2fr) minmax(19rem, 1fr); gap: 2.5rem } canvas { width: min(100%, calc(76svh * var(--ratio))) } }
 </style>

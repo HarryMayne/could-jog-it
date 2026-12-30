@@ -23,6 +23,8 @@ export const smooth = (t: number) => { t = Math.max(0, Math.min(1, t)); return t
 
 /** Rounds the corners of a polyline. Returns points with the arc length of the original polyline at each, so stations can be found on it. */
 export function fillet(v: P[], radius = RADIUS): { x: number; y: number; s: number }[] {
+  // A repeated control point has no direction and must not take part in a corner.
+  v = v.filter((q, i) => !i || q[0] !== v[i - 1][0] || q[1] !== v[i - 1][1])
   const out: { x: number; y: number; s: number }[] = []; let s = 0
   const len = v.slice(1).map((q, i) => Math.hypot(q[0] - v[i][0], q[1] - v[i][1]))
   v.forEach((c, i) => {
@@ -43,6 +45,7 @@ export function fillet(v: P[], radius = RADIUS): { x: number; y: number; s: numb
   return out
 }
 function at(pts: { x: number; y: number; s: number }[], s: number): P {
+  if (pts.length === 1) return [pts[0].x, pts[0].y]
   let i = 1; while (i < pts.length - 1 && pts[i].s < s) i++
   const a = pts[i - 1], b = pts[i], t = b.s > a.s ? Math.max(0, Math.min(1, (s - a.s) / (b.s - a.s))) : 0
   return [lerp(a.x, b.x, t), lerp(a.y, b.y, t)]
@@ -116,7 +119,7 @@ export function buildRiver(sch: Schematic) {
     const geo = sch.river.g[r].map(q => project(q[0], q[1])), n = 7 * (geo.length - 1)
     // arc length for the diagram, one span per known point for the real river
     const line = fillet(reach as P[], 3), total = line[line.length - 1].s
-    const ts = new Set<number>(line.map(q => q.s / total)); for (let i = 0; i <= n; i++) ts.add(i / n)
+    const ts = new Set<number>(total ? line.map(q => q.s / total) : [0]); for (let i = 0; i <= n; i++) ts.add(i / n)
     for (const t of [...ts].sort((a, b) => a - b)) {
       if (r && t === 0) continue
       const u = t * (geo.length - 1), i = Math.min(geo.length - 2, Math.floor(u))
@@ -127,6 +130,15 @@ export function buildRiver(sch: Schematic) {
 }
 
 export const LABEL_LINE = 1.12   // line height, in font sizes
+/** A label direction, optional station-pin index and optional nudge in map units. */
+export function parseSide(value: string): { side: string; pin: number; dx: number; dy: number } {
+  const number = '[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?'
+  const match = new RegExp(`^(ne|nw|se|sw|n|e|s|w)(\\d+)?(?::(${number}),(${number}))?$`).exec(value)
+  if (!match) throw new Error(`Invalid label side: ${value}`)
+  const pin = Number(match[2] ?? 0), dx = Number(match[3] ?? 0), dy = Number(match[4] ?? 0)
+  if (!Number.isSafeInteger(pin) || !Number.isFinite(dx) || !Number.isFinite(dy)) throw new Error(`Invalid label side: ${value}`)
+  return { side: match[1], pin, dx, dy }
+}
 /** Splits a name over up to three lines, as evenly as it can. */
 export function wrap(name: string, max = 13): string[] {
   const w = name.split(' '); if (name.length <= max || w.length === 1) return [name]
@@ -139,6 +151,7 @@ export function wrap(name: string, max = 13): string[] {
 }
 /** Where a label sits. x,y: station centre; size: font size; gap: clear space from the centre. Returns the anchor x, the baseline of each line and the box. */
 export function labelLayout(name: string, side: string, x: number, y: number, size: number, gap: number, width: (s: string) => number = s => s.length * size * .52) {
+  const parsed = parseSide(side); side = parsed.side; x += parsed.dx; y += parsed.dy
   const lines = wrap(name, side === 'n' || side === 's' ? 9 : 13), w = Math.max(...lines.map(width)), h = lines.length * size * LABEL_LINE
   const dx = side.includes('e') ? 1 : side.includes('w') ? -1 : 0, dy = side.includes('s') ? 1 : side.includes('n') ? -1 : 0
   const g = dx && dy ? gap * .72 : gap, ax = x + dx * g, top = dy > 0 ? y + g - size * .12 : dy < 0 ? y - g - h + size * .12 : y - h / 2

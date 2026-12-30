@@ -14,14 +14,12 @@
     ]
    ],
    "guests": [],
-   "note": "One down. The train takes four minutes.",
    "photos": [
     {
      "src": "demo/2027-01-02-waterloo-city-0.svg",
      "w": 600,
      "h": 750,
      "station": "waterloo",
-     "caption": "Before",
      "by": "Hal"
     },
     {
@@ -29,7 +27,6 @@
      "w": 600,
      "h": 750,
      "station": "bank",
-     "caption": "After",
      "by": "Harry"
     }
    ]
@@ -47,7 +44,6 @@
     ]
    ],
    "guests": [],
-   "note": "Three stations and somehow still a wrong turn.",
    "photos": [
     {
      "src": "demo/2027-01-09-liberty-0.svg",
@@ -61,7 +57,6 @@
      "w": 600,
      "h": 750,
      "station": "emerson-park",
-     "caption": "Whole station to ourselves",
      "by": "Harry"
     },
     {
@@ -103,9 +98,8 @@
     },
     {
      "src": "demo/2027-01-24-dlr-1-extra.svg",
-     "w": 800,
-     "h": 600,
-     "caption": "Pretending to drive the train",
+     "w": 600,
+     "h": 750,
      "by": "Harry"
     },
     {
@@ -113,7 +107,6 @@
      "w": 600,
      "h": 750,
      "station": "limehouse",
-     "caption": "Hal has found a boat he likes",
      "by": "Harry"
     },
     {
@@ -144,7 +137,6 @@
      "to": 4
     }
    ],
-   "note": "Sam joined at Cambridge Heath and was faster than both of us.",
    "photos": [
     {
      "src": "demo/2027-02-07-weaver-0.svg",
@@ -169,9 +161,9 @@
     },
     {
      "src": "demo/2027-02-07-weaver-3-extra.svg",
-     "w": 800,
-     "h": 600,
-     "caption": "Bakery stop. Entirely necessary.",
+     "w": 600,
+     "h": 750,
+     "caption": "London Fields park",
      "by": "Harry"
     },
     {
@@ -250,7 +242,6 @@
      "w": 600,
      "h": 750,
      "station": "shadwell",
-     "caption": "Shadwell again, different line",
      "by": "Harry"
     },
     {
@@ -258,14 +249,13 @@
      "w": 600,
      "h": 750,
      "station": "wapping",
-     "caption": "Cobbles",
+     "caption": "Wapping High Street",
      "by": "Harry"
     },
     {
      "src": "demo/2027-03-14-windrush-8-extra.svg",
-     "w": 800,
-     "h": 600,
-     "caption": "The river is over there",
+     "w": 600,
+     "h": 750,
      "by": "Harry"
     },
     {
@@ -315,14 +305,13 @@
      "to": 15
     }
    ],
-   "note": "The first proper long one. Never saying \"it is only 16 stops\" again.",
+   "note": "Dry all day. We ran through Green Park and stopped for lunch at Seven Sisters.",
    "photos": [
     {
      "src": "demo/2027-04-18-victoria-0.svg",
      "w": 600,
      "h": 750,
      "station": "brixton",
-     "caption": "Fresh as anything",
      "by": "Hal"
     },
     {
@@ -355,9 +344,9 @@
     },
     {
      "src": "demo/2027-04-18-victoria-5-extra.svg",
-     "w": 800,
-     "h": 600,
-     "caption": "Theo leaves us here",
+     "w": 600,
+     "h": 750,
+     "caption": "Theo stopped here",
      "by": "Harry"
     },
     {
@@ -390,9 +379,8 @@
     },
     {
      "src": "demo/2027-04-18-victoria-12-extra.svg",
-     "w": 800,
-     "h": 600,
-     "caption": "Emergency crisps",
+     "w": 600,
+     "h": 750,
      "by": "Harry"
     },
     {
@@ -407,7 +395,6 @@
      "w": 600,
      "h": 750,
      "station": "walthamstow-central",
-     "caption": "Less fresh",
      "by": "Hal"
     }
    ]
@@ -425,7 +412,7 @@
     ]
    ],
    "guests": [],
-   "note": "Got as far as Camden. The rest another day.",
+   "note": "Stopped at Camden Town.",
    "photos": [
     {
      "src": "demo/2027-05-09-northern-0.svg",

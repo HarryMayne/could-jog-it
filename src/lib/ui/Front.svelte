@@ -1,48 +1,34 @@
 <script lang="ts">
-  import { SITE } from '../config'
   import type { World } from '../data'
   import type { Progress } from '../progress'
-  import { lineColor, lineName, longDate, n1, nextRun, runName, shortDate } from './helpers'
-  import EmptyStrip from './EmptyStrip.svelte'
+  import { dayMonth, lineStyle, nextRun, runKm, runName, shots, stName } from './helpers'
   import Footer from './Footer.svelte'
-  import Guests from './Guests.svelte'
-  import PhotoStrips from './PhotoStrips.svelte'
-  import RunsList from './RunsList.svelte'
+  import RunRow from './RunRow.svelte'
+  import Snap from './Snap.svelte'
+  import Top from './Top.svelte'
   let { world, progress }: { world: World; progress: Progress } = $props()
-  const next = $derived(nextRun(world, progress)), runs = $derived([...world.net.runs].sort((a, b) => a.order - b.order))
-  const latest = $derived([...world.log.entries].filter(e => world.run.has(e.runId)).sort((a, b) => b.date.localeCompare(a.date))[0])
-  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ block: 'start' })
-  const state = (id: string) => progress.runsDone.has(id) ? 'done' : progress.runsStarted.has(id) ? 'part' : ''
+  const next = $derived(nextRun(world, progress))
+  const done = $derived(world.log.entries.filter(e => world.run.has(e.runId)).sort((a, b) => b.date.localeCompare(a.date)))
+  const wall = $derived(done.flatMap(e => shots(world.run.get(e.runId)!, e).reverse()))
+  // Until there are photos to show, the runs coming up take their place.
+  const soon = $derived(wall.length ? [] : [...world.net.runs].sort((a, b) => a.order - b.order).filter(r => r.id !== next?.run.id).slice(0, 6))
 </script>
-<header>
-  <h1 tabindex="-1">{SITE.name}</h1>
-  <p class="tag">{SITE.tagline}</p>
-  <p class="score"><span class="big"><b>{progress.kmDone && progress.kmDone < 10 ? n1(progress.kmDone) : Math.round(progress.kmDone)}</b> of {Math.round(progress.kmTotal)} km</span><span><b>{progress.stations.size}</b> of {progress.stationsTotal} stations</span><span><b>{progress.runsDone.size}</b> of {runs.length} runs</span></p>
-  <!-- Every run in order, as wide as it is long -->
-  <div class="bar" aria-hidden="true">{#each runs as r}<i class={state(r.id)} style="flex-grow:{r.straightKm + 1.5};--line:{lineColor(world.line.get(r.line)!)}"></i>{/each}</div>
-</header>
-<p class="about">Harry and Hal are running every Tube, DLR, Overground and Elizabeth line, with a selfie at every station. The map fills in as they go.</p>
-
-{#if next}{@const line = world.line.get(next.run.line)!}
-  <section class="next"><EmptyStrip {world} run={next.run} />
-    <div><h2>{world.log.entries.length ? 'Next up' : 'The first strip'}</h2>
-      <p class="name">{runName(world, next.run)}</p><p>{lineName(line)}, {n1(world.routes[next.run.id]?.km ?? next.run.straightKm)} km</p><p>{next.date ? longDate(next.date) : 'No date yet'}</p>
-      <a class="btn" href="#/run/{next.run.id}">See the run</a></div></section>
+<Top at="" />
+<p class="say"><b>{progress.stations.size}</b> of {progress.stationsTotal} stations</p>
+{#if next}
+  <a class="next" href="#/run/{next.run.id}" style={lineStyle(world.line.get(next.run.line)!)}><span>Next{next.date ? `, ${dayMonth(next.date)}` : ''}</span><strong>{runName(world, next.run)}</strong><i aria-hidden="true"></i><span>{runKm(world, next.run)} km</span></a>
 {/if}
-<nav aria-label="Sections"><button class="link" onclick={() => jump('runs')}>Runs</button><button class="link" onclick={() => jump('guests')}>Guests</button><a class="link" href="#/poster">Poster</a><a class="link" href="#/add">Add a run</a></nav>
-{#if latest}{@const run = world.run.get(latest.runId)!}
-  <section><h2>Latest run</h2><p><a class="link" href="#/run/{run.id}">{runName(world, run)}</a>, {shortDate(latest.date)}</p>
-    {#if latest.photos.length}<PhotoStrips {world} {run} entry={latest} limit={3} />{/if}</section>
-{/if}
-<RunsList {world} {progress} />
-<Guests {world} inviteTo={next?.run.id} />
+{#if wall.length}
+  <div class="wall">{#each wall as p (p.entry.id + p.photo.src)}<a href="#/run/{p.run.id}" aria-label="{p.loose ? 'Near ' : ''}{stName(world, p.run.stations[Math.floor(p.at)])}, {dayMonth(p.entry.date)}"><Snap photo={p.photo} alt="" /></a>{/each}</div>
+{:else}<ul class="rows">{#each soon as run (run.id)}<li><RunRow {world} {progress} {run} /></li>{/each}</ul>{/if}
 <Footer />
 <style>
-  h1 { font-size: clamp(2.5rem, 11vw, 3.3rem); letter-spacing: -.01em; line-height: 1 } h1:focus { outline: none } h2 { font-size: 1.6rem; margin-bottom: .4rem }
-  p { margin: 0 } .tag { margin-top: .35rem; font-size: 1.05rem; line-height: 1.35; text-wrap: balance } .about { margin-top: -.6rem }
-  .score { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .9rem; margin-top: .9rem } .score b { font: 400 1.15em/1 var(--display) } .big { font-size: 1.35rem }
-  .bar { display: flex; gap: 2px; height: 14px; margin-top: .55rem } .bar i { flex: 1 1 0; background: var(--unrun); position: relative; overflow: hidden } .bar .done { background: var(--line) } .bar .part::after { content: ''; position: absolute; inset: 0 50% 0 0; background: var(--line) }
-  nav { display: flex; flex-wrap: wrap; gap: 0 1.3rem; margin: -.8rem 0 } nav > * { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font: 400 1.05rem var(--display); text-decoration: underline; cursor: pointer }
-  .next { display: flex; gap: 1.4rem; align-items: center; padding-top: .7rem } .next p { line-height: 1.4 } .name { font: 400 1.15rem/1.25 var(--display) } .next .btn { margin-top: .8rem }
-  @media (max-width: 420px) { .score { gap: .1rem .7rem; font-size: .95rem } .big { font-size: 1.25rem } }
+  .say { margin: 2rem 0 1.7rem }
+  .next { display: grid; padding: 1.35rem 1.5rem; border-radius: 28px; background: var(--line); color: var(--on-line); font-weight: 500; text-decoration: none; transition: scale .35s var(--spring) } .next:active { scale: .98 }
+  .next strong { margin-top: .35rem; font-size: 1.7rem; line-height: 1.1; letter-spacing: -.02em; text-wrap: balance }
+  .next i { height: 16px; margin: 1.25rem 0 .85rem; background: radial-gradient(circle at 8px 8px, var(--line) 4px, var(--on-line) 4.5px 8px, #0000 8.5px) 0 0/16px 16px no-repeat, radial-gradient(circle at 8px 8px, var(--line) 4px, var(--on-line) 4.5px 8px, #0000 8.5px) 100% 0/16px 16px no-repeat, linear-gradient(var(--on-line), var(--on-line)) 50% 50%/calc(100% - 24px) 5px no-repeat }
+  .wall { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-top: 1.4rem; border-radius: 26px; overflow: hidden }
+  .wall a { overflow: hidden } .wall a:focus-visible { outline-offset: -4px } .wall :global(img), .wall :global(.broken) { aspect-ratio: 1; border-radius: 0; transition: scale .5s var(--spring) } .wall a:hover :global(img) { scale: 1.06 }
+  .rows { display: grid; gap: 3px; margin: 3px 0 0; padding: 0; list-style: none } .rows li { --r: 8px } .rows li:last-child { --r-end: 26px }
+  .next:has(+ .rows) { border-radius: 28px 28px 8px 8px }
 </style>

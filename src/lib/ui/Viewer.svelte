@@ -28,7 +28,7 @@
   <div class="track" bind:this={track} onscroll={scrolled} tabindex="0" role="group" aria-label="Photos in station order">
     {#each shots as x, i}
       <figure aria-hidden={i !== cur}>
-        {#if Math.abs(i - cur) < 3}<div class="print" style="--w:{x.photo.w};--h:{x.photo.h}"><img src={photoUrl(x.photo.src)} width={x.photo.w} height={x.photo.h} alt={name(x)} draggable="false" />{#if x.photo.caption}<p class="hand">{x.photo.caption}</p>{/if}</div>{/if}
+        {#if Math.abs(i - cur) < 3}<div class="print" style="--w:{x.photo.w};--h:{x.photo.h}"><img src={photoUrl(x.photo.src)} width={x.photo.w} height={x.photo.h} alt={name(x)} draggable="false" />{#if x.photo.caption}<p>{x.photo.caption}</p>{/if}</div>{/if}
       </figure>
     {/each}
   </div>
@@ -49,12 +49,12 @@
   dialog { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--page); color: var(--ink); overflow: hidden }
   dialog[open] { display: grid; grid-template-rows: auto 1fr auto }
   header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .7rem 1rem }
-  header p { margin: 0; display: grid; min-width: 0 } header b { font: 400 1.35rem/1.15 var(--display) } header span { color: var(--muted) }
+  header p { margin: 0; display: grid; min-width: 0 } header b { font-size: 1.4rem; line-height: 1.15 }
   .track { display: flex; min-height: 0; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; outline-offset: -4px }
   .track::-webkit-scrollbar { display: none }
   figure { flex: 0 0 100%; min-width: 0; margin: 0; padding: .5rem 1rem; display: grid; place-items: center; scroll-snap-align: center; scroll-snap-stop: always; container-type: size }
-  .print { background: #fff; color: #1a1f4d; padding: 10px 10px 6px; box-shadow: 0 2px 4px rgb(16 20 46 / .3), 0 10px 24px rgb(16 20 46 / .2); width: min(100%, (100cqh - 76px) * var(--w) / var(--h) + 20px) }
-  img { display: block; width: 100%; height: auto }
+  .print { width: min(100%, (100cqh - 56px) * var(--w) / var(--h)) }
+  img { display: block; width: 100%; height: auto; border-radius: 24px }
   .print p { margin: 0; text-align: center; padding: 8px 4px 4px }
   footer { display: flex; align-items: center; gap: 1rem; padding: .7rem 1rem calc(.8rem + env(safe-area-inset-bottom)) }
   footer .btn:disabled { opacity: .35; pointer-events: none }
@@ -65,5 +65,5 @@
   .stop { position: absolute; top: 11px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--card); opacity: .55 }
   .stop.has { opacity: 1 }
   .here { position: absolute; top: 4px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; border: 4px solid var(--ink); background: var(--card); transition: left .2s }
-  .ends { display: flex; justify-content: space-between; gap: .5rem; font-size: .8rem; line-height: 1.15; color: var(--muted) } .ends span:last-child { text-align: right }
+  .ends { display: flex; justify-content: space-between; gap: .5rem; font-size: .9rem; line-height: 1.15 } .ends span:last-child { text-align: right }
 </style>

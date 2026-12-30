@@ -1,26 +1,25 @@
-@import '@fontsource/hammersmith-one';
-@import '@fontsource-variable/cabin';
-@import '@fontsource/reenie-beanie';
+@font-face { font-family: 'Google Sans Flex'; font-weight: 400 700; font-display: swap; src: url('./fonts/google-sans-flex.woff2') format('woff2') }
 :root {
   color-scheme: light dark;
-  --display: 'Hammersmith One', 'Gill Sans', sans-serif;   /* a Johnston-inspired face */
-  --body: 'Cabin Variable', 'Gill Sans', sans-serif;
-  --hand: 'Reenie Beanie', cursive;                        /* captions people wrote, only */
-  --page: light-dark(#e4eaf2, #10142e);
-  --card: light-dark(#ffffff, #1b2145);
-  --ink: light-dark(#1a1f4d, #edf1fb);
-  --muted: light-dark(#5a6186, #a3abd0);
-  --rule: light-dark(#c5cee0, #333b69);
-  --unrun: light-dark(#bcc5d6, #3a426d);                   /* track nobody has run yet */
-  --tape: #ffc83d;
-  --signal: light-dark(#d5282a, #ff6a62);
-  --river: light-dark(#cfe0ef, #1b2b55);
+  --body: 'Google Sans Flex', system-ui, sans-serif;
+  --page: light-dark(#ffffff, #15171c);
+  --card: var(--page);
+  --soft: light-dark(#f1f2f4, #262930);                    /* joined rows, quiet buttons, form fields */
+  --ink: light-dark(#121317, #f3f4f6);
+  --muted: light-dark(#474b55, #c3c7d0);
+  --unrun: light-dark(#d3d5d9, #41454f);                   /* the grey lines, before anyone has run them */
+  --signal: light-dark(#c4201f, #ff7d75);
+  --focus: #ff8a00;
+  --river: light-dark(#d8ecf7, #1d3340);
   --northern: light-dark(#000000, #ffffff);                /* the Northern line has to flip in the dark */
+  --spring: cubic-bezier(.3, 1.35, .5, 1);
 }
-* { box-sizing: border-box }
-body { margin: 0; background: var(--page); color: var(--ink); font: 400 1rem/1.5 var(--body) }
-h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.1; margin: 0; text-wrap: balance }
+*, ::before, ::after { box-sizing: border-box }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 1.0625rem/1.4 var(--body); font-synthesis: none; -webkit-text-size-adjust: 100% }
+h1, h2, h3 { font-weight: 650; line-height: 1.1; letter-spacing: -.02em; margin: 0; text-wrap: balance }
+p { margin: 0 }
+b, strong { font-weight: 600 }
 button, input, select, textarea { font: inherit; color: inherit }
-:focus-visible { outline: 3px solid var(--tape); outline-offset: 2px }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
 .boot { padding: 2rem }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important } }

@@ -1,35 +1,34 @@
 <script lang="ts">
   import type { World } from '../data'
+  import type { Progress } from '../progress'
   import type { Entry, Guest, Run } from '../types'
-  import { isWhole, lineName, lineStyle, shortDate, shots, stretch } from './helpers'
+  import { isWhole, lineStyle, nextRun, runName, shots, stretch } from './helpers'
+  import Footer from './Footer.svelte'
   import Snap from './Snap.svelte'
-  let { world, inviteTo }: { world: World; inviteTo?: string } = $props()
+  import Top from './Top.svelte'
+  let { world, progress }: { world: World; progress: Progress } = $props()
+  type Did = { entry: Entry; run: Run; g: Guest }
   const people = $derived.by(() => {
-    const m = new Map<string, { entry: Entry; run: Run; g: Guest }[]>()
+    const m = new Map<string, Did[]>()
     for (const entry of [...world.log.entries].sort((a, b) => a.date.localeCompare(b.date))) { const run = world.run.get(entry.runId); if (run) for (const g of entry.guests) m.set(g.name, [...m.get(g.name) ?? [], { entry, run, g }]) }
     return [...m]
   })
-  const photo = (x: { entry: Entry; run: Run; g: Guest }) => shots(x.run, x.entry).filter(s => !s.loose && s.at >= Math.min(x.g.from, x.g.to) && s.at <= Math.max(x.g.from, x.g.to)).at(-1)?.photo
+  const next = $derived(nextRun(world, progress))
+  const photo = (x: Did) => shots(x.run, x.entry).filter(s => !s.loose && s.at >= Math.min(x.g.from, x.g.to) && s.at <= Math.max(x.g.from, x.g.to)).at(-1)?.photo
 </script>
-<section aria-labelledby="guests-h" id="guests">
-  <h2 id="guests-h">Guests</h2>
-  {#if people.length}
-    <ul>{#each people as [name, did], i}{@const p = did.map(photo).find(Boolean)}
-      <li>{#if p}<div class="snap" style="rotate:{[-3, 2, -1.5][i % 3]}deg"><Snap photo={p} alt="{name} on a run" /></div>{/if}
-        <div><h3>{name}</h3>{#each did as d}<a class="link" href="#/run/{d.run.id}" style={lineStyle(world.line.get(d.run.line)!)}><i></i><span>{lineName(world.line.get(d.run.line)!)}, {isWhole(d.run, d.g.from, d.g.to) ? 'the whole run' : stretch(world, d.run, d.g.from, d.g.to)}, {shortDate(d.entry.date)}</span></a>{/each}</div></li>{/each}</ul>
-    <p>Anyone can join for a stretch. Pick a run and send someone a link.</p>
-  {:else}
-    <div class="empty"><div class="blank" aria-hidden="true"><svg viewBox="0 0 80 100"><circle cx="40" cy="44" r="17" /><path d="M8 100q0 -34 32 -34t32 34z" /></svg></div>
-      <p>Nobody yet, so the first spot is open. Come for one stop or all of them, and your photo goes up here.</p></div>
-  {/if}
-  {#if inviteTo}<a class="btn plain" href="#/run/{inviteTo}">{people.length ? 'Invite someone to the next run' : 'See the next run'}</a>{/if}
-</section>
+<div class="wide">
+  <Top at="guests" />
+  <p class="say">{#if people.length}<b>{people.length}</b> {people.length === 1 ? 'guest' : 'guests'} so far{:else}No guests yet{/if}</p>
+  {#if people.length}<div class="people">{#each people as [name, did]}
+    <section><h2>{name}</h2>{#each did as d}{@const p = photo(d)}
+      <a href="#/run/{d.run.id}" style={lineStyle(world.line.get(d.run.line)!)}><span class="pic">{#if p}<Snap photo={p} alt="" />{/if}</span><strong>{runName(world, d.run)}</strong>{#if !isWhole(d.run, d.g.from, d.g.to)}<span>{stretch(world, d.run, d.g.from, d.g.to)}</span>{/if}</a>{/each}</section>{/each}</div>{/if}
+  {#if next}<a class="btn" href="#/run/{next.run.id}?invite">Invite someone</a>{/if}
+  <Footer />
+</div>
 <style>
-  h2 { font-size: 1.6rem; margin-bottom: .7rem } h3 { font-size: 1.15rem; margin-bottom: .2rem }
-  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.1rem }
-  li, .empty { display: flex; gap: 1rem; align-items: flex-start }
-  .snap, .blank { flex: none; width: 74px; padding: 5px 5px 14px; background: #fff; box-shadow: 0 1px 2px rgb(16 20 46 / .35), 0 4px 8px rgb(16 20 46 / .15) }
-  .blank { rotate: -3deg } .blank svg { display: block; background: var(--unrun); fill: var(--card) }
-  .empty { margin-bottom: 1.2rem } .empty p { margin: 0; align-self: center }
-  a.link { display: flex; gap: .5rem; align-items: baseline; padding: .35rem 0 } i { flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--line) }
+  .say { margin: 2rem 0 1.7rem }
+  .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); gap: 2.2rem; margin-bottom: 2.2rem } h2 { font-size: 1.8rem; margin-bottom: .7rem }
+  section a { display: grid; grid-template-columns: 84px 1fr; column-gap: 1rem; margin-bottom: .6rem; align-content: center; color: inherit; line-height: 1.25; text-decoration: none }
+  .pic { grid-row: 1 / 3; width: 84px; height: 84px; border-radius: 20px; overflow: hidden; background: var(--line) } .pic :global(img), .pic :global(.broken) { height: 84px; aspect-ratio: 1; border-radius: 0 }
+  strong { align-self: end } strong:last-child { align-self: center; grid-row: 1 / 3 }
 </style>

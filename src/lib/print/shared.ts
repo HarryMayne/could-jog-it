@@ -3,8 +3,9 @@ import type { Entry, Guest, Line, Network, Photo } from '../types'
 import { edgeKey, type Progress } from '../progress'
 import { photoUrl } from '../data'
 
-export const INK = '#1a1f4d', PAPER = '#ffffff', UNRUN = '#bcc5d6', MUTED = '#5a6186', TAPE = '#ffc83d'
-export const DISPLAY = '"Hammersmith One"', BODY = '"Cabin Variable"', HAND = '"Reenie Beanie"'
+export const INK = '#121317', PAPER = '#ffffff', UNRUN = '#d3d5d9', RIVER = '#d8ecf7'
+/** Weights run from 400 to 700. The rest is for a guest's name the typeface has no letters for. */
+export const FACE = '"Google Sans Flex", system-ui, sans-serif'
 export const ADDRESS = 'harrymayne.github.io/could-jog-it'
 
 export type Pt = [number, number]
@@ -14,17 +15,20 @@ function luminance(hex: string) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 export const contrast = (a: string, b: string) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) }
-/** White where it reads comfortably, dark ink on the pale lines. */
-export const textOn = (bg: string) => contrast(bg, PAPER) >= 4.3 ? PAPER : contrast(bg, INK) >= contrast(bg, PAPER) ? INK : PAPER
+/** White or ink, whichever is easier to read. The same rule as the site. */
+export const textOn = (bg: string) => contrast(bg, PAPER) >= 3 ? PAPER : INK
+/** `keep` of a colour, the rest paper. Solid, so track that crosses never shows through. */
+export const tint = (hex: string, keep: number) => '#' + [1, 3, 5].map(i => Math.round(255 + (parseInt(hex.slice(i, i + 2), 16) - 255) * keep).toString(16).padStart(2, '0')).join('')
+/** Track before it is run: a pale version of its line. The black and grey lines would only look dirty, so they are plain grey. */
+export const faint = (l: Line, keep = 0.34) => l.id === 'northern' || l.id === 'liberty' ? tint('#7b808b', keep) : tint(l.color, keep)
 
 export const lineTitle = (l: Line) => /\bline$/i.test(l.name) || l.id === 'dlr' ? l.name : `${l.name} line`
 export const longDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 export const names = (g: Guest[]) => [...new Set(g.map(x => x.name.trim()).filter(Boolean))]
 export const joinNames = (n: string[]) => n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`
 
-/** Fonts are only fetched when used, so ask for each one before touching a canvas. */
-export const fontsReady = (sample = '') => Promise.all([DISPLAY, BODY, HAND, `600 1px ${BODY}`].map(f =>
-  document.fonts.load(f.startsWith('600') ? f : `16px ${f}`, 'Aa0' + sample).catch(() => []))).then(() => document.fonts.ready)
+/** Fonts are only fetched when used, so ask before touching a canvas. */
+export const fontsReady = () => document.fonts.load('600 16px "Google Sans Flex"').catch(() => []).then(() => document.fonts.ready)
 
 const cache = new Map<string, Promise<HTMLImageElement>>()
 export function loadPhoto(p: Photo): Promise<HTMLImageElement> {

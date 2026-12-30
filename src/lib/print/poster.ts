@@ -1,4 +1,4 @@
-// Poster layout: which photos, where their strips hang, and which bit of the map each points at.
+// Poster layout: which photos, where they hang, and which side of the map each is nearest.
 import type { World } from '../data'
 import type { Entry, Photo, Run } from '../types'
 import type { Progress } from '../progress'
@@ -9,8 +9,10 @@ import { doneSteps, spread, type Pt } from './shared'
 export const PW = 5940, PH = 4200
 export const PAPERS = { a2: { w: 594, h: 420, label: 'A2' }, a3: { w: 420, h: 297, label: 'A3' } } as const
 const EDGE = 150
+/** Between joined photos, and the height of the coloured block under them */
+export const GAP = 10, TAG = 124
 
-export interface Strip { run: Run; entry: Entry; photos: Photo[]; x: number; y: number; w: number; h: number; pw: number; ph: number; across: boolean; tilt: number; from: Pt; to: Pt }
+export interface Strip { run: Run; entry: Entry; photos: Photo[]; x: number; y: number; w: number; h: number; pw: number; ph: number; across: boolean }
 export interface Box { x: number; y: number; w: number; h: number }
 
 /** Up to `max` photos, dealt out a line at a time, then a run at a time, so no line hogs the edge. */
@@ -41,10 +43,10 @@ export interface Layout { map: Box; scale: number; ox: number; oy: number; strip
 
 export function layout(world: World, d: Drawing, picks: ReturnType<typeof choose>, head: Box, foot: Box): Layout {
   const n = picks.reduce((s, p) => s + p.photos.length, 0)
-  const pw = n > 18 ? 232 : n > 12 ? 262 : n > 6 ? 320 : 360, ph = Math.round(pw * 1.12), g = 22, tag = 62
-  const long = (k: number, unit: number) => k * unit + (k + 1) * g
+  const pw = n > 18 ? 276 : n > 12 ? 306 : n > 6 ? 364 : 404, ph = pw
+  const long = (k: number, unit: number) => k * unit + (k - 1) * GAP
   const needSides = n > 0, needTop = n > 14
-  const thick = pw + 2 * g, topThick = ph + 2 * g + tag
+  const thick = pw, topThick = ph + GAP + TAG
   const map: Box = { x: EDGE, y: head.y + head.h + 40, w: PW - 2 * EDGE, h: 0 }
   if (needSides) { map.x += thick + 150; map.w -= 2 * (thick + 150) }
   // The top row hangs beside the title, the bottom row beside the key, so neither costs the map much
@@ -54,14 +56,14 @@ export function layout(world: World, d: Drawing, picks: ReturnType<typeof choose
   const ox = map.x + (map.w - d.box[2] * scale) / 2 - d.box[0] * scale, oy = map.y + (map.h - d.box[3] * scale) / 2 - d.box[1] * scale
   const P = (id: string): Pt => { const p = d.at.get(id)!; return [ox + p[0] * scale, oy + p[1] * scale] }
 
-  const rail: Record<Side, [number, number]> = { left: [head.y + head.h + 60, foot.y - 60], right: [EDGE + 20, foot.y - 60], top: [head.x + head.w + 80, PW - EDGE - thick - 160], bottom: [0, 0] }
+  const rail: Record<Side, [number, number]> = { left: [head.y + head.h + 20, foot.y - 90], right: [EDGE, foot.y - 60], top: [head.x + head.w + 80, PW - EDGE - thick - 160], bottom: [0, 0] }
   const sides: Side[] = needTop ? ['left', 'right', 'top'] : ['left', 'right']
   const targets = picks.map(p => {
     const photo = p.photos.map(x => x.station).filter((s): s is string => !!s && d.at.has(s) && p.run.stations.includes(s))
     const done = [...doneSteps(p.entry)].flatMap(i => [p.run.stations[i], p.run.stations[i + 1]]).filter(s => d.at.has(s))
     return (photo.length ? [...photo, ...done] : done.length ? done : p.run.stations.filter(s => d.at.has(s))).map(P)
   })
-  const size = picks.map(p => long(p.photos.length, ph) + tag), wide = picks.map(p => long(p.photos.length, pw))
+  const size = picks.map(p => long(p.photos.length, ph) + GAP + TAG), wide = picks.map(p => long(p.photos.length, pw))
   const mid = targets.map(t => t.reduce<Pt>((s, q) => [s[0] + q[0] / t.length, s[1] + q[1] / t.length], [0, 0]))
 
   /** Where everything lands for one assignment of strips to sides, and how untidy it is. */
@@ -73,7 +75,7 @@ export function layout(world: World, d: Drawing, picks: ReturnType<typeof choose
       const gap = (r1 - r0 - used) / (idx.length + 1)
       cost += 220 * idx.length ** 2 // share them round the edge
       if (idx.length && gap < 45) cost += (45 - gap) * 400
-      // Even gaps, eased towards the thing each strip points at
+      // Even gaps, eased towards the stretch each strip shows
       let at = r0 + gap; const pos = idx.map(i => { const p = at; at += len(i) + gap; return p })
       idx.forEach((i, k) => {
         const w = top ? wide[i] : thick, h = top ? topThick : size[i], lo = k ? pos[k - 1] + len(idx[k - 1]) + 50 : r0, hi = (k < idx.length - 1 ? pos[k + 1] - 50 : r1) - len(i)
@@ -95,7 +97,7 @@ export function layout(world: World, d: Drawing, picks: ReturnType<typeof choose
     const attempt = (next: Side[]) => { const r = place(next); if (r.cost < best.cost - 1) { best = r; on = next; better = true } }
     for (let i = 0; i < on.length; i++) { for (const s of sides) if (s !== on[i]) attempt(on.map((v, k) => k === i ? s : v)); for (let j = i + 1; j < on.length; j++) if (on[i] !== on[j]) attempt(on.map((v, k) => k === i ? on[j] : k === j ? on[i] : v)) }
   }
-  const strips = picks.map((p, i): Strip => ({ ...p, ...best.out[i], pw, ph, across: on[i] === 'top', tilt: [-1.1, 0.8, -0.6, 1.2][i % 4] }))
+  const strips = picks.map((p, i): Strip => ({ ...p, x: best.out[i].x, y: best.out[i].y, w: best.out[i].w, h: best.out[i].h, pw, ph, across: on[i] === 'top' }))
   return { map, scale, ox, oy, strips }
 }
 function cross(a: Pt, b: Pt, c: Pt, d: Pt) { const s = (p: Pt, q: Pt, r: Pt) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); return s(a, b, c) !== s(a, b, d) && s(c, d, a) !== s(c, d, b) }
