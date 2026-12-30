@@ -90,7 +90,7 @@ export const LINES = {
 }
 /** Label sides chosen by eye where the automatic choice is poor. */
 export const SIDES = Object.fromEntries(`
- westbourne-park s ladbroke-grove n latimer-road s kensal-green n queens-park n maida-vale ne warwick-avenue e willesden-junction nw paddington s1 edgware-road-bakerloo s marylebone s baker-street nw kings-cross-st-pancras se1 regents-park s
+ westbourne-park s ladbroke-grove n latimer-road s kensal-green n queens-park n maida-vale ne warwick-avenue e willesden-junction nw paddington s1 edgware-road-bakerloo s marylebone s baker-street nw kings-cross-st-pancras ne regents-park s
 great-portland-street n euston-square n euston ne1 farringdon n1 barbican s west-hampstead sw hampstead-heath s gospel-oak se kentish-town-west n camden-road s kilburn-high-road n 
 south-kensington s sloane-square s victoria nw st-jamess-park n westminster sw embankment se gloucester-road sw ravenscourt-park n stamford-brook s turnham-green n hammersmith s barons-court n west-kensington s chiswick-park s acton-town n south-ealing s northfields n
 east-acton n white-city s north-acton s west-acton s queensway n lancaster-gate s marble-arch n bond-street sw holborn ne chancery-lane s holland-park s

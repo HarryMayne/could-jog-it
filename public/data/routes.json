@@ -213,6 +213,22 @@
    "Draft route. Check pedestrian access before running."
   ]
  },
+ "hammersmith-city-barking-hammersmith": {
+  "km": 37.0,
+  "ascent": 51,
+  "title": "Abbey, Greenway, canal and parks",
+  "blurb": "West from Barking Abbey along the Greenway and Three Mills, through Spitalfields to Regent's Park, then along the Grand Union Canal to Hammersmith.",
+  "highlights": [
+   "Barking Abbey",
+   "The Greenway",
+   "Three Mills",
+   "Regent's Park",
+   "Little Venice"
+  ],
+  "warnings": [
+   "Draft route. Check pedestrian access before running."
+  ]
+ },
  "jubilee-stanmore-stratford": {
   "km": 48.4,
   "ascent": 97,
