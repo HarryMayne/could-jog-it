@@ -1,0 +1,34 @@
+// Who is unlocked on this phone. The token stays in this module's memory unless "remember" is ticked.
+import { isVault, unlock, type Vault } from './vault'
+const KEY = 'could-jog-it:upload'
+let token: string | null = null
+/** null means there is no vault.json yet: uploads have not been switched on. */
+export async function loadVault(): Promise<Vault | null> {
+  const r = await fetch('data/vault.json', { cache: 'no-cache' })
+  if (r.status === 404) return null
+  if (!r.ok) throw new Error(`The upload settings did not load (${r.status}).`)
+  // The dev server answers a missing file with the home page, so look before parsing.
+  const text = await r.text()
+  if (text.trimStart().startsWith('<')) return null
+  let v: unknown
+  try { v = JSON.parse(text) } catch { v = null }
+  if (!isVault(v)) throw new Error('The upload settings file is damaged. Run the password script again.')
+  return v
+}
+export const currentToken = () => token
+/** A remembered token only counts while vault.json is the one it came from, so a new password logs phones out. */
+export function recall(v: Vault): string | null {
+  if (token) return token
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) ?? 'null')
+    if (s && s.vault === v.iv && typeof s.token === 'string') return token = s.token
+    if (s) localStorage.removeItem(KEY)
+  } catch { /* storage blocked */ }
+  return null
+}
+export async function signIn(v: Vault, password: string, remember: boolean) {
+  token = await unlock(v, password)
+  if (remember) try { localStorage.setItem(KEY, JSON.stringify({ vault: v.iv, token })) } catch { /* storage blocked: memory only */ }
+  return token
+}
+export function forget() { token = null; try { localStorage.removeItem(KEY) } catch { /* nothing kept */ } }

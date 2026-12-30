@@ -1,0 +1,89 @@
+// Photos are read, resized and stripped on the phone. The original never leaves it.
+import { cleanText } from './log'
+export interface Exif { time?: number; lat?: number; lon?: number }
+export interface Prepared { bytes: Uint8Array<ArrayBuffer>; w: number; h: number; exif: Exif }
+const LONG_SIDE = 1600, QUALITY = 0.82
+
+/** Time and place from the original, for suggesting stations. Never uploaded. Time is camera local time, only good for ordering. */
+export function readExif(b: Uint8Array): Exif {
+  try {
+    const tiff = findTiff(b)
+    return tiff < 0 ? {} : readTiff(new DataView(b.buffer, b.byteOffset + tiff, b.byteLength - tiff))
+  } catch { return {} }
+}
+function findTiff(b: Uint8Array): number {
+  const isExif = (i: number) => b[i] === 0x45 && b[i + 1] === 0x78 && b[i + 2] === 0x69 && b[i + 3] === 0x66 && b[i + 4] === 0 && b[i + 5] === 0
+  if (b[0] === 0xff && b[1] === 0xd8) {
+    for (let i = 2; i + 4 < b.length && b[i] === 0xff && b[i + 1] !== 0xda;) { if (b[i + 1] === 0xe1 && isExif(i + 4)) return i + 10; i += 2 + (b[i + 2] << 8 | b[i + 3]) }
+    return -1
+  }
+  // HEIC keeps the same block somewhere inside the file.
+  for (let i = 0; i + 8 < b.length; i++) if (b[i] === 0x45 && isExif(i) && ((b[i + 6] === 0x49 && b[i + 7] === 0x49) || (b[i + 6] === 0x4d && b[i + 7] === 0x4d))) return i + 6
+  return -1
+}
+function readTiff(v: DataView): Exif {
+  const le = v.getUint16(0) === 0x4949, u16 = (o: number) => v.getUint16(o, le), u32 = (o: number) => v.getUint32(o, le)
+  if (u16(2) !== 42) return {}
+  const tags = (at: number) => { const m = new Map<number, number>(); if (at) for (let i = 0, n = u16(at); i < n && i < 500; i++) m.set(u16(at + 2 + i * 12), at + 2 + i * 12); return m }
+  const text = (e: number) => { const n = u32(e + 4), o = n > 4 ? u32(e + 8) : e + 8; let s = ''; for (let i = 0; i < Math.min(n, 64); i++) { const c = v.getUint8(o + i); if (!c) break; s += String.fromCharCode(c) } return s }
+  const degrees = (e: number) => { const o = u32(e + 8), r = (i: number) => { const d = u32(o + i * 8 + 4); return d ? u32(o + i * 8) / d : 0 }; return r(0) + r(1) / 60 + r(2) / 3600 }
+  const out: Exif = {}, zero = tags(u32(4)), sub = zero.get(0x8769), gps = zero.get(0x8825)
+  const when = sub ? tags(u32(sub + 8)).get(0x9003) : undefined, stamp = when ?? zero.get(0x0132)
+  const m = stamp && /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/.exec(text(stamp))
+  if (m && +m[1] > 1990) out.time = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6])
+  if (gps) {
+    const g = tags(u32(gps + 8)), la = g.get(2), lo = g.get(4)
+    if (la && lo) {
+      const lat = degrees(la) * (g.has(1) && text(g.get(1)!) === 'S' ? -1 : 1), lon = degrees(lo) * (g.has(3) && text(g.get(3)!) === 'W' ? -1 : 1)
+      if ((lat || lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) { out.lat = lat; out.lon = lon }
+    }
+  }
+  return out
+}
+
+/** Every APP1 to APP15 and comment block: EXIF, GPS, XMP, IPTC, colour profile, maker notes. */
+export function metadataBlocks(b: Uint8Array): { marker: number; start: number; end: number }[] {
+  if (b[0] !== 0xff || b[1] !== 0xd8) throw new Error('Not a JPEG')
+  const found = []
+  for (let i = 2; i + 4 <= b.length && b[i] === 0xff && b[i + 1] !== 0xda && b[i + 1] !== 0xd9;) {
+    const end = i + 2 + (b[i + 2] << 8 | b[i + 3]), marker = b[i + 1]
+    if ((marker >= 0xe1 && marker <= 0xef) || marker === 0xfe) found.push({ marker, start: i, end })
+    i = end
+  }
+  return found
+}
+export function stripMetadata(b: Uint8Array): Uint8Array<ArrayBuffer> {
+  const parts: Uint8Array[] = []; let at = 0
+  for (const m of metadataBlocks(b)) { parts.push(b.subarray(at, m.start)); at = m.end }
+  parts.push(b.subarray(at))
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0
+  for (const p of parts) { out.set(p, o); o += p.length }
+  return out
+}
+
+export async function prepare(file: File): Promise<Prepared> {
+  const exif = readExif(new Uint8Array(await file.arrayBuffer()))
+  const url = URL.createObjectURL(file), img = new Image()
+  try {
+    img.src = url
+    try { await img.decode() } catch {
+      const name = cleanText(file.name, 60) || 'One photo'
+      throw new Error(/hei[cf]/i.test(file.type + file.name)
+        ? `${name} is an Apple HEIC photo and this browser cannot open those. Add it from the iPhone it was taken on, or save it as a JPEG first.`
+        : `${name} could not be opened as a photo.`)
+    }
+    // Browsers turn the picture the right way up from its EXIF, in both these sizes and drawImage.
+    const k = Math.min(1, LONG_SIDE / Math.max(img.naturalWidth, img.naturalHeight))
+    const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k))
+    const c = document.createElement('canvas'); c.width = w; c.height = h
+    const x = c.getContext('2d')
+    if (!x) throw new Error('This phone ran out of memory. Close some tabs and try again.')
+    x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h)
+    const blob = await new Promise<Blob | null>(r => c.toBlob(r, 'image/jpeg', QUALITY))
+    c.width = c.height = 0   // iPhones hold canvas memory until told otherwise
+    if (!blob) throw new Error('This phone ran out of memory. Close some tabs and try again.')
+    const bytes = stripMetadata(new Uint8Array(await blob.arrayBuffer()))
+    if (metadataBlocks(bytes).length) throw new Error('A photo still had metadata in it, so it was not added.')
+    return { bytes, w, h, exif }
+  } finally { URL.revokeObjectURL(url) }
+}
