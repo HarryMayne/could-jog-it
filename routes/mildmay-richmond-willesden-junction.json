@@ -1,0 +1,16 @@
+{"title": "Kew, the river and the Scrubs", "blurb": "", "highlights": [], "warnings": ["Draft route. Check pedestrian access before running."],
+"points":[
+["s", "richmond", 51.463161, -0.301569],
+["v", 51.470736, -0.291391, "Ennerdale Road"],
+["s", "kew-gardens", 51.477176, -0.28547],
+["v", 51.479992, -0.276539, "Thames Path"],
+["v", 51.486673, -0.282591, "Thames Path Kew"],
+["v", 51.486786, -0.281885, "Strand on the Green"],
+["s", "gunnersbury", 51.491778, -0.275225],
+["v", 51.493995, -0.274419, "Chiswick Park gardens"],
+["s", "south-acton", 51.499407, -0.270513],
+["s", "acton-central", 51.508846, -0.263312],
+["v", 51.508247, -0.258992, "Acton Park"],
+["v", 51.519427, -0.242923, "Wormwood Scrubs"],
+["v", 51.529469, -0.243693, "path to the station"],
+["s", "willesden-junction", 51.532204, -0.244499]]}

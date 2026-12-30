@@ -1,0 +1,14 @@
+{"title": "Over the hill to the dinosaurs", "blurb": "Up through Sydenham Wells Park, across the top terrace of Crystal Palace Park, then down past the lakes to the dinosaurs.", "highlights": ["Sydenham Wells Park", "Crystal Palace Park", "Italian Terraces", "Crystal Palace Dinosaurs"], "warnings": ["Draft route. Check pedestrian access before running."],
+"points":[
+["s", "sydenham", 51.4268, -0.0556],
+["v", 51.429, -0.0606, "Jews Walk"],
+["v", 51.43, -0.0664, "Sydenham Wells Park, east side"],
+["v", 51.4308, -0.0684, "Sydenham Wells Park, north end"],
+["v", 51.429, -0.0698, "Sydenham Wells Park, west side"],
+["v", 51.4283, -0.0685, "By the old well"],
+["v", 51.4253, -0.07, "Crystal Palace Park, north side"],
+["v", 51.4225, -0.0745, "Italian Terraces"],
+["v", 51.4217, -0.073, "Terrace steps"],
+["v", 51.4231, -0.067, "South of the concert lake"],
+["v", 51.4181, -0.068, "The dinosaurs"],
+["s", "crystal-palace", 51.4182, -0.0727]]}

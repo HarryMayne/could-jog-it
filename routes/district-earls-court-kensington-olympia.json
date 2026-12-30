@@ -1,0 +1,17 @@
+{"title": "The long way through Holland Park", "blurb": "Quiet Kensington streets to Holland Walk, then a loop of the woods in Holland Park before dropping down past Leighton House to Olympia.", "highlights": ["Holland Walk", "Holland Park", "Leighton House"], "warnings": ["Draft route. Check pedestrian access before running."],
+"points":[
+["s", "earls-court", 51.49195, -0.19315],
+["v", 51.4955, -0.1922, "Marloes Road"],
+["v", 51.4979, -0.195, "Abingdon Villas"],
+["v", 51.5031, -0.20125, "Holland Walk"],
+["v", 51.5047, -0.2027, "Holland Park, east path"],
+["v", 51.5052, -0.2036, "North end of the woods"],
+["v", 51.50425, -0.2033, "Lord Holland statue"],
+["v", 51.5044, -0.2048, "Holland Park woods"],
+["v", 51.5033, -0.2068, "West side of the woods"],
+["v", 51.5026, -0.2046, "By the Kyoto Garden"],
+["v", 51.5021, -0.2013, "Holland Park, by the cricket field"],
+["v", 51.5009, -0.2029, "Ilchester Place gate"],
+["v", 51.4985, -0.2032, "Leighton House"],
+["v", 51.4981, -0.2076, "Napier Road"],
+["s", "kensington-olympia", 51.4979, -0.2099]]}

@@ -1,0 +1,12 @@
+{"title": "Parks and a windmill", "blurb": "", "highlights": [], "warnings": ["Draft route. Check pedestrian access before running."],
+"points":[
+["s", "romford", 51.5744, 0.1835],
+["v", 51.57925, 0.190792, "Lodge Farm Park"],
+["v", 51.582025, 0.19175, "Lodge Farm Park north"],
+["v", 51.581823, 0.203032, "Balgores Lane"],
+["v", 51.575475, 0.210929, "Slewins Lane"],
+["s", "emerson-park", 51.568924, 0.219823],
+["v", 51.564127, 0.229114, "St Andrew's Park"],
+["v", 51.557222, 0.244006, "Upminster Windmill"],
+["v", 51.556434, 0.246325, "Upminster Park"],
+["s", "upminster", 51.559102, 0.250729]]}

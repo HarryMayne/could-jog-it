@@ -1,0 +1,16 @@
+{"title": "Two commons and a Rothschild park", "blurb": "", "highlights": [], "warnings": ["Draft route. Check pedestrian access before running."],
+"points":[
+["s", "turnham-green", 51.495218, -0.254678],
+["v", 51.495339, -0.258984, "Acton Green"],
+["s", "chiswick-park", 51.494365, -0.26732],
+["s", "acton-town", 51.502948, -0.280064],
+["v", 51.499901, -0.280673, "Princes Avenue"],
+["v", 51.497475, -0.282091, "Gunnersbury footbridge"],
+["v", 51.498748, -0.286102, "Gunnersbury Park"],
+["v", 51.50024, -0.288893, "Round Pond"],
+["v", 51.503943, -0.286697, "Carbery Avenue"],
+["v", 51.506204, -0.287485, "Tring Avenue"],
+["s", "ealing-common", 51.510323, -0.287982],
+["v", 51.509678, -0.29296, "Ealing Common"],
+["v", 51.511505, -0.296423, "Ealing Common west"],
+["s", "ealing-broadway", 51.514848, -0.301792]]}

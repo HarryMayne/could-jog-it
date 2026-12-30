@@ -1,0 +1,69 @@
+<script lang="ts">
+  import { onMount } from 'svelte'
+  import { photoUrl, type World } from '../data'
+  import { lineName, lineStyle, shortDate, stName, type Shot } from './helpers'
+  let { world, shots, start, onclose, dated = false }: { world: World; shots: Shot[]; start: number; onclose: () => void; dated?: boolean } = $props()
+  let dlg: HTMLDialogElement, track: HTMLElement
+  // svelte-ignore state_referenced_locally
+  let cur = $state(start), aim = start, timer = 0, ready = false
+  const s = $derived(shots[cur]), line = $derived(world.line.get(s.run.line)!), last = $derived(s.run.stations.length - 1)
+  const name = (x: Shot) => x.loose ? (Math.ceil(x.at) < x.run.stations.length ? `Between ${stName(world, x.run.stations[Math.floor(x.at)])} and ${stName(world, x.run.stations[Math.ceil(x.at)])}` : `After ${stName(world, x.run.stations[Math.floor(x.at)])}`) : stName(world, x.run.stations[x.at])
+  const withPhoto = $derived(new Set(shots.filter(x => x.entry === s.entry && !x.loose).map(x => x.at)))
+  function to(i: number) { aim = Math.max(0, Math.min(shots.length - 1, i)); track.scrollTo({ left: aim * track.clientWidth, behavior: Math.abs(aim - cur) > 3 || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }) }
+  function scrolled() { if (!ready) return; cur = Math.max(0, Math.min(shots.length - 1, Math.round(track.scrollLeft / track.clientWidth))); clearTimeout(timer); timer = window.setTimeout(() => aim = cur, 160) }
+  function key(e: KeyboardEvent) { const k = { ArrowRight: aim + 1, ArrowLeft: aim - 1, Home: 0, End: shots.length - 1 }[e.key]; if (k !== undefined) { e.preventDefault(); to(k) } }
+  const close = () => history.back()   // opening added a history step, so the phone's back button closes the photo and not the page
+  onMount(() => {
+    dlg.showModal(); history.pushState({ viewer: true }, '')
+    const pop = () => onclose(); addEventListener('popstate', pop)
+    const place = () => track.scrollTo({ left: cur * track.clientWidth, behavior: 'instant' }); place(); ready = true
+    const ro = new ResizeObserver(place); ro.observe(track)
+    return () => { removeEventListener('popstate', pop); ro.disconnect() }
+  })
+</script>
+<svelte:window onkeydown={key} />
+<dialog bind:this={dlg} oncancel={e => { e.preventDefault(); close() }} aria-label="Photos" style={lineStyle(line)}>
+  <header><p aria-live="polite"><b>{name(s)}</b><span>{dated ? `${lineName(line)}, ${shortDate(s.entry.date)}` : `Photo ${cur + 1} of ${shots.length}`}</span></p><button class="btn plain" onclick={close}>Close</button></header>
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <div class="track" bind:this={track} onscroll={scrolled} tabindex="0" role="group" aria-label="Photos in station order">
+    {#each shots as x, i}
+      <figure aria-hidden={i !== cur}>
+        {#if Math.abs(i - cur) < 3}<div class="print" style="--w:{x.photo.w};--h:{x.photo.h}"><img src={photoUrl(x.photo.src)} width={x.photo.w} height={x.photo.h} alt={name(x)} draggable="false" />{#if x.photo.caption}<p class="hand">{x.photo.caption}</p>{/if}</div>{/if}
+      </figure>
+    {/each}
+  </div>
+  <footer>
+    <button class="btn plain" onclick={() => to(aim - 1)} disabled={cur === 0}>Back</button>
+    <div class="where" aria-hidden="true">
+      <div class="rail">
+        {#each s.entry.done as [a, b]}<i class="run" style="left:{Math.min(a, b) / last * 100}%;right:{100 - Math.max(a, b) / last * 100}%"></i>{/each}
+        {#each s.run.stations as _, i}<i class="stop" class:has={withPhoto.has(i)} style="left:{i / last * 100}%"></i>{/each}
+        <i class="here" style="left:{Math.min(s.at, last) / last * 100}%"></i>
+      </div>
+      <div class="ends"><span>{stName(world, s.run.stations[0])}</span><span>{stName(world, s.run.stations[last])}</span></div>
+    </div>
+    <button class="btn plain" onclick={() => to(aim + 1)} disabled={cur === shots.length - 1}>Next</button>
+  </footer>
+</dialog>
+<style>
+  dialog { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--page); color: var(--ink); overflow: hidden }
+  dialog[open] { display: grid; grid-template-rows: auto 1fr auto }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .7rem 1rem }
+  header p { margin: 0; display: grid; min-width: 0 } header b { font: 400 1.35rem/1.15 var(--display) } header span { color: var(--muted) }
+  .track { display: flex; min-height: 0; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; outline-offset: -4px }
+  .track::-webkit-scrollbar { display: none }
+  figure { flex: 0 0 100%; min-width: 0; margin: 0; padding: .5rem 1rem; display: grid; place-items: center; scroll-snap-align: center; scroll-snap-stop: always; container-type: size }
+  .print { background: #fff; color: #1a1f4d; padding: 10px 10px 6px; box-shadow: 0 2px 4px rgb(16 20 46 / .3), 0 10px 24px rgb(16 20 46 / .2); width: min(100%, (100cqh - 76px) * var(--w) / var(--h) + 20px) }
+  img { display: block; width: 100%; height: auto }
+  .print p { margin: 0; text-align: center; padding: 8px 4px 4px }
+  footer { display: flex; align-items: center; gap: 1rem; padding: .7rem 1rem calc(.8rem + env(safe-area-inset-bottom)) }
+  footer .btn:disabled { opacity: .35; pointer-events: none }
+  .where { flex: 1; min-width: 0; max-width: 900px; margin: 0 auto }
+  .rail { position: relative; height: 26px; margin: 0 9px }
+  .rail::before { content: ''; position: absolute; inset: 10px 0; background: var(--unrun) }
+  .run { position: absolute; top: 10px; bottom: 10px; background: var(--line) }
+  .stop { position: absolute; top: 11px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--card); opacity: .55 }
+  .stop.has { opacity: 1 }
+  .here { position: absolute; top: 4px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; border: 4px solid var(--ink); background: var(--card); transition: left .2s }
+  .ends { display: flex; justify-content: space-between; gap: .5rem; font-size: .8rem; line-height: 1.15; color: var(--muted) } .ends span:last-child { text-align: right }
+</style>

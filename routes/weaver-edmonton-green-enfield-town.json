@@ -1,0 +1,12 @@
+{"title": "Brook and New River", "blurb": "", "highlights": [], "warnings": ["Draft route. Check pedestrian access before running."],
+"points":[
+["s", "edmonton-green", 51.624979, -0.061352],
+["v", 51.626657, -0.067572, "All Saints"],
+["v", 51.630764, -0.070672, "Salmons Brook"],
+["v", 51.632487, -0.074408, "Bury Lodge"],
+["s", "bush-hill-park", 51.641702, -0.069719],
+["v", 51.648354, -0.088062, "Town Park"],
+["v", 51.65379, -0.087243, "Gentleman's Row"],
+["v", 51.653603, -0.083919, "Holly Walk"],
+["v", 51.653175, -0.081988, "St Andrew"],
+["s", "enfield-town", 51.652199, -0.079598]]}

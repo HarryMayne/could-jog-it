@@ -1,0 +1,506 @@
+{
+ "version": 1,
+ "entries": [
+  {
+   "id": "2027-01-02-waterloo-city",
+   "runId": "waterloo-city-waterloo-bank",
+   "date": "2027-01-02",
+   "km": 5.8,
+   "minutes": 36,
+   "done": [
+    [
+     0,
+     1
+    ]
+   ],
+   "guests": [],
+   "note": "One down. The train takes four minutes.",
+   "photos": [
+    {
+     "src": "demo/2027-01-02-waterloo-city-0.svg",
+     "w": 600,
+     "h": 750,
+     "station": "waterloo",
+     "caption": "Before",
+     "by": "Hal"
+    },
+    {
+     "src": "demo/2027-01-02-waterloo-city-1.svg",
+     "w": 600,
+     "h": 750,
+     "station": "bank",
+     "caption": "After",
+     "by": "Harry"
+    }
+   ]
+  },
+  {
+   "id": "2027-01-09-liberty",
+   "runId": "liberty-romford-upminster",
+   "date": "2027-01-09",
+   "km": 6.4,
+   "minutes": 41,
+   "done": [
+    [
+     0,
+     2
+    ]
+   ],
+   "guests": [],
+   "note": "Three stations and somehow still a wrong turn.",
+   "photos": [
+    {
+     "src": "demo/2027-01-09-liberty-0.svg",
+     "w": 600,
+     "h": 750,
+     "station": "romford",
+     "by": "Hal"
+    },
+    {
+     "src": "demo/2027-01-09-liberty-1.svg",
+     "w": 600,
+     "h": 750,
+     "station": "emerson-park",
+     "caption": "Whole station to ourselves",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-01-09-liberty-2.svg",
+     "w": 600,
+     "h": 750,
+     "station": "upminster",
+     "by": "Harry"
+    }
+   ]
+  },
+  {
+   "id": "2027-01-24-dlr",
+   "runId": "dlr-bank-westferry",
+   "date": "2027-01-24",
+   "km": 5.6,
+   "minutes": 34,
+   "done": [
+    [
+     0,
+     3
+    ]
+   ],
+   "guests": [],
+   "photos": [
+    {
+     "src": "demo/2027-01-24-dlr-0.svg",
+     "w": 600,
+     "h": 750,
+     "station": "bank",
+     "by": "Hal"
+    },
+    {
+     "src": "demo/2027-01-24-dlr-1.svg",
+     "w": 600,
+     "h": 750,
+     "station": "shadwell",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-01-24-dlr-1-extra.svg",
+     "w": 800,
+     "h": 600,
+     "caption": "Pretending to drive the train",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-01-24-dlr-2.svg",
+     "w": 600,
+     "h": 750,
+     "station": "limehouse",
+     "caption": "Hal has found a boat he likes",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-01-24-dlr-3.svg",
+     "w": 600,
+     "h": 750,
+     "station": "westferry",
+     "by": "Hal"
+    }
+   ]
+  },
+  {
+   "id": "2027-02-07-weaver",
+   "runId": "weaver-liverpool-street-hackney-downs",
+   "date": "2027-02-07",
+   "km": 5.9,
+   "minutes": 38,
+   "done": [
+    [
+     0,
+     4
+    ]
+   ],
+   "guests": [
+    {
+     "name": "Sam",
+     "from": 2,
+     "to": 4
+    }
+   ],
+   "note": "Sam joined at Cambridge Heath and was faster than both of us.",
+   "photos": [
+    {
+     "src": "demo/2027-02-07-weaver-0.svg",
+     "w": 600,
+     "h": 750,
+     "station": "liverpool-street",
+     "by": "Hal"
+    },
+    {
+     "src": "demo/2027-02-07-weaver-2.svg",
+     "w": 600,
+     "h": 750,
+     "station": "cambridge-heath",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-02-07-weaver-3.svg",
+     "w": 600,
+     "h": 750,
+     "station": "london-fields",
+     "by": "Hal"
+    },
+    {
+     "src": "demo/2027-02-07-weaver-3-extra.svg",
+     "w": 800,
+     "h": 600,
+     "caption": "Bakery stop. Entirely necessary.",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-02-07-weaver-4.svg",
+     "w": 600,
+     "h": 750,
+     "station": "hackney-downs",
+     "by": "Harry"
+    }
+   ]
+  },
+  {
+   "id": "2027-03-14-windrush",
+   "runId": "windrush-highbury-and-islington-new-cross",
+   "date": "2027-03-14",
+   "km": 14.2,
+   "minutes": 92,
+   "done": [
+    [
+     0,
+     12
+    ]
+   ],
+   "guests": [
+    {
+     "name": "Priya",
+     "from": 0,
+     "to": 6
+    }
+   ],
+   "photos": [
+    {
+     "src": "demo/2027-03-14-windrush-0.svg",
+     "w": 600,
+     "h": 750,
+     "station": "highbury-and-islington",
+     "by": "Hal"
+    },
+    {
+     "src": "demo/2027-03-14-windrush-1.svg",
+     "w": 600,
+     "h": 750,
+     "station": "canonbury",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-03-14-windrush-2.svg",
+     "w": 600,
+     "h": 750,
+     "station": "dalston-junction",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-03-14-windrush-4.svg",
+     "w": 600,
+     "h": 750,
+     "station": "hoxton",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-03-14-windrush-5.svg",
+     "w": 600,
+     "h": 750,
+     "station": "shoreditch-high-street",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-03-14-windrush-6.svg",
+     "w": 600,
+     "h": 750,
+     "station": "whitechapel",
+     "by": "Hal"
+    },
+    {
+     "src": "demo/2027-03-14-windrush-7.svg",
+     "w": 600,
+     "h": 750,
+     "station": "shadwell",
+     "caption": "Shadwell again, different line",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-03-14-windrush-8.svg",
+     "w": 600,
+     "h": 750,
+     "station": "wapping",
+     "caption": "Cobbles",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-03-14-windrush-8-extra.svg",
+     "w": 800,
+     "h": 600,
+     "caption": "The river is over there",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-03-14-windrush-10.svg",
+     "w": 600,
+     "h": 750,
+     "station": "canada-water",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-03-14-windrush-11.svg",
+     "w": 600,
+     "h": 750,
+     "station": "surrey-quays",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-03-14-windrush-12.svg",
+     "w": 600,
+     "h": 750,
+     "station": "new-cross",
+     "by": "Hal"
+    }
+   ]
+  },
+  {
+   "id": "2027-04-18-victoria",
+   "runId": "victoria-brixton-walthamstow-central",
+   "date": "2027-04-18",
+   "km": 24.6,
+   "minutes": 171,
+   "done": [
+    [
+     0,
+     15
+    ]
+   ],
+   "guests": [
+    {
+     "name": "Theo",
+     "from": 0,
+     "to": 5
+    },
+    {
+     "name": "Sam",
+     "from": 8,
+     "to": 15
+    }
+   ],
+   "note": "The first proper long one. Never saying \"it is only 16 stops\" again.",
+   "photos": [
+    {
+     "src": "demo/2027-04-18-victoria-0.svg",
+     "w": 600,
+     "h": 750,
+     "station": "brixton",
+     "caption": "Fresh as anything",
+     "by": "Hal"
+    },
+    {
+     "src": "demo/2027-04-18-victoria-1.svg",
+     "w": 600,
+     "h": 750,
+     "station": "stockwell",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-04-18-victoria-2.svg",
+     "w": 600,
+     "h": 750,
+     "station": "vauxhall",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-04-18-victoria-4.svg",
+     "w": 600,
+     "h": 750,
+     "station": "victoria",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-04-18-victoria-5.svg",
+     "w": 600,
+     "h": 750,
+     "station": "green-park",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-04-18-victoria-5-extra.svg",
+     "w": 800,
+     "h": 600,
+     "caption": "Theo leaves us here",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-04-18-victoria-6.svg",
+     "w": 600,
+     "h": 750,
+     "station": "oxford-circus",
+     "by": "Hal"
+    },
+    {
+     "src": "demo/2027-04-18-victoria-9.svg",
+     "w": 600,
+     "h": 750,
+     "station": "kings-cross-st-pancras",
+     "by": "Hal"
+    },
+    {
+     "src": "demo/2027-04-18-victoria-11.svg",
+     "w": 600,
+     "h": 750,
+     "station": "finsbury-park",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-04-18-victoria-12.svg",
+     "w": 600,
+     "h": 750,
+     "station": "seven-sisters",
+     "by": "Hal"
+    },
+    {
+     "src": "demo/2027-04-18-victoria-12-extra.svg",
+     "w": 800,
+     "h": 600,
+     "caption": "Emergency crisps",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-04-18-victoria-13.svg",
+     "w": 600,
+     "h": 750,
+     "station": "tottenham-hale",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-04-18-victoria-15.svg",
+     "w": 600,
+     "h": 750,
+     "station": "walthamstow-central",
+     "caption": "Less fresh",
+     "by": "Hal"
+    }
+   ]
+  },
+  {
+   "id": "2027-05-09-northern",
+   "runId": "northern-battersea-power-station-edgware",
+   "date": "2027-05-09",
+   "km": 13.1,
+   "minutes": 88,
+   "done": [
+    [
+     0,
+     10
+    ]
+   ],
+   "guests": [],
+   "note": "Got as far as Camden. The rest another day.",
+   "photos": [
+    {
+     "src": "demo/2027-05-09-northern-0.svg",
+     "w": 600,
+     "h": 750,
+     "station": "battersea-power-station",
+     "by": "Hal"
+    },
+    {
+     "src": "demo/2027-05-09-northern-2.svg",
+     "w": 600,
+     "h": 750,
+     "station": "kennington",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-05-09-northern-3.svg",
+     "w": 600,
+     "h": 750,
+     "station": "waterloo",
+     "by": "Hal"
+    },
+    {
+     "src": "demo/2027-05-09-northern-4.svg",
+     "w": 600,
+     "h": 750,
+     "station": "embankment",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-05-09-northern-5.svg",
+     "w": 600,
+     "h": 750,
+     "station": "charing-cross",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-05-09-northern-6.svg",
+     "w": 600,
+     "h": 750,
+     "station": "leicester-square",
+     "by": "Hal"
+    },
+    {
+     "src": "demo/2027-05-09-northern-7.svg",
+     "w": 600,
+     "h": 750,
+     "station": "tottenham-court-road",
+     "by": "Harry"
+    },
+    {
+     "src": "demo/2027-05-09-northern-9.svg",
+     "w": 600,
+     "h": 750,
+     "station": "warren-street",
+     "by": "Hal"
+    },
+    {
+     "src": "demo/2027-05-09-northern-10.svg",
+     "w": 600,
+     "h": 750,
+     "station": "euston",
+     "by": "Harry"
+    }
+   ]
+  }
+ ],
+ "planned": [
+  {
+   "runId": "district-earls-court-kensington-olympia",
+   "date": "2027-05-23"
+  },
+  {
+   "runId": "northern-battersea-power-station-edgware",
+   "date": "2027-06-06"
+  }
+ ]
+}

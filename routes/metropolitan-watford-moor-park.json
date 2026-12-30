@@ -1,0 +1,14 @@
+{"title": "Canal, moor and a mill", "blurb": "", "highlights": [], "warnings": ["Draft route. Check pedestrian access before running."],
+"points":[
+["s", "watford", 51.657151, -0.417517],
+["v", 51.658242, -0.423587, "Cassiobury Park"],
+["v", 51.656445, -0.427754, "Grand Union Canal"],
+["v", 51.648858, -0.430921, "canal at Croxley"],
+["s", "croxley", 51.647183, -0.440824],
+["v", 51.644862, -0.438498, "Croxley Common Moor"],
+["v", 51.641494, -0.437571, "Croxley Common Moor"],
+["v", 51.641022, -0.42999, "Ebury Way"],
+["v", 51.640675, -0.417994, "Ebury Way"],
+["v", 51.636501, -0.414851, "Hampermill Lake"],
+["v", 51.631838, -0.417012, "Sandy Lodge Lane"],
+["s", "moor-park", 51.629895, -0.432014]]}

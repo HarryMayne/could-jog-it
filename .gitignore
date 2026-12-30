@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local recovery record and active agent claims
+/HANDOVER.md
+/agents/claims/
+/agents/inbox/**/*.tmp

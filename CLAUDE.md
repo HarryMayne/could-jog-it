@@ -41,3 +41,6 @@ Subject: a tube map somebody has been scrapbooking on. The one bold idea is the 
 
 ## Privacy: this repo is public
 Never add surnames for Hal or guests, home addresses, meeting points or start times. Planned runs show a date only. Strip location data from every photo. Never commit a token or the upload password.
+
+## Shared agent coordination
+Read AGENTS.md, docs/STATUS.md and agents/README.md before working. Codex main coordinates the first release; Gemini assignments and file ownership are in agents/BOARD.md.

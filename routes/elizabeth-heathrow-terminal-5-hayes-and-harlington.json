@@ -1,0 +1,17 @@
+{"title": "Villages by the runway", "blurb": "", "highlights": [], "warnings": ["Draft route. Check pedestrian access before running.", "The approach to Heathrow Terminals 2 & 3 is unresolved; this draft route does not reach the terminal station."],
+"points":[
+["s", "heathrow-terminal-5", 51.4722, -0.48972],
+["v", 51.476602, -0.494617, "Heathrow viewpoint"],
+["v", 51.481264, -0.489581, "Longford"],
+["v", 51.484922, -0.48541, "Duke of Northumberland"],
+["v", 51.488009, -0.48109, "Harmondsworth"],
+["v", 51.489421, -0.461996, "Harmondsworth Lane"],
+["v", 51.486847, -0.455755, "Sipson Road"],
+["v", 51.483976, -0.454486, "Sipson Way"],
+["s", "heathrow-terminals-2-and-3", 51.481196, -0.453001],
+["v", 51.487017, -0.444649, "fields"],
+["v", 51.488506, -0.439165, "Harlington"],
+["v", 51.492314, -0.429218, "track to the park"],
+["v", 51.491915, -0.417966, "Cranford Park"],
+["v", 51.500199, -0.417084, "Nestle's Avenue"],
+["s", "hayes-and-harlington", 51.503414, -0.420533]]}

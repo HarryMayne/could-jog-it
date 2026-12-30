@@ -1,0 +1,10 @@
+{"title": "Two rivers and a runway", "blurb": "", "highlights": [], "warnings": ["Draft route. Check pedestrian access before running.", "The approach to Heathrow Terminals 2 & 3 is unresolved; this draft route does not reach the terminal station."],
+"points":[
+["s", "heathrow-terminals-2-and-3", 51.4722, -0.48972],
+["v", 51.467999, -0.49108, "Western Perimeter"],
+["v", 51.461425, -0.482015, "Southern Perimeter"],
+["v", 51.459477, -0.475169, "Riverside Road"],
+["v", 51.45409, -0.450851, "Stanwell Road"],
+["v", 51.458909, -0.439918, "A30 path"],
+["v", 51.459391, -0.443804, "footbridge"],
+["s", "heathrow-terminal-4", 51.460228, -0.445959]]}

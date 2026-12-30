@@ -1,0 +1,14 @@
+/* Shared by the pages in this folder */
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .4rem 1.1rem; border: 2px solid var(--ink); border-radius: 6px; background: var(--ink); color: var(--card); font: 400 1rem/1.2 var(--display); text-decoration: none; cursor: pointer; text-align: center }
+.btn.plain { background: transparent; color: var(--ink) }
+.btn:hover { background: var(--muted); border-color: var(--muted); color: var(--card) }
+.btn:active { transform: translateY(1px) }
+.link { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px }
+.link:hover { text-decoration-thickness: 2px }
+.tap { display: inline-flex; align-items: center; min-height: 44px }
+.hand { font: 400 1.7rem/1 var(--hand) }
+.quiet { color: var(--muted) }
+.row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center }
+.field { display: grid; gap: .2rem; min-width: 0 }
+.field > span { font-size: .9rem; color: var(--muted) }
+.field input, .field select { width: 100%; min-width: 0; min-height: 44px; padding: .3rem .6rem; border: 2px solid var(--rule); border-radius: 6px; background: var(--card); color: var(--ink) }
