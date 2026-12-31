@@ -10,7 +10,7 @@ export interface Progress {
   edges: Map<string, Set<string>>
   stations: Set<string>; kmDone: number; kmTotal: number; stationsTotal: number
   runsDone: Set<string>; runsStarted: Set<string>
-  /** entry id -> "Run 1 of 43", in the order runs were started. Every part of a split run shares its number. */
+  /** entry id -> "Run 1 of 45", in the order runs were started. Every part of a split run shares its number. */
   number: Map<string, number>
 }
 /** Same measure as run.straightKm, but only the stretches covered; each index pair counts once. */

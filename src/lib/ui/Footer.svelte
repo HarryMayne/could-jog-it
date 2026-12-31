@@ -1,2 +1,0 @@
-<footer><p><a class="link tap" href="#/poster">Poster</a><a class="link tap" href="#/add">Add a run</a></p><p>Unofficial, and not connected with TfL. Powered by TfL Open Data. Map data © <a class="link" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</p></footer>
-<style>footer { margin-top: 2.5rem; font-size: .9rem } p:first-child { display: flex; gap: 1.4rem; font-size: 1rem }</style>

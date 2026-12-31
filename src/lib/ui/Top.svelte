@@ -1,15 +1,14 @@
 <script lang="ts">
   import { SITE } from '../config'
-  let { at }: { at: '' | 'runs' | 'guests' } = $props()
-  const pages = [['', 'Map'], ['runs', 'Runs'], ['guests', 'Guests']] as const
+  let { at }: { at: string } = $props()
+  const pages = [['', 'Home'], ['runs', 'Runs'], ['guests', 'Guests']] as const
 </script>
-<header><h1 tabindex="-1">{SITE.name}</h1>
+<header><a class="name" href="#/">{SITE.name}</a>
   <nav aria-label="Pages">{#each pages as [k, t]}<a href="#/{k}" aria-current={at === k ? 'page' : undefined}>{t}</a>{/each}</nav></header>
 <style>
-  header { display: flex; justify-content: space-between; align-items: center; gap: .6rem }
-  h1 { font-size: 1.35rem; letter-spacing: -.01em; white-space: nowrap } h1:focus { outline: none }
-  nav { display: flex; margin-right: -.75rem }
-  a { display: grid; place-items: center; min-height: 44px; padding: 0 .75rem; border-radius: 99px; color: inherit; font-weight: 500; text-decoration: none }
+  header { flex: none; display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: 1rem 1rem .6rem 1.5rem }
+  a { color: inherit; text-decoration: none } .name { display: grid; align-items: center; min-height: 44px; font-size: 1.35rem; font-weight: 680; letter-spacing: -.01em; white-space: nowrap }
+  nav { display: flex } nav a { display: grid; place-items: center; min-height: 44px; padding: 0 .8rem; border-radius: 99px; font-weight: 500; transition: background .2s }
   [aria-current] { background: var(--soft) }
-  @media (max-width: 759px) { h1 { font-size: 1.2rem } nav { margin-right: -.4rem } a { padding: 0 .68rem } }
+  @media (max-width: 759px) { header { padding: .1rem .7rem .3rem 1.1rem } .name { font-size: 1.2rem } nav a { padding: 0 .68rem } }
 </style>

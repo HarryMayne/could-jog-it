@@ -3,8 +3,9 @@
 Harry and Hal are running every London Tube, DLR, Overground and Elizabeth line, with a selfie at every station. This is the public site: a tube-style map that starts grey and fills in as they run, with photos, guests, GPX routes, invites and share images. Live at https://harrymayne.github.io/could-jog-it/
 
 ## Rules of the challenge
-- 19 lines (each Overground line counts separately). Each line is split longest stretch first, then the longest stretch of what is left, and so on: **43 runs**, 771 km station to station in straight lines, 420 stations.
-- Any continuous track counts, even if no train makes the trip (Reading to Shenfield). A run can take several days, in either direction, and can be done in parts.
+- 19 lines (each Overground line counts separately). Each line is split by the longest trip a train really makes, then the longest real trip of what is left, and so on: **45 runs**, 772 km station to station in straight lines, 420 stations.
+- Westferry to West India Quay (500 m) would be left over, so Lewisham to Stratford goes there and back. The Circle also passes one stretch twice.
+- A run can take several days, in either direction, and can be done in parts.
 - Shared track is run again for each line, so it fills in one line at a time.
 - Order is mostly short to long, mixing areas of London; long ones from late 2027.
 - Pass a station and it counts. Missing photos are fine.

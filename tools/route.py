@@ -90,7 +90,7 @@ def index():
         g = ROOT/f'public/geo/{f.stem}.json'
         if not g.exists(): print('not built:', f.stem); continue
         s, d = json.loads(f.read_text()), json.loads(g.read_text())
-        out[f.stem] = dict(km=d['km'], ascent=d['ascent'], title=s['title'], blurb=s['blurb'], highlights=s.get('highlights', []), warnings=s.get('warnings', []))
+        out[f.stem] = dict(km=d['km'], ascent=d['ascent'], title=s['title'], blurb=s['blurb'], highlights=s.get('highlights', []), warnings=[w for w in s.get('warnings', []) if not w.startswith('Draft route')])
     (ROOT/'public/data/routes.json').write_text(json.dumps(out, ensure_ascii=False, indent=1)); print(len(out), 'of', len(RUN), 'routes; missing', [r for r in RUN if r not in out])
 def preview(a):
     from PIL import Image, ImageDraw

@@ -6448,17 +6448,20 @@
    "stage": "short"
   },
   {
-   "id": "dlr-bank-westferry",
+   "id": "dlr-canning-town-stratford-international",
    "line": "dlr",
-   "from": "bank",
-   "to": "westferry",
+   "from": "canning-town",
+   "to": "stratford-international",
    "stations": [
-    "bank",
-    "shadwell",
-    "limehouse",
-    "westferry"
+    "canning-town",
+    "star-lane",
+    "west-ham",
+    "abbey-road",
+    "stratford-high-street",
+    "stratford",
+    "stratford-international"
    ],
-   "straightKm": 4.4,
+   "straightKm": 3.9,
    "order": 5,
    "stage": "short"
   },
@@ -6476,22 +6479,6 @@
    "stage": "short"
   },
   {
-   "id": "weaver-liverpool-street-hackney-downs",
-   "line": "weaver",
-   "from": "liverpool-street",
-   "to": "hackney-downs",
-   "stations": [
-    "liverpool-street",
-    "bethnal-green-overground",
-    "cambridge-heath",
-    "london-fields",
-    "hackney-downs"
-   ],
-   "straightKm": 4.6,
-   "order": 7,
-   "stage": "short"
-  },
-  {
    "id": "central-ealing-broadway-north-acton",
    "line": "central",
    "from": "ealing-broadway",
@@ -6502,7 +6489,7 @@
     "north-acton"
    ],
    "straightKm": 3.1,
-   "order": 8,
+   "order": 7,
    "stage": "short"
   },
   {
@@ -6519,20 +6506,20 @@
     "willesden-junction"
    ],
    "straightKm": 8.7,
-   "order": 9,
+   "order": 8,
    "stage": "short"
   },
   {
-   "id": "dlr-stratford-stratford-international",
-   "line": "dlr",
-   "from": "stratford",
-   "to": "stratford-international",
+   "id": "windrush-surrey-quays-new-cross",
+   "line": "windrush",
+   "from": "surrey-quays",
+   "to": "new-cross",
    "stations": [
-    "stratford",
-    "stratford-international"
+    "surrey-quays",
+    "new-cross"
    ],
-   "straightKm": 0.7,
-   "order": 10,
+   "straightKm": 2.1,
+   "order": 9,
    "stage": "short"
   },
   {
@@ -6546,46 +6533,23 @@
     "moor-park"
    ],
    "straightKm": 4.1,
-   "order": 11,
+   "order": 10,
    "stage": "short"
   },
   {
-   "id": "windrush-highbury-and-islington-new-cross",
-   "line": "windrush",
-   "from": "highbury-and-islington",
-   "to": "new-cross",
-   "stations": [
-    "highbury-and-islington",
-    "canonbury",
-    "dalston-junction",
-    "haggerston",
-    "hoxton",
-    "shoreditch-high-street",
-    "whitechapel",
-    "shadwell",
-    "wapping",
-    "rotherhithe",
-    "canada-water",
-    "surrey-quays",
-    "new-cross"
-   ],
-   "straightKm": 10.9,
-   "order": 12,
-   "stage": "short"
-  },
-  {
-   "id": "central-leytonstone-woodford",
+   "id": "central-hainault-woodford",
    "line": "central",
-   "from": "leytonstone",
+   "from": "hainault",
    "to": "woodford",
    "stations": [
-    "leytonstone",
-    "snaresbrook",
-    "south-woodford",
+    "hainault",
+    "grange-hill",
+    "chigwell",
+    "roding-valley",
     "woodford"
    ],
-   "straightKm": 4.7,
-   "order": 13,
+   "straightKm": 5.9,
+   "order": 11,
    "stage": "short"
   },
   {
@@ -6610,7 +6574,7 @@
     "wimbledon"
    ],
    "straightKm": 12.6,
-   "order": 14,
+   "order": 12,
    "stage": "short"
   },
   {
@@ -6623,7 +6587,25 @@
     "shadwell"
    ],
    "straightKm": 1.3,
-   "order": 15,
+   "order": 13,
+   "stage": "short"
+  },
+  {
+   "id": "weaver-hackney-downs-chingford",
+   "line": "weaver",
+   "from": "hackney-downs",
+   "to": "chingford",
+   "stations": [
+    "hackney-downs",
+    "clapton",
+    "st-james-street",
+    "walthamstow-central",
+    "wood-street",
+    "highams-park",
+    "chingford"
+   ],
+   "straightKm": 11.6,
+   "order": 14,
    "stage": "short"
   },
   {
@@ -6650,7 +6632,7 @@
     "walthamstow-central"
    ],
    "straightKm": 20.3,
-   "order": 16,
+   "order": 15,
    "stage": "half"
   },
   {
@@ -6666,6 +6648,26 @@
     "ealing-broadway"
    ],
    "straightKm": 4.3,
+   "order": 16,
+   "stage": "short"
+  },
+  {
+   "id": "dlr-canning-town-beckton",
+   "line": "dlr",
+   "from": "canning-town",
+   "to": "beckton",
+   "stations": [
+    "canning-town",
+    "royal-victoria",
+    "custom-house",
+    "prince-regent",
+    "royal-albert",
+    "beckton-park",
+    "cyprus",
+    "gallions-reach",
+    "beckton"
+   ],
+   "straightKm": 6.0,
    "order": 17,
    "stage": "short"
   },
@@ -6681,6 +6683,24 @@
    ],
    "straightKm": 3.3,
    "order": 18,
+   "stage": "short"
+  },
+  {
+   "id": "windrush-surrey-quays-clapham-junction",
+   "line": "windrush",
+   "from": "surrey-quays",
+   "to": "clapham-junction",
+   "stations": [
+    "surrey-quays",
+    "queens-road-peckham",
+    "peckham-rye",
+    "denmark-hill",
+    "clapham-high-street",
+    "wandsworth-road",
+    "clapham-junction"
+   ],
+   "straightKm": 10.5,
+   "order": 19,
    "stage": "short"
   },
   {
@@ -6713,28 +6733,26 @@
     "edgware"
    ],
    "straightKm": 22.2,
-   "order": 19,
+   "order": 20,
    "stage": "half"
   },
   {
-   "id": "dlr-west-india-quay-woolwich-arsenal",
-   "line": "dlr",
-   "from": "west-india-quay",
-   "to": "woolwich-arsenal",
+   "id": "central-leytonstone-hainault",
+   "line": "central",
+   "from": "leytonstone",
+   "to": "hainault",
    "stations": [
-    "west-india-quay",
-    "poplar",
-    "blackwall",
-    "east-india",
-    "canning-town",
-    "west-silvertown",
-    "pontoon-dock",
-    "london-city-airport",
-    "king-george-v",
-    "woolwich-arsenal"
+    "leytonstone",
+    "wanstead",
+    "redbridge",
+    "gants-hill",
+    "newbury-park",
+    "barkingside",
+    "fairlop",
+    "hainault"
    ],
-   "straightKm": 8.0,
-   "order": 20,
+   "straightKm": 9.0,
+   "order": 21,
    "stage": "short"
   },
   {
@@ -6748,7 +6766,39 @@
     "hayes-and-harlington"
    ],
    "straightKm": 6.7,
-   "order": 21,
+   "order": 22,
+   "stage": "short"
+  },
+  {
+   "id": "dlr-lewisham-stratford",
+   "line": "dlr",
+   "from": "lewisham",
+   "to": "stratford",
+   "stations": [
+    "lewisham",
+    "elverson-road",
+    "deptford-bridge",
+    "greenwich",
+    "cutty-sark",
+    "island-gardens",
+    "mudchute",
+    "crossharbour",
+    "south-quay",
+    "heron-quays",
+    "canary-wharf",
+    "west-india-quay",
+    "westferry",
+    "west-india-quay",
+    "poplar",
+    "all-saints",
+    "langdon-park",
+    "devons-road",
+    "bow-church",
+    "pudding-mill-lane",
+    "stratford"
+   ],
+   "straightKm": 11.3,
+   "order": 23,
    "stage": "short"
   },
   {
@@ -6772,7 +6822,7 @@
     "barking-riverside"
    ],
    "straightKm": 22.0,
-   "order": 22,
+   "order": 24,
    "stage": "half"
   },
   {
@@ -6785,7 +6835,31 @@
     "amersham"
    ],
    "straightKm": 3.3,
-   "order": 23,
+   "order": 25,
+   "stage": "short"
+  },
+  {
+   "id": "dlr-bank-woolwich-arsenal",
+   "line": "dlr",
+   "from": "bank",
+   "to": "woolwich-arsenal",
+   "stations": [
+    "bank",
+    "shadwell",
+    "limehouse",
+    "westferry",
+    "poplar",
+    "blackwall",
+    "east-india",
+    "canning-town",
+    "west-silvertown",
+    "pontoon-dock",
+    "london-city-airport",
+    "king-george-v",
+    "woolwich-arsenal"
+   ],
+   "straightKm": 12.8,
+   "order": 26,
    "stage": "short"
   },
   {
@@ -6821,50 +6895,35 @@
     "harrow-and-wealdstone"
    ],
    "straightKm": 22.6,
-   "order": 24,
+   "order": 27,
    "stage": "half"
   },
   {
-   "id": "elizabeth-abbey-wood-whitechapel",
-   "line": "elizabeth",
-   "from": "abbey-wood",
-   "to": "whitechapel",
+   "id": "weaver-liverpool-street-cheshunt",
+   "line": "weaver",
+   "from": "liverpool-street",
+   "to": "cheshunt",
    "stations": [
-    "abbey-wood",
-    "woolwich",
-    "custom-house",
-    "canary-wharf",
-    "whitechapel"
+    "liverpool-street",
+    "bethnal-green-overground",
+    "cambridge-heath",
+    "london-fields",
+    "hackney-downs",
+    "rectory-road",
+    "stoke-newington",
+    "stamford-hill",
+    "seven-sisters",
+    "bruce-grove",
+    "white-hart-lane",
+    "silver-street",
+    "edmonton-green",
+    "southbury",
+    "turkey-street",
+    "theobalds-grove",
+    "cheshunt"
    ],
-   "straightKm": 14.1,
-   "order": 25,
-   "stage": "short"
-  },
-  {
-   "id": "windrush-west-croydon-clapham-junction",
-   "line": "windrush",
-   "from": "west-croydon",
-   "to": "clapham-junction",
-   "stations": [
-    "west-croydon",
-    "norwood-junction",
-    "anerley",
-    "penge-west",
-    "sydenham",
-    "forest-hill",
-    "honor-oak-park",
-    "brockley",
-    "new-cross-gate",
-    "surrey-quays",
-    "queens-road-peckham",
-    "peckham-rye",
-    "denmark-hill",
-    "clapham-high-street",
-    "wandsworth-road",
-    "clapham-junction"
-   ],
-   "straightKm": 24.5,
-   "order": 26,
+   "straightKm": 22.5,
+   "order": 28,
    "stage": "half"
   },
   {
@@ -6912,51 +6971,39 @@
     "edgware-road"
    ],
    "straightKm": 26.0,
-   "order": 27,
+   "order": 29,
    "stage": "half"
   },
   {
-   "id": "dlr-beckton-lewisham",
-   "line": "dlr",
-   "from": "beckton",
-   "to": "lewisham",
+   "id": "windrush-highbury-and-islington-west-croydon",
+   "line": "windrush",
+   "from": "highbury-and-islington",
+   "to": "west-croydon",
    "stations": [
-    "beckton",
-    "gallions-reach",
-    "cyprus",
-    "beckton-park",
-    "royal-albert",
-    "prince-regent",
-    "custom-house",
-    "royal-victoria",
-    "canning-town",
-    "star-lane",
-    "west-ham",
-    "abbey-road",
-    "stratford-high-street",
-    "stratford",
-    "pudding-mill-lane",
-    "bow-church",
-    "devons-road",
-    "langdon-park",
-    "all-saints",
-    "poplar",
-    "westferry",
-    "west-india-quay",
-    "canary-wharf",
-    "heron-quays",
-    "south-quay",
-    "crossharbour",
-    "mudchute",
-    "island-gardens",
-    "cutty-sark",
-    "greenwich",
-    "deptford-bridge",
-    "elverson-road",
-    "lewisham"
+    "highbury-and-islington",
+    "canonbury",
+    "dalston-junction",
+    "haggerston",
+    "hoxton",
+    "shoreditch-high-street",
+    "whitechapel",
+    "shadwell",
+    "wapping",
+    "rotherhithe",
+    "canada-water",
+    "surrey-quays",
+    "new-cross-gate",
+    "brockley",
+    "honor-oak-park",
+    "forest-hill",
+    "sydenham",
+    "penge-west",
+    "anerley",
+    "norwood-junction",
+    "west-croydon"
    ],
-   "straightKm": 20.4,
-   "order": 28,
+   "straightKm": 22.8,
+   "order": 30,
    "stage": "half"
   },
   {
@@ -6996,7 +7043,7 @@
     "hammersmith"
    ],
    "straightKm": 25.0,
-   "order": 29,
+   "order": 31,
    "stage": "half"
   },
   {
@@ -7018,7 +7065,7 @@
     "heathrow-terminal-5"
    ],
    "straightKm": 16.2,
-   "order": 30,
+   "order": 32,
    "stage": "half"
   },
   {
@@ -7048,7 +7095,7 @@
     "watford-junction"
    ],
    "straightKm": 27.4,
-   "order": 31,
+   "order": 33,
    "stage": "half"
   },
   {
@@ -7082,37 +7129,7 @@
     "clapham-junction"
    ],
    "straightKm": 27.8,
-   "order": 32,
-   "stage": "half"
-  },
-  {
-   "id": "weaver-chingford-cheshunt",
-   "line": "weaver",
-   "from": "chingford",
-   "to": "cheshunt",
-   "stations": [
-    "chingford",
-    "highams-park",
-    "wood-street",
-    "walthamstow-central",
-    "st-james-street",
-    "clapton",
-    "hackney-downs",
-    "rectory-road",
-    "stoke-newington",
-    "stamford-hill",
-    "seven-sisters",
-    "bruce-grove",
-    "white-hart-lane",
-    "silver-street",
-    "edmonton-green",
-    "southbury",
-    "turkey-street",
-    "theobalds-grove",
-    "cheshunt"
-   ],
-   "straightKm": 29.6,
-   "order": 33,
+   "order": 34,
    "stage": "half"
   },
   {
@@ -7150,7 +7167,7 @@
     "stratford"
    ],
    "straightKm": 34.6,
-   "order": 34,
+   "order": 35,
    "stage": "long"
   },
   {
@@ -7163,7 +7180,7 @@
     "heathrow-terminal-4"
    ],
    "straightKm": 1.6,
-   "order": 35,
+   "order": 36,
    "stage": "short"
   },
   {
@@ -7206,7 +7223,7 @@
     "high-barnet"
    ],
    "straightKm": 35.9,
-   "order": 36,
+   "order": 37,
    "stage": "long"
   },
   {
@@ -7226,8 +7243,33 @@
     "harrow-on-the-hill"
    ],
    "straightKm": 11.0,
-   "order": 37,
+   "order": 38,
    "stage": "short"
+  },
+  {
+   "id": "elizabeth-shenfield-whitechapel",
+   "line": "elizabeth",
+   "from": "shenfield",
+   "to": "whitechapel",
+   "stations": [
+    "shenfield",
+    "brentwood",
+    "harold-wood",
+    "gidea-park",
+    "romford",
+    "chadwell-heath",
+    "goodmayes",
+    "seven-kings",
+    "ilford",
+    "manor-park",
+    "forest-gate",
+    "maryland",
+    "stratford",
+    "whitechapel"
+   ],
+   "straightKm": 30.1,
+   "order": 39,
+   "stage": "long"
   },
   {
    "id": "district-upminster-richmond",
@@ -7279,7 +7321,7 @@
     "richmond"
    ],
    "straightKm": 42.4,
-   "order": 38,
+   "order": 40,
    "stage": "long"
   },
   {
@@ -7292,7 +7334,7 @@
     "heathrow-terminal-4"
    ],
    "straightKm": 1.6,
-   "order": 39,
+   "order": 41,
    "stage": "short"
   },
   {
@@ -7327,7 +7369,7 @@
     "aldgate"
    ],
    "straightKm": 45.8,
-   "order": 40,
+   "order": 42,
    "stage": "long"
   },
   {
@@ -7380,11 +7422,11 @@
     "cockfosters"
    ],
    "straightKm": 49.0,
-   "order": 41,
+   "order": 43,
    "stage": "long"
   },
   {
-   "id": "central-epping-west-ruislip",
+   "id": "central-epping-west-ruislip-direct",
    "line": "central",
    "from": "epping",
    "to": "west-ruislip",
@@ -7395,16 +7437,8 @@
     "loughton",
     "buckhurst-hill",
     "woodford",
-    "roding-valley",
-    "chigwell",
-    "grange-hill",
-    "hainault",
-    "fairlop",
-    "barkingside",
-    "newbury-park",
-    "gants-hill",
-    "redbridge",
-    "wanstead",
+    "south-woodford",
+    "snaresbrook",
     "leytonstone",
     "leyton",
     "stratford",
@@ -7435,15 +7469,15 @@
     "ruislip-gardens",
     "west-ruislip"
    ],
-   "straightKm": 63.6,
-   "order": 42,
+   "straightKm": 53.4,
+   "order": 44,
    "stage": "long"
   },
   {
-   "id": "elizabeth-reading-shenfield",
+   "id": "elizabeth-reading-abbey-wood",
    "line": "elizabeth",
    "from": "reading",
-   "to": "shenfield",
+   "to": "abbey-wood",
    "stations": [
     "reading",
     "twyford",
@@ -7466,22 +7500,13 @@
     "farringdon",
     "liverpool-street",
     "whitechapel",
-    "stratford",
-    "maryland",
-    "forest-gate",
-    "manor-park",
-    "ilford",
-    "seven-kings",
-    "goodmayes",
-    "chadwell-heath",
-    "romford",
-    "gidea-park",
-    "harold-wood",
-    "brentwood",
-    "shenfield"
+    "canary-wharf",
+    "custom-house",
+    "woolwich",
+    "abbey-wood"
    ],
-   "straightKm": 95.3,
-   "order": 43,
+   "straightKm": 79.3,
+   "order": 45,
    "stage": "long"
   }
  ]

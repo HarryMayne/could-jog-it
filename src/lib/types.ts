@@ -5,7 +5,7 @@ export interface Run {
   id: string; line: LineId; from: string; to: string
   stations: string[]          // in running order; the Circle visits two stations twice
   straightKm: number          // station to station, straight lines: the network measure used for progress
-  order: number               // proposed order, 1..43. NOT the number shown once run (that is completion order)
+  order: number               // proposed order, 1..45. NOT the number shown once run (that is completion order)
   stage: 'short' | 'half' | 'long'
 }
 export interface Network { stations: Station[]; lines: Line[]; runs: Run[] }

@@ -8,12 +8,19 @@ export interface World {
   station: Map<string, Station>; line: Map<string, Line>; run: Map<string, Run>
   logError?: string
 }
-export async function loadWorld(): Promise<World> {
+// The log comes from another site and can take seconds, so the last one seen on this device shows first.
+const SEEN = 'could-jog-it.log'
+const seen = (): Log | undefined => { try { const l = JSON.parse(localStorage.getItem(SEEN)!) as Log; return l?.version === 1 && Array.isArray(l.entries) && Array.isArray(l.planned) ? l : undefined } catch { return undefined } }
+/** `onfresh` runs if the log has changed since this device last saw it. */
+export async function loadWorld(onfresh: (log: Log) => void = () => {}): Promise<World> {
   let logError: string | undefined
+  const old = isDemo() ? undefined : seen()
+  const fresh = get<Log>(isDemo() ? 'data/demo-log.json' : DATA_BASE + 'log.json').then(l => { if (!isDemo()) try { localStorage.setItem(SEEN, JSON.stringify(l)) } catch { /* private window */ } return l })
+  if (old) fresh.then(l => { if (JSON.stringify(l) !== JSON.stringify(old)) onfresh(l) }, () => {})
   const [net, routes, log] = await Promise.all([
     get<Network>('data/network.json'),
     get<Record<string, RouteInfo>>('data/routes.json').catch(() => ({})),
-    get<Log>(isDemo() ? 'data/demo-log.json' : DATA_BASE + 'log.json').catch(e => { logError = String(e); return EMPTY }),
+    old ?? fresh.catch(e => { logError = String(e); return EMPTY }),
   ])
   const by = <T extends { id: string }>(a: T[]) => new Map(a.map(x => [x.id, x]))
   return { net, routes, log, station: by(net.stations), line: by(net.lines), run: by(net.runs), logError }

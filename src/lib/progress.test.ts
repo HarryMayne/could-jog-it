@@ -5,11 +5,11 @@ import type { Network, Log, Entry } from './types'
 const N = net as unknown as Network
 const e = (runId: string, done: [number, number][]): Entry => ({ id: runId, runId, date: '2027-01-02', done, guests: [], photos: [] })
 const log = (...entries: Entry[]): Log => ({ version: 1, entries, planned: [] })
-test('network', () => { expect(N.runs.length).toBe(43); expect(N.stations.length).toBe(420) })
-test('empty', () => { const p = progress(N, log()); expect(p.kmDone).toBe(0); expect(Math.round(p.kmTotal)).toBe(771) })
+test('network', () => { expect(N.runs.length).toBe(45); expect(N.stations.length).toBe(420) })
+test('empty', () => { const p = progress(N, log()); expect(p.kmDone).toBe(0); expect(Math.round(p.kmTotal)).toBe(772) })
 test('every run done covers everything', () => {
   const p = progress(N, log(...N.runs.map(r => e(r.id, [[0, r.stations.length - 1]]))))
-  expect(p.kmDone).toBeCloseTo(p.kmTotal); expect(p.stations.size).toBe(420); expect(p.runsDone.size).toBe(43)
+  expect(p.kmDone).toBeCloseTo(p.kmTotal); expect(p.stations.size).toBe(420); expect(p.runsDone.size).toBe(45)
   for (const l of N.lines) expect(p.edges.get(l.id)!.size).toBe(l.edges.length)
 })
 test('half a run is started, not done', () => { const p = progress(N, log(e('victoria-brixton-walthamstow-central', [[0, 5]]))); expect(p.runsDone.size).toBe(0); expect(p.runsStarted.size).toBe(1); expect(p.stations.size).toBe(6) })

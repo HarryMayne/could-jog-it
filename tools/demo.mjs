@@ -40,9 +40,9 @@ function entry(runId, date, o) {
 const log = { version: 1, entries: [
   entry('waterloo-city-waterloo-bank', '2027-01-02', { km: 5.8, minutes: 36 }),
   entry('liberty-romford-upminster', '2027-01-09', { km: 6.4, minutes: 41 }),
-  entry('dlr-bank-westferry', '2027-01-24', { km: 5.6, minutes: 34, extra: { shadwell: '' } }),
-  entry('weaver-liverpool-street-hackney-downs', '2027-02-07', { km: 5.9, minutes: 38, guests: [{ name: 'Sam', from: 2, to: 4 }], skip: ['bethnal-green-overground'], extra: { 'london-fields': 'London Fields park' } }),
-  entry('windrush-highbury-and-islington-new-cross', '2027-03-14', { km: 14.2, minutes: 92, guests: [{ name: 'Priya', from: 0, to: 6 }], skip: ['haggerston', 'rotherhithe'], captions: { wapping: 'Wapping High Street' }, extra: { wapping: '' } }),
+  entry('dlr-bank-woolwich-arsenal', '2027-01-24', { km: 16.3, minutes: 104, extra: { shadwell: '' } }),
+  entry('weaver-liverpool-street-cheshunt', '2027-02-07', { km: 27.2, minutes: 186, guests: [{ name: 'Sam', from: 2, to: 4 }], skip: ['bethnal-green-overground', 'stamford-hill', 'turkey-street'], extra: { 'london-fields': 'London Fields park' } }),
+  entry('windrush-highbury-and-islington-west-croydon', '2027-03-14', { km: 28.4, minutes: 197, guests: [{ name: 'Priya', from: 0, to: 6 }], skip: ['haggerston', 'rotherhithe', 'penge-west'], captions: { wapping: 'Wapping High Street' }, extra: { wapping: '' } }),
   entry('victoria-brixton-walthamstow-central', '2027-04-18', { km: 24.6, minutes: 171, guests: [{ name: 'Theo', from: 0, to: 5 }, { name: 'Sam', from: 8, to: 15 }], skip: ['pimlico', 'warren-street', 'euston', 'highbury-and-islington', 'blackhorse-road'], extra: { 'green-park': 'Theo stopped here', 'seven-sisters': '' }, note: 'Dry all day. We ran through Green Park and stopped for lunch at Seven Sisters.' }),
   entry('northern-battersea-power-station-edgware', '2027-05-09', { km: 13.1, minutes: 88, done: [[0, 10]], skip: ['nine-elms', 'goodge-street'], note: 'Stopped at Camden Town.' }),
 ], planned: [{ runId: 'district-earls-court-kensington-olympia', date: '2027-05-23' }, { runId: 'northern-battersea-power-station-edgware', date: '2027-06-06' }] }

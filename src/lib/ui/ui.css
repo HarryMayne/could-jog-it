@@ -9,7 +9,7 @@
 .link { color: inherit; text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px }
 .tap { display: inline-flex; align-items: center; min-height: 44px }
 .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center }
-.say { font-size: clamp(2.4rem, 10vw, 3.1rem); line-height: 1; letter-spacing: -.03em } .say b { font-weight: 680 }
+.say { margin: 1.1rem 0 1.4rem; font-size: clamp(2.3rem, 10vw, 2.9rem); font-weight: 400; line-height: 1; letter-spacing: -.03em } .say:focus { outline: none } .say b { font-weight: 680 }
 .wide { width: 100%; max-width: 1120px; margin: 0 auto; padding: 1.4rem 1.6rem 3rem }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 .field { display: grid; gap: .3rem; min-width: 0 }

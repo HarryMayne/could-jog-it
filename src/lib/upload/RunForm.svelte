@@ -1,42 +1,38 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte'
   import { photoUrl, type World } from '../data'
-  import type { Entry, Log } from '../types'
+  import type { Entry } from '../types'
   import { saveEntry, UploadError, type PhotoRepo, type Progress } from './github'
   import { cleanText, EntryGone, isDate, newEntryId, removeEntry, type DraftPhoto, type RawLog } from './log'
   import { prepare, type Exif } from './photos'
   import { suggest, type Why } from './suggest'
   import * as store from './draft'
-  import RunPicker from './RunPicker.svelte'
-  import { lineName, lineStyle } from '../ui/helpers'
-  import { niceDate, runName, say, stationName, today } from './names'
+  import { niceDate, say, stationName, today } from './names'
 
   interface Item { key?: string; src?: string; w: number; h: number; station: string; caption: string; by?: string; auto: boolean; why?: Why; exif: Exif; file?: string }
   interface Form {
-    id: string; runId: string; date: string; dateSet: boolean; km: string; hours: string; mins: string
-    whole: boolean; parts: { from: number; to: number }[]; guests: { name: string; whole: boolean; from: number; to: number }[]
+    id: string; runId: string; date: string; km: string; hours: string; mins: string
+    parts: { from: number; to: number }[]; guests: { name: string; whole: boolean; from: number; to: number }[]
     note: string; backwards: boolean; photos: Item[]
   }
   interface Draft { form: Form; base: Entry | null; progress: Progress }
-  let { world, log, repo, entry, preset = '', demo, demoUrl, onsaved, onproblem, onagain }: {
-    world: World; log: Log; repo: PhotoRepo; entry: Entry | null; preset?: string; demo: boolean; demoUrl: (src: string) => string | null
-    onsaved: (r: RawLog) => void; onproblem: (e: unknown) => void; onagain: () => void
+  let { world, repo, entry, demo, demoUrl, onsaved, onproblem, onclose }: {
+    world: World; repo: PhotoRepo; entry: Entry; demo: boolean; demoUrl: (src: string) => string | null
+    onsaved: (r: RawLog) => void; onproblem: (e: unknown) => void; onclose: () => void
   } = $props()
 
-  const lastStop = (runId: string) => (world.run.get(runId)?.stations.length ?? 1) - 1
-  function blank(e: Entry | null): Form {
-    if (!e) return { id: '', runId: world.run.has(preset) ? preset : '', date: today(), dateSet: false, km: '', hours: '', mins: '', whole: true, parts: [], guests: [], note: '', backwards: false, photos: [] }
+  function blank(e: Entry): Form {
     const lo = Math.min(...e.done.flat()), hi = Math.max(...e.done.flat())
     return {
-      id: e.id, runId: e.runId, date: e.date, dateSet: true, km: e.km ? String(e.km) : '', hours: e.minutes && e.minutes >= 60 ? String(Math.floor(e.minutes / 60)) : '', mins: e.minutes ? String(Math.round(e.minutes % 60)) : '',
-      whole: e.done.some(([a, b]) => a === 0 && b === lastStop(e.runId)), parts: e.done.map(([from, to]) => ({ from, to })),
+      id: e.id, runId: e.runId, date: e.date, km: e.km ? String(e.km) : '', hours: e.minutes && e.minutes >= 60 ? String(Math.floor(e.minutes / 60)) : '', mins: e.minutes ? String(Math.round(e.minutes % 60)) : '',
+      parts: e.done.map(([from, to]) => ({ from, to })),
       guests: e.guests.map(g => ({ ...g, whole: g.from <= lo && g.to >= hi })), note: e.note ?? '', backwards: false,
       photos: e.photos.map(p => ({ src: p.src, w: p.w, h: p.h, station: p.station ?? '', caption: p.caption ?? '', by: p.by, auto: false, exif: {} })),
     }
   }
   // The form belongs to one entry: the page makes a new form when the entry changes.
   // svelte-ignore state_referenced_locally
-  const draftId = entry?.id ?? 'new'
+  const draftId = entry.id
   // svelte-ignore state_referenced_locally
   let base = $state.raw<Entry | null>(entry), progress: Progress = { blobs: {} }
   // svelte-ignore state_referenced_locally
@@ -47,14 +43,13 @@
   let urls = $state<Record<string, string>>({})
   let ready = $state(false), restored = $state(false), keeps = $state(true), closed = false
   let reading = $state(''), bad = $state<string[]>([]), error = $state(''), gone = $state(false), saving = $state(''), sent = $state(0), total = $state(0)
-  let asking = $state(false), result = $state<{ id: string; runId: string } | 'deleted' | null>(null)
+  let more = $state(false), asking = $state(false)
 
-  const run = $derived(world.run.get(f.runId)), line = $derived(run && world.line.get(run.line))
+  const run = $derived(world.run.get(f.runId))
   const names = $derived(run?.stations.map(s => stationName(world, s)) ?? [])
   const end = $derived(names.length - 1)
-  const done = $derived<[number, number][]>(!run ? [] : f.whole ? [[0, end]] : f.parts.map(p => [Math.min(p.from, p.to), Math.max(p.from, p.to)]))
+  const done = $derived<[number, number][]>(!run ? [] : f.parts.map(p => [Math.min(p.from, p.to), Math.max(p.from, p.to)]))
   const onRoute = $derived([...new Set(run?.stations)])
-  const missing = $derived.by(() => { const got = new Set(f.photos.map(p => p.station)), all = new Set(run ? done.flatMap(([a, b]) => run.stations.slice(a, b + 1)) : []); return [...all].filter(s => !got.has(s)) })
 
   // Drafts
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -107,9 +102,6 @@
     const timed = got.every(p => p.exif.time !== undefined)
     if (timed) got.sort((a, b) => a.exif.time! - b.exif.time!)
     f.photos.push(...got)
-    const days = new Set(got.map(p => p.exif.time && new Date(p.exif.time).toISOString().slice(0, 10)))
-    const day = [...days][0]
-    if (!f.dateSet && days.size === 1 && day && day <= today()) f.date = day
     place()
   }
   /** Suggest again for every new photo nobody has placed by hand. The hand-placed ones act as fixed points. */
@@ -126,27 +118,16 @@
     f.photos = f.photos.filter(x => x !== p)
     if (p.key) { URL.revokeObjectURL(urls[p.key]); delete urls[p.key]; bytes.delete(p.key); if (!demo) store.dropPhoto(draftId, p.key).catch(() => {}) }
   }
-  let shownRun = ''
-  $effect(() => {
-    if (!ready || f.runId === shownRun) return
-    const first = !shownRun; shownRun = f.runId
-    if (entry || (first && restored)) return
-    f.whole = true; f.parts = [{ from: 0, to: lastStop(f.runId) }]
-    f.guests.forEach(g => { g.whole = true; g.from = 0; g.to = lastStop(f.runId) })
-    f.photos.forEach(p => { if (p.key) p.auto = true })
-    place()
-  })
   const pic = (p: Item) => p.key ? urls[p.key] : demo ? demoUrl(p.src!) ?? photoUrl(p.src!) : photoUrl(p.src!)
-  const why = (p: Item) => !p.auto || !run ? '' : p.why === 'place' ? 'From its location' : p.why === 'time' ? 'A guess, so check it' : p.exif.lat !== undefined ? 'Not near this run' : ''
 
   // Saving
   /** The demo's made-up runs are dated ahead, so they can still be edited. */
-  const lastDay = $derived(demo && entry ? '9999-12-31' : today())
+  const lastDay = $derived(demo ? '9999-12-31' : today())
   const number = (s: string) => { const n = Number(s.trim().replace(',', '.')); return s.trim() === '' ? undefined : isFinite(n) && n >= 0 ? n : NaN }
   function problem(): string {
     if (!run) return 'Choose which run it was.'
     if (!isDate(f.date)) return 'Choose the date.'
-    if (f.date > lastDay) return entry ? 'That date has not happened yet.' : 'That date has not happened yet. Use Plan instead.'
+    if (f.date > lastDay) return 'That date has not happened yet.'
     const km = number(f.km), h = number(f.hours), m = number(f.mins)
     if (Number.isNaN(km) || (km ?? 0) > 500) return 'The distance needs to be a number of kilometres.'
     if (Number.isNaN(h) || Number.isNaN(m) || (h ?? 0) > 300) return 'The time needs to be hours and minutes, in numbers.'
@@ -158,7 +139,7 @@
   }
   async function save(e?: SubmitEvent) {
     e?.preventDefault(); if (saving || reading || !run) { if (!run) error = problem(); return }
-    error = problem(); if (error) return
+    error = problem(); if (error) { more ||= f.parts.every(p => p.from !== p.to) && isDate(f.date) && f.date <= lastDay; return }
     if (!f.id) f.id = newEntryId(f.date, f.runId)
     const lo = Math.min(...done.flat()), hi = Math.max(...done.flat())
     const minutes = Math.round((number(f.hours) ?? 0) * 60 + (number(f.mins) ?? 0)) || undefined
@@ -179,7 +160,7 @@
         base, runs: world.run, progress, bytes: k => bytes.get(k)!, message: `${base ? 'Edit' : 'Add'} ${s.id}`,
         onprogress: (n, of) => { sent = n; total = of; saving = n < of ? `Sending photo ${n + 1} of ${of}` : 'Saving the run'; keep() },
       })
-      await discard(); onsaved(raw); result = { id: s.id, runId: s.runId }; scrollTo(0, 0)
+      await discard(); onsaved(raw); onclose()
     } catch (x) {
       gone = x instanceof EntryGone; error = say(x)
       if (x instanceof UploadError && x.kind === 'offline') error += demo || !keeps ? ' Keep this page open and try again.' : ' Everything is kept on this phone. Try again when you have signal.'
@@ -188,10 +169,11 @@
   }
   /** The run was deleted under us: carry on as a new one. Its old photos went with it. */
   function asNew() { base = null; progress = { blobs: progress.blobs }; f.photos = f.photos.filter(p => p.key); f.id = newEntryId(f.date, f.runId); gone = false; save() }
+  async function cancel() { await discard(); onclose() }
   async function remove() {
     if (!base || saving) return
     saving = 'Deleting'; error = ''
-    try { const id = base.id; const raw = await repo.commit({ message: `Delete ${id}`, plan: r => removeEntry(r, id) }); await discard(); onsaved(raw); result = 'deleted'; scrollTo(0, 0) }
+    try { const id = base.id; const raw = await repo.commit({ message: `Delete ${id}`, plan: r => removeEntry(r, id) }); await discard(); onsaved(raw); onclose() }
     catch (x) { error = say(x); onproblem(x) } finally { saving = '' }
   }
 </script>
@@ -205,124 +187,85 @@
   </div>
 {/snippet}
 
-{#if result === 'deleted'}
-  <div class="done" role="status"><p class="big">Deleted</p><p>{demo ? 'Only in this demo.' : 'It will be gone for everyone else within five minutes.'}</p><a class="btn full" href="#/">See the map</a></div>
-{:else if result}
-  <div class="done" role="status">
-    <p class="big">{runName(world, result.runId)} is saved</p>
-    <p>{demo ? 'Only in this demo.' : 'Everyone else will see it within five minutes.'}</p>
-    <a class="btn full" href={`#/run/${result.runId}`}>See the run</a>
-    <a class="btn plain full" href={`#/card/${result.id}`}>Share image</a>
-    {#if !entry}<button type="button" class="btn plain full" onclick={onagain}>Add another run</button>{/if}
-  </div>
-{:else if ready}
+{#if ready}
   <form onsubmit={save}>
     {#if restored}<div class="notice" role="status"><span>Your unsaved draft</span><button type="button" class="btn plain" onclick={startAgain}>Start again</button></div>{/if}
-    {#if !keeps}<p class="notice">This browser cannot keep a draft. Leave the page open until it is saved.</p>{/if}
+    {#if !keeps}<p class="notice">This browser cannot keep a draft.</p>{/if}
     <fieldset disabled={!!saving}>
-      {#if entry && line}<p class="which" style={lineStyle(line)}><strong>{runName(world, entry.runId)}</strong>{lineName(line)}</p>{:else}<RunPicker {world} {log} bind:value={f.runId} />{/if}
-
-      {#if run}
-        <label class={['pickfile', reading && 'busy']}><input type="file" accept="image/*" multiple disabled={!!reading} onchange={add} /><span class="btn plain full">{reading || (f.photos.length ? 'Add more photos' : 'Choose photos')}</span></label>
-        <div role="alert">{#each bad as b}<p class="problem">{b}</p>{/each}</div>
-        {#if f.photos.some(p => p.key)}
-          <label class="tick"><input type="checkbox" bind:checked={f.backwards} onchange={place} /> We ran it from {names[end]} to {names[0]}</label>
-        {/if}
-        {#if f.photos.length}
-          <ol class="photos">
-            {#each f.photos as p, i (p.key ?? p.src)}
-              <li>
-                <img src={pic(p)} alt={`Photo ${i + 1}${p.station ? `, ${stationName(world, p.station)}` : ''}`} loading="lazy" />
-                <div>
-                  <select aria-label={`Where photo ${i + 1} was taken`} bind:value={p.station} onchange={() => { p.auto = false; place() }}>
-                    <option value="">Along the way</option>
-                    {#each onRoute as s}<option value={s}>{stationName(world, s)}</option>{/each}
-                  </select>
-                  <input type="text" aria-label={`Caption for photo ${i + 1}, optional`} placeholder="Caption" maxlength="200" bind:value={p.caption} />
-                  <button type="button" aria-label={`Remove photo ${i + 1}`} onclick={() => drop(p)}>Remove</button>
-                </div>
-                {#if why(p)}<p>{why(p)}</p>{/if}
-              </li>
-            {/each}
-          </ol>
-          {#if missing.length && missing.length <= 40}<details><summary>{missing.length} {missing.length === 1 ? 'station has' : 'stations have'} no photo</summary><p>{missing.map(s => stationName(world, s)).join(', ')}</p></details>{/if}
-        {/if}
-      {/if}
-
-      <label class="field"><span>Date</span><input type="date" bind:value={f.date} max={lastDay} oninput={() => f.dateSet = true} /></label>
-      <div class="side three">
-        <label class="field"><span>Distance, km</span><input type="text" inputmode="decimal" bind:value={f.km} autocomplete="off" /></label>
-        <label class="field"><span>Hours</span><input type="text" inputmode="numeric" bind:value={f.hours} autocomplete="off" /></label>
-        <label class="field"><span>Minutes</span><input type="text" inputmode="numeric" bind:value={f.mins} autocomplete="off" /></label>
-      </div>
-
-      {#if run}
-        <label class="tick"><input type="checkbox" checked={f.whole} onchange={e => { f.whole = e.currentTarget.checked; if (!f.parts.length) f.parts = [{ from: 0, to: end }]; place() }} /> We ran all of it</label>
-        {#if !f.whole}
-          {#each f.parts as p, i}
-            {@render stretch(p, `Stretch ${i + 1}`, place)}
-            {#if f.parts.length > 1}<button type="button" class="btn plain left" onclick={() => { f.parts.splice(i, 1); place() }}>Remove this stretch</button>{/if}
+      {#each f.parts as p, i}
+        {@render stretch(p, `Stretch ${i + 1}`, place)}
+        {#if f.parts.length > 1}<button type="button" class="btn plain left" onclick={() => { f.parts.splice(i, 1); place() }}>Remove this stretch</button>{/if}
+      {/each}
+      <label class="field"><span>Date</span><input type="date" bind:value={f.date} max={lastDay} /></label>
+      {#if f.photos.length}
+        <ol class="photos">
+          {#each f.photos as p, i (p.key ?? p.src)}
+            <li>
+              <img src={pic(p)} alt="" loading="lazy" />
+              <select aria-label={`Where photo ${i + 1} was taken`} bind:value={p.station} onchange={() => { p.auto = false; place() }}>
+                <option value="">Along the way</option>
+                {#each onRoute as s}<option value={s}>{stationName(world, s)}</option>{/each}
+              </select>
+              {#if more}<div class="extra">
+                <input type="text" aria-label={`Caption for photo ${i + 1}`} placeholder="Caption" maxlength="200" bind:value={p.caption} />
+                <button type="button" aria-label={`Remove photo ${i + 1}`} onclick={() => drop(p)}>Remove</button>
+              </div>{/if}
+            </li>
           {/each}
-          <button type="button" class="btn plain left" onclick={() => { f.parts.push({ from: 0, to: end }); place() }}>Add another stretch</button>
-        {/if}
+        </ol>
+      {/if}
+      <label class={['pickfile', reading && 'busy']}><input type="file" accept="image/*" multiple disabled={!!reading} onchange={add} /><span class="btn plain full">{reading || 'Add photos'}</span></label>
+      <div role="alert">{#each bad as b}<p class="problem">{b}</p>{/each}</div>
 
-        {#if f.guests.length}<h2>Guests</h2>{/if}
+      {#if more}
+        {#if f.photos.some(p => p.key)}<label class="tick"><input type="checkbox" bind:checked={f.backwards} onchange={place} /> Started at {names[end]}</label>{/if}
+        <div class="side three">
+          <label class="field"><span>Distance, km</span><input type="text" inputmode="decimal" bind:value={f.km} autocomplete="off" /></label>
+          <label class="field"><span>Hours</span><input type="text" inputmode="numeric" bind:value={f.hours} autocomplete="off" /></label>
+          <label class="field"><span>Minutes</span><input type="text" inputmode="numeric" bind:value={f.mins} autocomplete="off" /></label>
+        </div>
         {#each f.guests as g, i}
           <div class="guest">
-            <label class="field"><span>First name only</span><input type="text" maxlength="40" autocomplete="off" bind:value={g.name} /></label>
-            <label class="tick"><input type="checkbox" bind:checked={g.whole} /> Ran all of it with us</label>
+            <div class="who"><label class="field"><span>Guest’s first name</span><input type="text" maxlength="40" autocomplete="off" bind:value={g.name} /></label><button type="button" class="joint" aria-label={`Remove ${g.name || 'this guest'}`} onclick={() => f.guests.splice(i, 1)}>Remove</button></div>
+            <label class="tick"><input type="checkbox" checked={!g.whole} onchange={e => g.whole = !e.currentTarget.checked} /> Only part of it</label>
             {#if !g.whole}{@render stretch(g, g.name || `Guest ${i + 1}`, () => {})}{/if}
-            <button type="button" class="btn plain left" aria-label={`Remove ${g.name || 'this guest'}`} onclick={() => f.guests.splice(i, 1)}>Remove</button>
           </div>
         {/each}
-        <button type="button" class="btn plain full" onclick={() => f.guests.push({ name: '', whole: true, from: 0, to: end })}>{f.guests.length ? 'Add another guest' : 'Add a guest'}</button>
-
+        <div class="row"><button type="button" class="btn plain" onclick={() => f.guests.push({ name: '', whole: true, from: 0, to: end })}>Add a guest</button><button type="button" class="btn plain" onclick={() => { f.parts.push({ from: 0, to: end }); place() }}>Add another stretch</button></div>
         <label class="field"><span>Note</span><textarea rows="3" maxlength="2000" bind:value={f.note}></textarea></label>
-      {/if}
+        {#if base && !asking}<button type="button" class="btn plain left danger" onclick={() => asking = true}>Delete</button>{/if}
+      {:else}<button type="button" class="more link" onclick={() => more = true}>More</button>{/if}
     </fieldset>
 
-    {#if base}
-      <div class="delete">
-        {#if !asking}<button type="button" class="btn plain full danger" disabled={!!saving} onclick={() => asking = true}>Delete this run</button>
-        {:else}
-          <h2>Delete the {niceDate(base.date)} run and its {base.photos.length} {base.photos.length === 1 ? 'photo' : 'photos'}?</h2>
-          <p>Copies stay in the photo repo’s history.</p>
-          <button type="button" class="btn stop full" disabled={!!saving} onclick={remove}>{saving || 'Delete it'}</button>
-          <button type="button" class="btn plain full" disabled={!!saving} onclick={() => asking = false}>Keep it</button>
-        {/if}
-      </div>
-    {/if}
-    <div class={['bottom', asking && 'loose']}>
-      <p class="problem" role="alert">{error}</p>
-      {#if saving && total}<progress max={total} value={sent} aria-label="Photos sent"></progress>{/if}
-      {#if gone}<button type="button" class="btn full" onclick={asNew}>Save it as a new run</button>
-      {:else if !asking}<button class="btn full" disabled={!!saving || !!reading}>{saving || reading || (error && f.id && !entry ? 'Try again' : entry ? 'Save the changes' : 'Save the run')}</button>{/if}
-    </div>
+    <p class="problem" role="alert">{error}</p>
+    {#if saving && total}<progress max={total} value={sent} aria-label="Photos sent"></progress>{/if}
+    {#if asking && base}
+      <h3>Delete {niceDate(base.date)}{base.photos.length ? ` and ${base.photos.length} ${base.photos.length === 1 ? 'photo' : 'photos'}` : ''}?</h3>
+      <p>Copies stay in the photo repo’s history.</p>
+      <div class="row"><button type="button" class="btn stop" disabled={!!saving} onclick={remove}>{saving || 'Delete'}</button><button type="button" class="btn plain" disabled={!!saving} onclick={() => asking = false}>Keep</button></div>
+    {:else}<div class="row">
+      {#if gone}<button type="button" class="btn" onclick={asNew}>Save it as a new run</button>
+      {:else}<button class="btn" disabled={!!saving || !!reading}>{saving || reading || 'Save'}</button>{/if}
+      <button type="button" class="btn plain" disabled={!!saving} onclick={cancel}>Cancel</button></div>{/if}
   </form>
 {:else}<p role="status">Loading</p>{/if}
 
 <style>
-  .which { padding: 1.2rem 1.4rem; border-radius: 28px; background: var(--line); color: var(--on-line) }
-  .which strong { display: block; margin-bottom: .2rem; font-size: 1.4rem; line-height: 1.1; letter-spacing: -.02em; text-wrap: balance }
+  h3 { font-size: 1.3rem }
+  .full { width: 100% } .notice { display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-weight: 500 }
   .two { grid-template-columns: 1fr 1fr } .three { grid-template-columns: 1.4fr 1fr 1fr }
   .left { justify-self: start }
+  .more { justify-self: start; min-height: 48px; padding: 0; border: 0; background: none; font-weight: 600; cursor: pointer }
   .pickfile { display: block; position: relative }
   .pickfile input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer }
   .pickfile:focus-within span { outline: 3px solid var(--focus); outline-offset: 2px }
   .busy span { opacity: .45 } [role='alert']:empty { display: none }
-  /* Each photo and its three controls are one joined block. */
-  .photos { list-style: none; display: grid; gap: .8rem; margin: 0; padding: 0 }
-  .photos li { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 3px }
-  .photos img { width: 120px; height: 150px; object-fit: cover; border-radius: 22px 6px 6px 22px; background: var(--unrun) }
-  .photos div { display: grid; gap: 3px; grid-template-rows: repeat(3, 1fr) }
-  .photos :is(select, input, button) { width: 100%; min-width: 0; min-height: 48px; padding: 0 .9rem; border: 0; border-radius: 6px; background: var(--soft); color: var(--ink); font-size: 1.0625rem }
-  .photos select { border-right: .7rem solid transparent; border-top-right-radius: 22px; font-weight: 600; text-overflow: ellipsis } .photos button { border-bottom-right-radius: 22px; text-align: left; cursor: pointer }
-  .photos p { grid-column: 1 / -1; padding: .25rem 0 0 .9rem }
-  .guest { display: grid; gap: .6rem } .guest + .guest { margin-top: 1rem }
-  summary { min-height: 48px; padding: .7rem 0; font-weight: 500; cursor: pointer }
-  .delete { display: grid; gap: .6rem } .delete p { margin-bottom: .5rem } .delete h2 { margin-bottom: 0 }
-  .bottom { position: sticky; bottom: 0; display: grid; gap: .6rem; margin: 0 -1.1rem; padding: .7rem 1.1rem calc(.7rem + env(safe-area-inset-bottom)); background: var(--page); z-index: 2 }
-  .loose { position: static }
+  .photos { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem .7rem; margin: 0; padding: 0 } .photos li { min-width: 0 }
+  .photos img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 22px; background: var(--unrun) }
+  .photos select { width: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: var(--ink); font-size: 1.0625rem; font-weight: 600; text-overflow: ellipsis }
+  .extra { display: grid; gap: 3px; margin-bottom: .8rem } .extra :is(input, button) { width: 100%; min-width: 0; min-height: 48px; padding: 0 .9rem; border: 0; background: var(--soft); color: var(--ink); font-size: 1.0625rem }
+  .extra input { border-radius: 14px 14px 6px 6px } .extra button { border-radius: 6px 6px 14px 14px; text-align: left; cursor: pointer }
+  .who { display: grid; grid-template-columns: 1fr auto; gap: 3px; align-items: end } .who input { border-radius: 14px 6px 6px 14px }
+  .guest { display: grid; gap: .3rem }
   progress { width: 100%; height: 10px; accent-color: var(--ink) }
-  .done { display: grid; gap: .6rem; padding-bottom: 2rem } .done p { margin-bottom: 1rem } .done .big { margin: 0; font-size: 1.7rem; font-weight: 650; line-height: 1.1; letter-spacing: -.02em; text-wrap: balance }
 </style>

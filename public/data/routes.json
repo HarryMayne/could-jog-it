@@ -1,58 +1,35 @@
 {
  "bakerloo-elephant-and-castle-harrow-and-wealdstone": {
-  "km": 29.1,
-  "ascent": 87,
+  "km": 31.0,
+  "ascent": 90,
   "title": "South Bank to Harrow",
   "blurb": "",
   "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
+  "warnings": []
  },
  "central-ealing-broadway-north-acton": {
-  "km": 5.5,
+  "km": 5.4,
   "ascent": 41,
   "title": "Over Hanger Hill",
-  "blurb": "",
-  "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
- },
- "central-epping-west-ruislip": {
-  "km": 88.1,
-  "ascent": 353,
-  "title": "",
-  "blurb": "",
-  "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
- },
- "central-leytonstone-woodford": {
-  "km": 8.3,
-  "ascent": 55,
-  "title": "Epping Forest, then the green",
-  "blurb": "Out of Leytonstone into the south end of Epping Forest, round Hollow Ponds and Eagle Pond, then up the line of trees at Snaresbrook to Woodford Green.",
+  "blurb": "From Haven Green up quiet West Walk to Hanger Hill Park and its wood, then down through West Acton and across North Acton Playing Fields.",
   "highlights": [
-   "Leyton Flats",
-   "Hollow Ponds",
-   "Eagle Pond",
-   "Woodford Green"
+   "Haven Green",
+   "Hanger Hill Park",
+   "Hanger Hill Wood",
+   "North Acton Playing Fields"
   ],
   "warnings": [
-   "Draft route. Check pedestrian access before running."
+   "North Acton Playing Fields opens at 7.30am and closes between 5.30pm in winter and 10pm in midsummer.",
+   "The gate from Cloister Road to Gypsy Corner is open from 7am to 7pm."
   ]
  },
  "circle-hammersmith-edgware-road": {
-  "km": 35.7,
-  "ascent": 79,
+  "km": 36.0,
+  "ascent": 78,
   "title": "",
   "blurb": "",
   "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
+  "warnings": []
  },
  "district-earls-court-kensington-olympia": {
   "km": 4.3,
@@ -65,79 +42,40 @@
    "Leighton House"
   ],
   "warnings": [
-   "Draft route. Check pedestrian access before running."
+   "Holland Park opens at 07:30 and closes at dusk."
   ]
  },
  "district-edgware-road-wimbledon": {
-  "km": 18.2,
-  "ascent": 71,
+  "km": 19.5,
+  "ascent": 74,
   "title": "",
   "blurb": "",
   "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
+  "warnings": []
  },
  "district-turnham-green-ealing-broadway": {
-  "km": 7.3,
-  "ascent": 29,
-  "title": "Two commons and a Rothschild park",
-  "blurb": "",
-  "highlights": [],
+  "km": 8.1,
+  "ascent": 33,
+  "title": "Two commons and Gunnersbury Park",
+  "blurb": "Across Acton Green and the back streets of South Acton, over the footbridge into Gunnersbury Park, then north to Ealing Common.",
+  "highlights": [
+   "Acton Green",
+   "South Acton Recreation Ground",
+   "Gunnersbury Park",
+   "Ealing Common"
+  ],
   "warnings": [
-   "Draft route. Check pedestrian access before running."
+   "Gunnersbury Park is open from 7am to dusk.",
+   "The footbridge over Gunnersbury Avenue has steps."
   ]
  },
  "district-upminster-richmond": {
-  "km": 55.7,
-  "ascent": 49,
+  "km": 59.4,
+  "ascent": 47,
   "title": "",
   "blurb": "",
   "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
- },
- "dlr-bank-westferry": {
-  "km": 7.0,
-  "ascent": 6,
-  "title": "Docks, canal and Narrow Street",
-  "blurb": "Out of the City past St Dunstan in the East, through St Katharine Docks and along the old dock canal at Wapping, then by the river to Limehouse Basin.",
-  "highlights": [
-   "St Dunstan in the East",
-   "St Katharine Docks",
-   "Tobacco Dock",
-   "King Edward Memorial Park",
-   "Limehouse Basin"
-  ],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
- },
- "dlr-beckton-lewisham": {
-  "km": 25.4,
-  "ascent": 33,
-  "title": "",
-  "blurb": "",
-  "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
- },
- "dlr-stratford-stratford-international": {
-  "km": 4.9,
-  "ascent": 17,
-  "title": "Round the Olympic Park",
-  "blurb": "The train takes a minute. This goes past the Aquatics Centre and the Orbit, up the canal to Hackney Wick and back through the wetlands.",
-  "highlights": [
-   "London Aquatics Centre",
-   "ArcelorMittal Orbit",
-   "Lee Navigation",
-   "Queen Elizabeth Olympic Park"
-  ],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
+  "warnings": []
  },
  "dlr-tower-gateway-shadwell": {
   "km": 4.0,
@@ -151,35 +89,7 @@
    "Shadwell Basin",
    "St George in the East"
   ],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
- },
- "dlr-west-india-quay-woolwich-arsenal": {
-  "km": 13.2,
-  "ascent": 9,
-  "title": "Docks, barrier, tunnel",
-  "blurb": "One dock after another from West India Quay to the Royals, through Thames Barrier Park, then under the river by the Woolwich Foot Tunnel.",
-  "highlights": [
-   "East India Dock Basin",
-   "Royal Victoria Dock",
-   "Thames Barrier Park",
-   "Royal Victoria Gardens",
-   "Woolwich Foot Tunnel"
-  ],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
- },
- "elizabeth-abbey-wood-whitechapel": {
-  "km": 20.3,
-  "ascent": 24,
-  "title": "",
-  "blurb": "",
-  "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
+  "warnings": []
  },
  "elizabeth-heathrow-terminal-5-hayes-and-harlington": {
   "km": 12.6,
@@ -188,7 +98,6 @@
   "blurb": "",
   "highlights": [],
   "warnings": [
-   "Draft route. Check pedestrian access before running.",
    "The approach to Heathrow Terminals 2 & 3 is unresolved; this draft route does not reach the terminal station."
   ]
  },
@@ -199,18 +108,7 @@
   "blurb": "",
   "highlights": [],
   "warnings": [
-   "Draft route. Check pedestrian access before running.",
    "The approach to Heathrow Terminals 2 & 3 is unresolved; this draft route does not reach the terminal station."
-  ]
- },
- "elizabeth-reading-shenfield": {
-  "km": 122.5,
-  "ascent": 252,
-  "title": "",
-  "blurb": "",
-  "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
   ]
  },
  "hammersmith-city-barking-hammersmith": {
@@ -225,109 +123,115 @@
    "Regent's Park",
    "Little Venice"
   ],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
+  "warnings": []
  },
  "jubilee-stanmore-stratford": {
-  "km": 48.4,
-  "ascent": 97,
+  "km": 66.7,
+  "ascent": 117,
   "title": "",
   "blurb": "",
   "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
+  "warnings": []
  },
  "liberty-romford-upminster": {
   "km": 8.0,
   "ascent": 43,
   "title": "Parks and a windmill",
-  "blurb": "",
-  "highlights": [],
+  "blurb": "East from Romford through Lodge Farm Park and quiet Emerson Park streets, then past St Andrew's Park, Upminster Windmill and Upminster Park to the finish.",
+  "highlights": [
+   "Lodge Farm Park",
+   "St Andrew's Park",
+   "Upminster Windmill",
+   "Upminster Park"
+  ],
   "warnings": [
-   "Draft route. Check pedestrian access before running."
+   "Lodge Farm Park opens at 08:00 and closes at dusk."
   ]
  },
  "lioness-euston-watford-junction": {
-  "km": 37.8,
-  "ascent": 174,
+  "km": 36.7,
+  "ascent": 185,
   "title": "Primrose Hill to Watford",
   "blurb": "",
   "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
+  "warnings": []
  },
  "metropolitan-chalfont-and-latimer-amersham": {
   "km": 5.4,
   "ascent": 55,
-  "title": "High above the Chess",
-  "blurb": "",
-  "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
+  "title": "Woods above the Chess",
+  "blurb": "Out of Little Chalfont into the woods above the Chess valley, over the Chesham branch by footbridge and into Amersham by footpaths and quiet streets.",
+  "highlights": [
+   "West Wood",
+   "Lane Wood",
+   "Market Reading Wood",
+   "King George V Playing Fields"
+  ],
+  "warnings": []
  },
  "metropolitan-chesham-aldgate": {
-  "km": 58.4,
-  "ascent": 394,
+  "km": 60.9,
+  "ascent": 408,
   "title": "",
   "blurb": "",
   "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
+  "warnings": []
  },
  "metropolitan-uxbridge-harrow-on-the-hill": {
-  "km": 17.8,
+  "km": 17.7,
   "ascent": 129,
   "title": "Down the Pinn, up the Hill",
   "blurb": "",
   "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
+  "warnings": []
  },
  "metropolitan-watford-moor-park": {
-  "km": 8.6,
-  "ascent": 49,
-  "title": "Canal, moor and a mill",
-  "blurb": "",
-  "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
+  "km": 8.0,
+  "ascent": 50,
+  "title": "Canal, moor and lake",
+  "blurb": "Through the edge of Cassiobury Park to the Grand Union Canal, then across Croxley Common Moor, along the Ebury Way and past Hampermill Lake.",
+  "highlights": [
+   "Cassiobury Park",
+   "Grand Union Canal",
+   "Croxley Common Moor",
+   "Ebury Way",
+   "Hampermill Lake"
+  ],
+  "warnings": []
  },
  "mildmay-richmond-willesden-junction": {
-  "km": 14.2,
-  "ascent": 42,
+  "km": 15.2,
+  "ascent": 41,
   "title": "Kew, the river and the Scrubs",
-  "blurb": "",
-  "highlights": [],
+  "blurb": "Quiet Kew streets to the Thames Path, over Kew Bridge to Strand-on-the-Green, then through Acton Park and Wormwood Scrubs to the Grand Union Canal.",
+  "highlights": [
+   "Thames Path at Kew",
+   "Strand-on-the-Green",
+   "Acton Park",
+   "Wormwood Scrubs",
+   "Grand Union Canal"
+  ],
   "warnings": [
-   "Draft route. Check pedestrian access before running."
+   "The riverside path at Strand-on-the-Green can flood around high tide. Thames Road runs just behind it.",
+   "Acton Park closes at dusk.",
+   "The towpath west of Scrubs Lane was closed for cable works in 2025. Check Canal & River Trust notices."
   ]
  },
  "mildmay-stratford-clapham-junction": {
-  "km": 41.2,
+  "km": 41.9,
   "ascent": 191,
   "title": "Olympic Park, Heath, Holland Park",
   "blurb": "",
   "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
+  "warnings": []
  },
  "northern-battersea-power-station-edgware": {
-  "km": 31.6,
-  "ascent": 227,
+  "km": 32.7,
+  "ascent": 229,
   "title": "",
   "blurb": "",
   "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
+  "warnings": []
  },
  "northern-mill-hill-east-finchley-central": {
   "km": 5.2,
@@ -342,18 +246,16 @@
    "Stephens House and Gardens"
   ],
   "warnings": [
-   "Draft route. Check pedestrian access before running."
+   "Stephens House gardens open at 08:00 and close at 16:00 in winter (18:00 in summer)."
   ]
  },
  "northern-morden-high-barnet": {
-  "km": 43.8,
-  "ascent": 232,
+  "km": 53.5,
+  "ascent": 274,
   "title": "",
   "blurb": "",
   "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
+  "warnings": []
  },
  "piccadilly-acton-town-heathrow-terminal-5": {
   "km": 26.0,
@@ -362,7 +264,6 @@
   "blurb": "",
   "highlights": [],
   "warnings": [
-   "Draft route. Check pedestrian access before running.",
    "The approach to Heathrow Terminals 2 & 3 is unresolved; this draft route does not reach the terminal station."
   ]
  },
@@ -373,39 +274,32 @@
   "blurb": "",
   "highlights": [],
   "warnings": [
-   "Draft route. Check pedestrian access before running.",
    "The approach to Heathrow Terminals 2 & 3 is unresolved; this draft route does not reach the terminal station."
   ]
  },
  "piccadilly-uxbridge-cockfosters": {
-  "km": 62.6,
-  "ascent": 315,
+  "km": 68.7,
+  "ascent": 328,
   "title": "",
   "blurb": "",
   "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
+  "warnings": []
  },
  "suffragette-gospel-oak-barking-riverside": {
-  "km": 30.8,
-  "ascent": 58,
+  "km": 32.9,
+  "ascent": 52,
   "title": "Heath, reservoirs and flats",
   "blurb": "",
   "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
+  "warnings": []
  },
  "victoria-brixton-walthamstow-central": {
-  "km": 27.1,
-  "ascent": 87,
+  "km": 28.2,
+  "ascent": 90,
   "title": "",
   "blurb": "",
   "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
+  "warnings": []
  },
  "waterloo-city-waterloo-bank": {
   "km": 5.7,
@@ -419,54 +313,22 @@
    "Tower Wharf",
    "Leadenhall Market"
   ],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
- },
- "weaver-chingford-cheshunt": {
-  "km": 43.1,
-  "ascent": 98,
-  "title": "Forest, marsh and river",
-  "blurb": "",
-  "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
+  "warnings": []
  },
  "weaver-edmonton-green-enfield-town": {
-  "km": 6.5,
+  "km": 6.4,
   "ascent": 17,
-  "title": "Brook and New River",
-  "blurb": "",
-  "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
- },
- "weaver-liverpool-street-hackney-downs": {
-  "km": 6.9,
-  "ascent": 8,
-  "title": "Spitalfields to the canal",
-  "blurb": "Georgian Spitalfields and Brick Lane, Weavers Fields, a stretch of the Regent's Canal to Victoria Park, then London Fields.",
+  "title": "Salmons Brook and Town Park",
+  "blurb": "Along Salmons Brook to Bush Hill Park, then around Enfield Town Park and up Gentleman's Row to finish through St Andrew's churchyard.",
   "highlights": [
-   "Brick Lane",
-   "Weavers Fields",
-   "Regent's Canal",
-   "Victoria Park",
-   "London Fields"
+   "All Saints churchyard",
+   "Salmons Brook",
+   "Enfield Town Park",
+   "Gentleman's Row",
+   "Holly Walk"
   ],
   "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
- },
- "windrush-highbury-and-islington-new-cross": {
-  "km": 19.5,
-  "ascent": 13,
-  "title": "",
-  "blurb": "",
-  "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
+   "Enfield parks open at 8am, or 8.30am on Sundays and bank holidays, and close at sunset."
   ]
  },
  "windrush-sydenham-crystal-palace": {
@@ -481,17 +343,7 @@
    "Crystal Palace Dinosaurs"
   ],
   "warnings": [
-   "Draft route. Check pedestrian access before running."
-  ]
- },
- "windrush-west-croydon-clapham-junction": {
-  "km": 38.1,
-  "ascent": 220,
-  "title": "Dinosaurs, docks and a common",
-  "blurb": "",
-  "highlights": [],
-  "warnings": [
-   "Draft route. Check pedestrian access before running."
+   "Sydenham Wells Park opens at 08:00 and Crystal Palace Park at 07:30; both close around dusk (from 16:30 in winter)."
   ]
  }
 }

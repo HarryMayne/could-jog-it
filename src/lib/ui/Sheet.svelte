@@ -5,7 +5,7 @@
 <script lang="ts">
   // A panel beside the map on a wide screen; a draggable sheet over it on a phone.
   import type { Snippet } from 'svelte'
-  let { children, stop = $bindable('half'), inset = $bindable(), scroller = $bindable(), label }: { children: Snippet; stop?: Stop; inset?: Inset; scroller?: HTMLElement; label: string } = $props()
+  let { children, top, stop = $bindable('half'), inset = $bindable(), scroller = $bindable(), label }: { children: Snippet; top?: Snippet; stop?: Stop; inset?: Inset; scroller?: HTMLElement; label: string } = $props()
   let vw = $state(innerWidth), vh = $state(innerHeight), sheet: HTMLElement,  dragY = $state<number | null>(null)
   const phone = $derived(vw < 760)
   const PEEK = 186
@@ -13,7 +13,7 @@
   $effect(() => { const el = sheet.parentElement!, ro = new ResizeObserver(() => { vh = el.clientHeight }); ro.observe(el); return () => ro.disconnect() })
   const shown = $derived<Record<Stop, number>>({ peek: PEEK, half: Math.round(vh * .6), full: vh - 60 })
   const height = $derived(dragY ?? shown[stop])
-  $effect(() => { inset = phone ? { top: 64, right: 0, bottom: shown[stop], left: 0 } : { top: 20, right: 20, bottom: 20, left: Math.min(480, vw * .44) + 16 } })
+  $effect(() => { inset = phone ? { top: 64, right: 0, bottom: shown[stop], left: 0 } : { top: 20, right: 20, bottom: 20, left: Math.min(460, vw * .44) + 26 } })
   const order: Stop[] = ['peek', 'half', 'full']
   function settle(v: number) {
     const h = dragY ?? shown[stop]
@@ -54,12 +54,13 @@
 <svelte:window bind:innerWidth={vw} />
 <main bind:this={sheet} class:phone class:dragging={dragY !== null} aria-label={label} style={phone ? `height:${shown.full}px;transform:translateY(${shown.full - height}px)` : ''} onfocusin={focus}>
   {#if phone}<button class="grip" onpointerdown={grip} onclick={tap} aria-label={stop === 'full' ? 'Show more of the map' : 'Show more of the panel'}><span></span></button>{/if}
+  {@render top?.()}
   <div class="scroll" bind:this={scroller} style={phone ? `padding-bottom:${shown.full - shown[stop]}px` : ''}>{@render children()}</div>
 </main>
 <style>
-  main { position: absolute; z-index: 2; inset: 0 auto 0 0; width: min(480px, 44vw); background: var(--page); display: flex; flex-direction: column }
+  main { position: absolute; z-index: 2; inset: 12px auto 12px 12px; width: min(460px, 44vw); border-radius: 28px; background: var(--page); box-shadow: 0 2px 24px rgb(18 19 23 / .15); display: flex; flex-direction: column; overflow: clip }
   .scroll { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none }
-  .phone { inset: auto 0 0; width: auto; border-radius: 28px 28px 0 0; box-shadow: 0 -4px 24px rgb(18 19 23 / .14); transition: transform .4s cubic-bezier(.2, 1.1, .3, 1); will-change: transform }
+  .phone { inset: auto 0 0; width: auto; border-radius: 28px 28px 0 0; overflow: visible; box-shadow: 0 -4px 24px rgb(18 19 23 / .14); transition: transform .4s cubic-bezier(.2, 1.1, .3, 1); will-change: transform }
   .phone.dragging { transition: none }
   .grip { flex: none; height: 26px; margin-bottom: -4px; border: 0; background: none; display: grid; place-items: center; cursor: grab; touch-action: none; border-radius: 28px; position: relative; z-index: 1 }
   .grip::after { content: ''; position: absolute; inset: -10px 0 -8px }

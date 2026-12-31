@@ -2,7 +2,7 @@
 <gpx version="1.1" creator="tube-run-planner" xmlns="http://www.topografix.com/GPX/1/1">
 <metadata><name>Ealing Broadway to North Acton</name></metadata>
 <wpt lat="51.515002" lon="-0.302295"><name>Ealing Broadway</name></wpt>
-<wpt lat="51.517864" lon="-0.280638"><name>West Acton</name></wpt>
+<wpt lat="51.517709" lon="-0.280909"><name>West Acton</name></wpt>
 <wpt lat="51.523228" lon="-0.260190"><name>North Acton</name></wpt>
 <trk><name>Ealing Broadway to North Acton</name><type>running</type><trkseg>
 <trkpt lat="51.515002" lon="-0.302295"><ele>33.0</ele></trkpt>
@@ -125,10 +125,7 @@
 <trkpt lat="51.522974" lon="-0.289190"><ele>52.2</ele></trkpt>
 <trkpt lat="51.522333" lon="-0.288962"><ele>47.5</ele></trkpt>
 <trkpt lat="51.521963" lon="-0.288831"><ele>45.8</ele></trkpt>
-<trkpt lat="51.522022" lon="-0.288517"><ele>45.2</ele></trkpt>
-<trkpt lat="51.522048" lon="-0.288407"><ele>44.8</ele></trkpt>
-<trkpt lat="51.522022" lon="-0.288517"><ele>45.2</ele></trkpt>
-<trkpt lat="51.521963" lon="-0.288831"><ele>45.8</ele></trkpt>
+<trkpt lat="51.521916" lon="-0.288811"><ele>42.5</ele></trkpt>
 <trkpt lat="51.521180" lon="-0.288490"><ele>42.5</ele></trkpt>
 <trkpt lat="51.520408" lon="-0.288145"><ele>41.0</ele></trkpt>
 <trkpt lat="51.520516" lon="-0.287541"><ele>40.0</ele></trkpt>
@@ -173,8 +170,7 @@
 <trkpt lat="51.517991" lon="-0.281403"><ele>32.5</ele></trkpt>
 <trkpt lat="51.517844" lon="-0.281148"><ele>32.0</ele></trkpt>
 <trkpt lat="51.517834" lon="-0.281128"><ele>32.0</ele></trkpt>
-<trkpt lat="51.517703" lon="-0.280877"><ele>31.5</ele></trkpt>
-<trkpt lat="51.517863" lon="-0.280639"><ele>31.8</ele></trkpt>
+<trkpt lat="51.517715" lon="-0.280901"><ele>31.8</ele></trkpt>
 <trkpt lat="51.517703" lon="-0.280877"><ele>31.8</ele></trkpt>
 <trkpt lat="51.517566" lon="-0.280619"><ele>32.8</ele></trkpt>
 <trkpt lat="51.517503" lon="-0.280500"><ele>33.0</ele></trkpt>
@@ -199,7 +195,7 @@
 <trkpt lat="51.520571" lon="-0.273012"><ele>34.0</ele></trkpt>
 <trkpt lat="51.520580" lon="-0.272932"><ele>34.0</ele></trkpt>
 <trkpt lat="51.520485" lon="-0.272899"><ele>34.0</ele></trkpt>
-<trkpt lat="51.520495" lon="-0.272825"><ele>34.0</ele></trkpt>
+<trkpt lat="51.520416" lon="-0.272874"><ele>34.0</ele></trkpt>
 <trkpt lat="51.520425" lon="-0.272801"><ele>34.0</ele></trkpt>
 <trkpt lat="51.520427" lon="-0.272785"><ele>34.0</ele></trkpt>
 <trkpt lat="51.520435" lon="-0.272726"><ele>33.8</ele></trkpt>
