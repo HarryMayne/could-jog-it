@@ -592,6 +592,28 @@
    "Pymmes Park opens at 08:00, or 08:30 on Sundays and bank holidays."
   ]
  },
+ "windrush-highbury-and-islington-west-croydon": {
+  "km": 39.6,
+  "ascent": 228,
+  "title": "Over Tower Bridge and down to the dinosaurs",
+  "blurb": "Through Hackney to the river at Wapping, over Tower Bridge and along the south bank to Greenland Dock, then hill to hill through south London's parks to Croydon.",
+  "highlights": [
+   "New River Walk",
+   "Tower Bridge",
+   "Bermondsey riverside",
+   "Greenland Dock",
+   "Telegraph Hill",
+   "One Tree Hill",
+   "Horniman Gardens",
+   "Crystal Palace dinosaurs",
+   "South Norwood Lake"
+  ],
+  "warnings": [
+   "Wapping to Rotherhithe goes round by Tower Bridge, which adds about 4 km.",
+   "Horniman Gardens open at 07:15, or 08:00 on Sundays and bank holidays, and close at sunset.",
+   "The path through Heavers Meadow beside Norbury Brook can be wet."
+  ]
+ },
  "windrush-surrey-quays-clapham-junction": {
   "km": 15.5,
   "ascent": 51,
