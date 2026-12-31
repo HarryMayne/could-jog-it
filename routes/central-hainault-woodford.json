@@ -1,8 +1,10 @@
-{"title": "Field paths and Lords Bushes", "blurb": "Field paths from Grange Hill to Chigwell, a quiet lane over the M11 to the River Roding, then a loop through the forest at Lords Bushes before Woodford.", "highlights": ["Field paths by Chigwell Brook", "River Roding", "Lords Bushes and Knighton Wood"], "warnings": ["The field paths and the forest are unpaved. If the forest is too muddy, stay on Monkham's Lane beside it, which saves about 900 m.", "About a kilometre of pavement beside the High Road, from Chigwell to Luxborough Lane."],
+{"title": "Field paths and Lords Bushes", "blurb": "Field paths from Grange Hill to Chigwell, a quiet lane over the M11 to the River Roding, then a loop through the forest at Lords Bushes before Woodford.", "highlights": ["Field paths by Chigwell Brook", "River Roding", "Lords Bushes and Knighton Wood"], "warnings": ["The field paths and the forest are unpaved. If the forest is too muddy, stay on Monkham's Lane beside it, which saves about 900 m.", "The path by the Roding and the forest are unlit. Run them in daylight.", "About a kilometre of pavement beside the High Road, from Chigwell to Luxborough Lane."],
+"local":[
+{"why": "Turn round at the door of Grange Hill, not in the ticket hall", "km": [1.455, 1.487], "from": [51.613403, 0.092033], "to": [51.613398, 0.092026], "pass": 2}],
 "points":[
 ["s", "hainault", 51.60395, 0.0933],
 ["v", 51.609, 0.0954, "Robinia Close"],
-["s", "grange-hill", 51.61345, 0.0922],
+["s", "grange-hill", 51.6134, 0.09205],
 ["v", 51.6165, 0.0913, "Froghall Lane"],
 ["v", 51.6164, 0.087, "Field path behind the cemetery"],
 ["v", 51.6178, 0.0829, "Field path"],

@@ -1,5 +1,6 @@
-{"title": "Over Hanger Hill", "blurb": "From Haven Green up quiet West Walk to Hanger Hill Park and its wood, then down through West Acton and across North Acton Playing Fields.", "highlights": ["Haven Green", "Hanger Hill Park", "Hanger Hill Wood", "North Acton Playing Fields"], "warnings": ["North Acton Playing Fields opens at 7.30am and closes between 5.30pm in winter and 10pm in midsummer.", "The gate from Cloister Road to Gypsy Corner is open from 7am to 7pm.", "If the playing fields or that gate are shut, use Northfields Road and Allan Way."],
+{"title": "Over Hanger Hill", "blurb": "From Haven Green up quiet West Walk to Hanger Hill Park and its wood, then down through West Acton and across North Acton Playing Fields.", "highlights": ["Haven Green", "Hanger Hill Park", "Hanger Hill Wood", "North Acton Playing Fields"], "warnings": ["Hanger Hill Park and Wood are unlit.", "North Acton Playing Fields opens at 7.30am and closes between 5.30pm in winter and 10pm in midsummer.", "The gate from Cloister Road to Gypsy Corner is open from 7am to 7pm.", "If the playing fields or that gate are shut, use Northfields Road and Allan Way."],
 "local":[
+{"why": "Finish at the door", "km": [5.14, 5.2], "from": [51.523177, -0.26054], "to": "end", "at": [51.52343, -0.25986], "pass": 2},
 {"why": "Into Hanger Hill Park by the second gate", "km": [1.25, 1.75], "from": [51.523852, -0.298082], "to": [51.525069, -0.294108], "via": [[51.52409, -0.29604]]}],
 "points":[
 ["s", "ealing-broadway", 51.515002, -0.302295],
@@ -11,4 +12,4 @@
 ["v", 51.519502, -0.281894, "Princes Gardens"],
 ["s", "west-acton", 51.517709, -0.280909],
 ["v", 51.520677, -0.27144, "North Acton Playing Fields"],
-["s", "north-acton", 51.523228, -0.26019]]}
+["s", "north-acton", 51.52343, -0.25986]]}

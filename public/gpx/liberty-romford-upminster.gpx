@@ -3,7 +3,7 @@
 <metadata><name>Romford to Upminster</name></metadata>
 <wpt lat="51.574400" lon="0.183500"><name>Romford</name></wpt>
 <wpt lat="51.568924" lon="0.219823"><name>Emerson Park</name></wpt>
-<wpt lat="51.559102" lon="0.250729"><name>Upminster</name></wpt>
+<wpt lat="51.559020" lon="0.250490"><name>Upminster</name></wpt>
 <trk><name>Romford to Upminster</name><type>running</type><trkseg>
 <trkpt lat="51.574400" lon="0.183500"><ele>16.8</ele></trkpt>
 <trkpt lat="51.574698" lon="0.183455"><ele>18.5</ele></trkpt>
@@ -69,27 +69,18 @@
 <trkpt lat="51.579815" lon="0.191434"><ele>19.0</ele></trkpt>
 <trkpt lat="51.579975" lon="0.191394"><ele>19.0</ele></trkpt>
 <trkpt lat="51.580083" lon="0.191383"><ele>19.2</ele></trkpt>
-<trkpt lat="51.580463" lon="0.191501"><ele>20.2</ele></trkpt>
-<trkpt lat="51.580537" lon="0.191529"><ele>20.2</ele></trkpt>
-<trkpt lat="51.580843" lon="0.191709"><ele>21.0</ele></trkpt>
-<trkpt lat="51.580952" lon="0.191744"><ele>21.2</ele></trkpt>
-<trkpt lat="51.581104" lon="0.191758"><ele>21.2</ele></trkpt>
-<trkpt lat="51.581426" lon="0.191728"><ele>21.0</ele></trkpt>
-<trkpt lat="51.581765" lon="0.191762"><ele>21.2</ele></trkpt>
-<trkpt lat="51.581980" lon="0.191839"><ele>21.5</ele></trkpt>
-<trkpt lat="51.582006" lon="0.191851"><ele>21.8</ele></trkpt>
-<trkpt lat="51.582206" lon="0.191941"><ele>21.8</ele></trkpt>
-<trkpt lat="51.582334" lon="0.192078"><ele>22.8</ele></trkpt>
-<trkpt lat="51.582376" lon="0.192277"><ele>23.8</ele></trkpt>
-<trkpt lat="51.582193" lon="0.192509"><ele>25.0</ele></trkpt>
-<trkpt lat="51.582057" lon="0.192616"><ele>26.0</ele></trkpt>
-<trkpt lat="51.581980" lon="0.192651"><ele>26.0</ele></trkpt>
-<trkpt lat="51.581804" lon="0.192707"><ele>26.2</ele></trkpt>
-<trkpt lat="51.581697" lon="0.192714"><ele>26.5</ele></trkpt>
-<trkpt lat="51.581602" lon="0.192704"><ele>26.2</ele></trkpt>
-<trkpt lat="51.581423" lon="0.192744"><ele>25.8</ele></trkpt>
-<trkpt lat="51.581328" lon="0.192802"><ele>26.0</ele></trkpt>
-<trkpt lat="51.581247" lon="0.192878"><ele>26.2</ele></trkpt>
+<trkpt lat="51.580382" lon="0.191476"><ele>20.0</ele></trkpt>
+<trkpt lat="51.580463" lon="0.191501"><ele>20.4</ele></trkpt>
+<trkpt lat="51.580507" lon="0.191636"><ele>20.8</ele></trkpt>
+<trkpt lat="51.580518" lon="0.191675"><ele>20.9</ele></trkpt>
+<trkpt lat="51.580627" lon="0.192018"><ele>22.0</ele></trkpt>
+<trkpt lat="51.580717" lon="0.192180"><ele>22.6</ele></trkpt>
+<trkpt lat="51.580957" lon="0.192387"><ele>23.8</ele></trkpt>
+<trkpt lat="51.581149" lon="0.192524"><ele>24.7</ele></trkpt>
+<trkpt lat="51.581220" lon="0.192700"><ele>25.3</ele></trkpt>
+<trkpt lat="51.581247" lon="0.192878"><ele>25.8</ele></trkpt>
+<trkpt lat="51.581221" lon="0.192991"><ele>26.1</ele></trkpt>
+<trkpt lat="51.581201" lon="0.193078"><ele>26.4</ele></trkpt>
 <trkpt lat="51.581085" lon="0.193589"><ele>26.8</ele></trkpt>
 <trkpt lat="51.581749" lon="0.194038"><ele>29.0</ele></trkpt>
 <trkpt lat="51.581927" lon="0.194108"><ele>28.8</ele></trkpt>
@@ -395,7 +386,4 @@
 <trkpt lat="51.558943" lon="0.250480"><ele>0.0</ele></trkpt>
 <trkpt lat="51.559022" lon="0.250478"><ele>0.0</ele></trkpt>
 <trkpt lat="51.559022" lon="0.250491"><ele>0.0</ele></trkpt>
-<trkpt lat="51.559018" lon="0.250721"><ele>0.0</ele></trkpt>
-<trkpt lat="51.559081" lon="0.250728"><ele>0.0</ele></trkpt>
-<trkpt lat="51.559100" lon="0.250729"><ele>0.0</ele></trkpt>
 </trkseg></trk></gpx>

@@ -1,4 +1,7 @@
-{"title": "Star Park to the Olympic Park", "blurb": "North through Star Park and Memorial Recreation Ground, up the Channelsea Path to Stratford, then along the water in the Queen Elizabeth Olympic Park to finish by Victory Park.", "highlights": ["Star Park", "Memorial Recreation Ground", "Channelsea Path", "Waterworks River", "Queen Elizabeth Olympic Park"], "warnings": ["Thames Water is rebuilding the Greenway bridge over Manor Road, between West Ham and Abbey Road, until 2028. Follow the signed pedestrian diversion there.", "Newham parks are open from dawn to dusk."],
+{"title": "Star Park to the Olympic Park", "blurb": "North through Star Park and Memorial Recreation Ground, up the Channelsea Path to Stratford, then along the water in the Queen Elizabeth Olympic Park to finish by Victory Park.", "highlights": ["Star Park", "Memorial Recreation Ground", "Channelsea Path", "Waterworks River", "Queen Elizabeth Olympic Park"], "warnings": ["Thames Water is rebuilding the Greenway bridge over Manor Road, between West Ham and Abbey Road, until 2028. Follow the signed pedestrian diversion there.", "Newham parks are open from dawn to dusk. If they are shut, stay on Manor Road from Canning Town to West Ham.", "39 steps up to the bridge at Stratford station.", "Part of the Olympic Park path is unlit."],
+"local":[
+{"why": "Straight along The Street at Westfield", "km": [5.1, 5.42], "from": [51.542594, -0.003936], "to": [51.542341, -0.008002], "via": [[51.54275, -0.00557]], "pass": 2},
+{"why": "Finish at the main entrance", "km": [7.581, 7.581], "from": [51.545463, -0.008454], "to": "end", "at": [51.545463, -0.008454], "trim": true, "pass": 2}],
 "points":[
 ["s", "canning-town", 51.51465, 0.0084],
 ["v", 51.5174, 0.0077, "Path to Malmesbury Road"],
@@ -18,4 +21,4 @@
 ["v", 51.5425, -0.017, "Olympic Park"],
 ["v", 51.5462, -0.01671, "Eastcross Bridge"],
 ["v", 51.5468, -0.0102, "Victory Park"],
-["s", "stratford-international", 51.5454, -0.0098]]}
+["s", "stratford-international", 51.54542, -0.00845]]}

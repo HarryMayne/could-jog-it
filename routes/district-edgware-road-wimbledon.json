@@ -1,10 +1,11 @@
-{"title": "Three parks to Wimbledon", "blurb": "Through Kensington Gardens and Brompton Cemetery, over the Thames beside the railway, then across Wimbledon Park.", "highlights": ["Paddington Basin", "Kensington Gardens", "Brompton Cemetery", "Fulham Railway Bridge", "Wimbledon Park"], "warnings": ["Brompton Cemetery opens at 7am and shuts at 4pm in winter. Give visitors plenty of space.", "Kensington Gardens shuts at 4:30pm in midwinter.", "Wimbledon Park opens at 8am on weekdays and 9am at weekends, and shuts at dusk."],
+{"title": "Three parks to Wimbledon", "blurb": "Through Kensington Gardens and Brompton Cemetery, over the Thames beside the railway, then across Wimbledon Park.", "highlights": ["Paddington Basin", "Kensington Gardens", "Brompton Cemetery", "Fulham Railway Bridge", "Wimbledon Park"], "warnings": ["All three parks are unlit. Start early in winter.", "Kensington Gardens shuts at 4:30pm in midwinter. If it is shut, stay on Bayswater Road to Queensway.", "Brompton Cemetery opens at 7am and shuts at 4pm in winter. Give visitors plenty of space. If it is shut, use Old Brompton Road, Finborough Road, Ifield Road and Fulham Road.", "Wimbledon Park opens at 8am on weekdays and 9am at weekends, and shuts at dusk. If it is shut, use Melrose Avenue and Arthur Road.", "Steps at Notting Hill Gate, Fulham Railway Bridge and Wimbledon Park. If Notting Hill Gate station is shut, cross at Pembridge Road."],
 "local":[
+{"why": "Start at the door on Chapel Street", "km": [0, 0.094], "from": "start", "at": [51.519609, -0.16809], "to": [51.519609, -0.16809], "trim": true, "pass": 2},
 {"why": "To the door of West Brompton", "km": [8.036, 8.192], "from": [51.487885, -0.195247], "to": [51.487941, -0.193996], "via": [[51.487376, -0.19561]]},
 {"why": "Down Campden Hill Road", "km": [5.15, 6.05], "from": [51.504735, -0.197977], "to": [51.502777, -0.195334], "via": [[51.50441, -0.19782]]},
 {"why": "Finish outside the ticket gates", "km": [18.99, 18.99], "from": [51.421281, -0.206756], "to": "end", "at": [51.421281, -0.206756], "trim": true}],
 "points":[
-["s", "edgware-road", 51.5201, -0.1678],
+["s", "edgware-road", 51.51964, -0.16801],
 ["v", 51.51887, -0.1723, "Paddington Basin"],
 ["v", 51.5176, -0.1737, "Norfolk Place"],
 ["s", "paddington", 51.51592, -0.17545],

@@ -2,7 +2,7 @@
 <gpx version="1.1" creator="tube-run-planner" xmlns="http://www.topografix.com/GPX/1/1">
 <metadata><name>Hainault to Woodford</name></metadata>
 <wpt lat="51.603950" lon="0.093300"><name>Hainault</name></wpt>
-<wpt lat="51.613450" lon="0.092200"><name>Grange Hill</name></wpt>
+<wpt lat="51.613400" lon="0.092050"><name>Grange Hill</name></wpt>
 <wpt lat="51.617950" lon="0.074500"><name>Chigwell</name></wpt>
 <wpt lat="51.617400" lon="0.043700"><name>Roding Valley</name></wpt>
 <wpt lat="51.607100" lon="0.033700"><name>Woodford</name></wpt>
@@ -45,16 +45,7 @@
 <trkpt lat="51.613330" lon="0.091898"><ele>51.5</ele></trkpt>
 <trkpt lat="51.613337" lon="0.091934"><ele>51.0</ele></trkpt>
 <trkpt lat="51.613405" lon="0.092036"><ele>51.0</ele></trkpt>
-<trkpt lat="51.613401" lon="0.092046"><ele>50.8</ele></trkpt>
-<trkpt lat="51.613399" lon="0.092050"><ele>50.8</ele></trkpt>
-<trkpt lat="51.613389" lon="0.092113"><ele>50.5</ele></trkpt>
-<trkpt lat="51.613372" lon="0.092144"><ele>50.5</ele></trkpt>
-<trkpt lat="51.613418" lon="0.092210"><ele>50.5</ele></trkpt>
-<trkpt lat="51.613372" lon="0.092144"><ele>50.5</ele></trkpt>
-<trkpt lat="51.613389" lon="0.092113"><ele>50.5</ele></trkpt>
-<trkpt lat="51.613399" lon="0.092050"><ele>50.8</ele></trkpt>
-<trkpt lat="51.613401" lon="0.092046"><ele>50.8</ele></trkpt>
-<trkpt lat="51.613405" lon="0.092036"><ele>51.0</ele></trkpt>
+<trkpt lat="51.613398" lon="0.092026"><ele>51.0</ele></trkpt>
 <trkpt lat="51.613337" lon="0.091934"><ele>51.0</ele></trkpt>
 <trkpt lat="51.613330" lon="0.091898"><ele>51.5</ele></trkpt>
 <trkpt lat="51.613331" lon="0.091868"><ele>52.0</ele></trkpt>

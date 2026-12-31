@@ -3,7 +3,7 @@
 <metadata><name>Ealing Broadway to North Acton</name></metadata>
 <wpt lat="51.515002" lon="-0.302295"><name>Ealing Broadway</name></wpt>
 <wpt lat="51.517709" lon="-0.280909"><name>West Acton</name></wpt>
-<wpt lat="51.523228" lon="-0.260190"><name>North Acton</name></wpt>
+<wpt lat="51.523430" lon="-0.259860"><name>North Acton</name></wpt>
 <trk><name>Ealing Broadway to North Acton</name><type>running</type><trkseg>
 <trkpt lat="51.515002" lon="-0.302295"><ele>33.0</ele></trkpt>
 <trkpt lat="51.514914" lon="-0.302290"><ele>32.2</ele></trkpt>
@@ -283,11 +283,14 @@
 <trkpt lat="51.523137" lon="-0.260629"><ele>33.5</ele></trkpt>
 <trkpt lat="51.523169" lon="-0.260612"><ele>33.2</ele></trkpt>
 <trkpt lat="51.523192" lon="-0.260600"><ele>33.2</ele></trkpt>
+<trkpt lat="51.523177" lon="-0.260540"><ele>33.2</ele></trkpt>
 <trkpt lat="51.523171" lon="-0.260517"><ele>33.2</ele></trkpt>
-<trkpt lat="51.523201" lon="-0.260497"><ele>33.2</ele></trkpt>
-<trkpt lat="51.523268" lon="-0.260455"><ele>32.5</ele></trkpt>
-<trkpt lat="51.523294" lon="-0.260437"><ele>32.2</ele></trkpt>
-<trkpt lat="51.523267" lon="-0.260334"><ele>32.0</ele></trkpt>
-<trkpt lat="51.523249" lon="-0.260343"><ele>32.0</ele></trkpt>
-<trkpt lat="51.523228" lon="-0.260190"><ele>32.2</ele></trkpt>
+<trkpt lat="51.523201" lon="-0.260497"><ele>33.1</ele></trkpt>
+<trkpt lat="51.523268" lon="-0.260455"><ele>33.0</ele></trkpt>
+<trkpt lat="51.523294" lon="-0.260437"><ele>33.0</ele></trkpt>
+<trkpt lat="51.523307" lon="-0.260428"><ele>32.9</ele></trkpt>
+<trkpt lat="51.523338" lon="-0.260404"><ele>32.9</ele></trkpt>
+<trkpt lat="51.523349" lon="-0.259851"><ele>32.3</ele></trkpt>
+<trkpt lat="51.523416" lon="-0.259873"><ele>32.2</ele></trkpt>
+<trkpt lat="51.523431" lon="-0.259865"><ele>32.2</ele></trkpt>
 </trkseg></trk></gpx>

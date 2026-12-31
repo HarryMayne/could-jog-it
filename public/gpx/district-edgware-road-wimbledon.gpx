@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="tube-run-planner" xmlns="http://www.topografix.com/GPX/1/1">
 <metadata><name>Edgware Road to Wimbledon</name></metadata>
-<wpt lat="51.520100" lon="-0.167800"><name>Edgware Road</name></wpt>
+<wpt lat="51.519640" lon="-0.168010"><name>Edgware Road</name></wpt>
 <wpt lat="51.515920" lon="-0.175450"><name>Paddington</name></wpt>
 <wpt lat="51.512310" lon="-0.187540"><name>Bayswater</name></wpt>
 <wpt lat="51.509010" lon="-0.196390"><name>Notting Hill Gate</name></wpt>
@@ -16,14 +16,7 @@
 <wpt lat="51.434530" lon="-0.200200"><name>Wimbledon Park</name></wpt>
 <wpt lat="51.421281" lon="-0.206756"><name>Wimbledon</name></wpt>
 <trk><name>Edgware Road to Wimbledon</name><type>running</type><trkseg>
-<trkpt lat="51.520110" lon="-0.167808"><ele>30.2</ele></trkpt>
-<trkpt lat="51.520006" lon="-0.168270"><ele>29.8</ele></trkpt>
-<trkpt lat="51.520006" lon="-0.168352"><ele>30.0</ele></trkpt>
-<trkpt lat="51.520002" lon="-0.168375"><ele>30.0</ele></trkpt>
-<trkpt lat="51.519990" lon="-0.168431"><ele>30.2</ele></trkpt>
-<trkpt lat="51.519956" lon="-0.168405"><ele>30.0</ele></trkpt>
-<trkpt lat="51.519856" lon="-0.168325"><ele>30.0</ele></trkpt>
-<trkpt lat="51.519710" lon="-0.168185"><ele>30.5</ele></trkpt>
+<trkpt lat="51.519609" lon="-0.168090"><ele>30.2</ele></trkpt>
 <trkpt lat="51.519597" lon="-0.168079"><ele>30.8</ele></trkpt>
 <trkpt lat="51.519590" lon="-0.168112"><ele>30.8</ele></trkpt>
 <trkpt lat="51.519387" lon="-0.169030"><ele>31.0</ele></trkpt>

@@ -1,15 +1,17 @@
-{"title": "Parks and a windmill", "blurb": "East from Romford through Lodge Farm Park and quiet Emerson Park streets, then past St Andrew's Park, Upminster Windmill and Upminster Park to the finish.", "highlights": ["Lodge Farm Park", "St Andrew's Park", "Upminster Windmill", "Upminster Park"], "warnings": ["Draft route. Check pedestrian access before running.", "Lodge Farm Park opens at 08:00 and closes at dusk. If it is shut, stay on Carlton Road to Balgores Lane."],
+{"title": "Parks and a windmill", "blurb": "East from Romford through Lodge Farm Park and quiet Emerson Park streets, then past St Andrew's Park and Upminster Windmill to the finish.", "highlights": ["Lodge Farm Park", "St Andrew's Park", "Upminster Windmill"], "warnings": ["Lodge Farm Park opens at 08:00 and closes at dusk. If it is shut, stay on Carlton Road to Balgores Lane."],
 "local":[
+{"why": "Straight across Lodge Farm Park, not round it", "km": [1.02, 1.41], "from": [51.580382, 0.191476], "to": [51.581201, 0.193078], "via": [[51.58071, 0.19219], [51.58115, 0.19252]], "pass": 2},
+{"why": "Finish at the door on Station Road", "km": [8.121, 8.121], "from": [51.559022, 0.250491], "to": "end", "at": [51.559022, 0.250491], "trim": true, "pass": 2},
 {"why": "Stay on The Ridgeway to Stanley Avenue", "km": [1.66, 1.93], "from": [51.582206, 0.195154], "to": [51.580936, 0.196889], "via": [[51.58189, 0.19763]]},
 {"why": "Kinfauns Avenue all the way to Hillview Avenue", "km": [3.6, 4.1], "from": [51.574141, 0.210652], "to": [51.570986, 0.213176], "via": [[51.57276, 0.20955], [51.57195, 0.20983], [51.57162, 0.21013]]}],
 "points":[
 ["s", "romford", 51.5744, 0.1835],
 ["v", 51.57925, 0.190792, "Lodge Farm Park"],
-["v", 51.582025, 0.19175, "Lodge Farm Park north"],
+["v", 51.58071, 0.19219, "Lodge Farm Park, centre path"],
 ["v", 51.581823, 0.203032, "Balgores Lane"],
 ["v", 51.575475, 0.210929, "Slewins Lane"],
 ["s", "emerson-park", 51.568924, 0.219823],
 ["v", 51.564127, 0.229114, "St Andrew's Park"],
 ["v", 51.557222, 0.244006, "Upminster Windmill"],
 ["v", 51.556434, 0.246325, "Upminster Park"],
-["s", "upminster", 51.559102, 0.250729]]}
+["s", "upminster", 51.55902, 0.25049]]}

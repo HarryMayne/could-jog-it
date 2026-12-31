@@ -29,6 +29,7 @@
    "North Acton Playing Fields"
   ],
   "warnings": [
+   "Hanger Hill Park and Wood are unlit.",
    "North Acton Playing Fields opens at 7.30am and closes between 5.30pm in winter and 10pm in midsummer.",
    "The gate from Cloister Road to Gypsy Corner is open from 7am to 7pm.",
    "If the playing fields or that gate are shut, use Northfields Road and Allan Way."
@@ -69,6 +70,7 @@
   ],
   "warnings": [
    "The field paths and the forest are unpaved. If the forest is too muddy, stay on Monkham's Lane beside it, which saves about 900 m.",
+   "The path by the Roding and the forest are unlit. Run them in daylight.",
    "About a kilometre of pavement beside the High Road, from Chigwell to Luxborough Lane."
   ]
  },
@@ -116,11 +118,12 @@
    "Leighton House"
   ],
   "warnings": [
-   "Holland Park opens at 07:30 and closes at dusk. If it is shut, use Kensington High Street and Melbury Road."
+   "Holland Park opens at 07:30 and closes before dusk. If it is shut, use Kensington High Street and Melbury Road.",
+   "The park paths are unlit and partly dirt."
   ]
  },
  "district-edgware-road-wimbledon": {
-  "km": 18.5,
+  "km": 18.4,
   "ascent": 72,
   "title": "Three parks to Wimbledon",
   "blurb": "Through Kensington Gardens and Brompton Cemetery, over the Thames beside the railway, then across Wimbledon Park.",
@@ -132,9 +135,11 @@
    "Wimbledon Park"
   ],
   "warnings": [
-   "Brompton Cemetery opens at 7am and shuts at 4pm in winter. Give visitors plenty of space.",
-   "Kensington Gardens shuts at 4:30pm in midwinter.",
-   "Wimbledon Park opens at 8am on weekdays and 9am at weekends, and shuts at dusk."
+   "All three parks are unlit. Start early in winter.",
+   "Kensington Gardens shuts at 4:30pm in midwinter. If it is shut, stay on Bayswater Road to Queensway.",
+   "Brompton Cemetery opens at 7am and shuts at 4pm in winter. Give visitors plenty of space. If it is shut, use Old Brompton Road, Finborough Road, Ifield Road and Fulham Road.",
+   "Wimbledon Park opens at 8am on weekdays and 9am at weekends, and shuts at dusk. If it is shut, use Melrose Avenue and Arthur Road.",
+   "Steps at Notting Hill Gate, Fulham Railway Bridge and Wimbledon Park. If Notting Hill Gate station is shut, cross at Pembridge Road."
   ]
  },
  "district-turnham-green-ealing-broadway": {
@@ -205,7 +210,7 @@
   ]
  },
  "dlr-canning-town-stratford-international": {
-  "km": 7.7,
+  "km": 7.6,
   "ascent": 19,
   "title": "Star Park to the Olympic Park",
   "blurb": "North through Star Park and Memorial Recreation Ground, up the Channelsea Path to Stratford, then along the water in the Queen Elizabeth Olympic Park to finish by Victory Park.",
@@ -218,7 +223,9 @@
   ],
   "warnings": [
    "Thames Water is rebuilding the Greenway bridge over Manor Road, between West Ham and Abbey Road, until 2028. Follow the signed pedestrian diversion there.",
-   "Newham parks are open from dawn to dusk."
+   "Newham parks are open from dawn to dusk. If they are shut, stay on Manor Road from Canning Town to West Ham.",
+   "39 steps up to the bridge at Stratford station.",
+   "Part of the Olympic Park path is unlit."
   ]
  },
  "dlr-lewisham-stratford": {
@@ -252,7 +259,11 @@
    "Shadwell Basin",
    "St George in the East"
   ],
-  "warnings": []
+  "warnings": [
+   "Steps by Tower Gateway, on the riverside at Wapping and near Shadwell Basin.",
+   "If the riverside path is shut, stay on Wapping High Street.",
+   "If St George's Gardens are shut, take the path from The Highway to Dellow Street, just east of the old swimming pools."
+  ]
  },
  "elizabeth-heathrow-terminal-5-hayes-and-harlington": {
   "km": 12.6,
@@ -363,15 +374,14 @@
   ]
  },
  "liberty-romford-upminster": {
-  "km": 8.1,
+  "km": 7.9,
   "ascent": 42,
   "title": "Parks and a windmill",
-  "blurb": "East from Romford through Lodge Farm Park and quiet Emerson Park streets, then past St Andrew's Park, Upminster Windmill and Upminster Park to the finish.",
+  "blurb": "East from Romford through Lodge Farm Park and quiet Emerson Park streets, then past St Andrew's Park and Upminster Windmill to the finish.",
   "highlights": [
    "Lodge Farm Park",
    "St Andrew's Park",
-   "Upminster Windmill",
-   "Upminster Park"
+   "Upminster Windmill"
   ],
   "warnings": [
    "Lodge Farm Park opens at 08:00 and closes at dusk. If it is shut, stay on Carlton Road to Balgores Lane."
@@ -448,7 +458,9 @@
    "Ebury Way",
    "Hampermill Lake"
   ],
-  "warnings": []
+  "warnings": [
+   "The canal, the moor and the old railway path are best run in daylight."
+  ]
  },
  "mildmay-richmond-willesden-junction": {
   "km": 15.2,
@@ -463,9 +475,11 @@
    "Grand Union Canal"
   ],
   "warnings": [
+   "The Thames Path, Wormwood Scrubs and the towpath are unlit. The Scrubs are grass.",
+   "Steps at Kew Bridge, the railway footbridge after Strand-on-the-Green, South Acton, the canal and Willesden Junction.",
    "The riverside path at Strand-on-the-Green can flood around high tide. Thames Road runs just behind it.",
-   "Acton Park closes at dusk.",
-   "The towpath west of Scrubs Lane was closed for cable works in 2025. Check Canal & River Trust notices."
+   "Acton Park opens at 8am and closes at dusk. If it is shut, stay on East Churchfield Road to East Acton Lane.",
+   "The towpath west of Scrubs Lane was closed for cable works in 2025. Check Canal & River Trust notices. If it is shut, use Scrubs Lane and Hythe Road."
   ]
  },
  "mildmay-stratford-clapham-junction": {
@@ -518,6 +532,7 @@
    "Stephens House and Gardens"
   ],
   "warnings": [
+   "The brook paths are unlit. Run them in daylight.",
    "Stephens House gardens open at 08:00 and close at 16:00 in winter (18:00 in summer). If they are shut, use Regent's Park Road and The Avenue."
   ]
  },
@@ -664,8 +679,9 @@
    "Whitehall Plain"
   ],
   "warnings": [
-   "Hackney Downs opens by 7.30am and closes as early as 5pm in winter.",
-   "The marsh and forest paths are unpaved."
+   "The marshes and the forest are unlit and unpaved. Finish before dusk.",
+   "Hackney Downs opens by 7.30am and closes as early as 5pm in winter. If it is shut, use Downs Park Road and Queensdown Road to Downs Road.",
+   "Ten steps between the marshes and Walthamstow."
   ]
  },
  "weaver-liverpool-street-cheshunt": {
@@ -740,22 +756,26 @@
    "Fordham Park"
   ],
   "warnings": [
-   "Lewisham lists its parks as open from 8am, closing at 4pm in December and 4.30pm in January and November."
+   "Lewisham lists its parks as open from 8am, closing at 4pm in December and 4.30pm in January and November.",
+   "If Deptford Park is shut, use Evelyn Street and Grinstead Road. For Folkestone Gardens, use Trundley's Road. For Fordham Park, use Sanford Street and Pagnell Street.",
+   "Deptford Park is unlit."
   ]
  },
  "windrush-sydenham-crystal-palace": {
-  "km": 4.9,
-  "ascent": 58,
+  "km": 3.9,
+  "ascent": 51,
   "title": "Over the hill to the dinosaurs",
-  "blurb": "Up through Sydenham Wells Park, across the top terrace of Crystal Palace Park, then down past the lakes to the dinosaurs.",
+  "blurb": "Up through Sydenham Wells Park, through the trees at the top of Crystal Palace Park, then down past the lakes to the dinosaurs.",
   "highlights": [
    "Sydenham Wells Park",
    "Crystal Palace Park",
-   "Italian Terraces",
    "Crystal Palace Dinosaurs"
   ],
   "warnings": [
-   "Sydenham Wells Park opens at 08:00 and Crystal Palace Park at 07:30; both close around dusk (16:00 in December, 16:30 in January)."
+   "Run this one in daylight. Sydenham Wells Park opens at 08:00 and Crystal Palace Park at 07:30; both close around dusk (16:00 in December, 16:30 in January).",
+   "If Sydenham Wells Park is shut, use Taylors Lane and Longton Avenue.",
+   "If Crystal Palace Park is shut, use Crystal Palace Park Road, Crystal Palace Parade and Anerley Hill.",
+   "Some of the park paths are gravel or dirt."
   ]
  }
 }

@@ -1,5 +1,6 @@
-{"title": "Over the hill to the dinosaurs", "blurb": "Up through Sydenham Wells Park, across the top terrace of Crystal Palace Park, then down past the lakes to the dinosaurs.", "highlights": ["Sydenham Wells Park", "Crystal Palace Park", "Italian Terraces", "Crystal Palace Dinosaurs"], "warnings": ["Draft route. Check pedestrian access before running.", "Sydenham Wells Park opens at 08:00 and Crystal Palace Park at 07:30; both close around dusk (16:00 in December, 16:30 in January)."],
+{"title": "Over the hill to the dinosaurs", "blurb": "Up through Sydenham Wells Park, through the trees at the top of Crystal Palace Park, then down past the lakes to the dinosaurs.", "highlights": ["Sydenham Wells Park", "Crystal Palace Park", "Crystal Palace Dinosaurs"], "warnings": ["Run this one in daylight. Sydenham Wells Park opens at 08:00 and Crystal Palace Park at 07:30; both close around dusk (16:00 in December, 16:30 in January).", "If Sydenham Wells Park is shut, use Taylors Lane and Longton Avenue.", "If Crystal Palace Park is shut, use Crystal Palace Park Road, Crystal Palace Parade and Anerley Hill.", "Some of the park paths are gravel or dirt."],
 "local":[
+{"why": "Past the terraces by the plain path to the lakes", "km": [2.355, 3.486], "from": [51.424938, -0.071044], "to": [51.424044, -0.070426], "pass": 2},
 {"why": "To the door of Sydenham", "km": [0, 0.064], "from": "start", "at": [51.427135, -0.054231], "to": [51.427121, -0.055846]},
 {"why": "Through Sydenham Wells Park by the ponds, not a lap of it", "km": [1.13, 1.95], "from": [51.429363, -0.066511], "to": [51.427872, -0.067414], "via": [[51.42899, -0.0666], [51.42826, -0.06759]]}],
 "points":[
@@ -8,8 +9,7 @@
 ["v", 51.42899, -0.0666, "Sydenham Wells Park"],
 ["v", 51.42826, -0.06759, "By the ponds"],
 ["v", 51.4253, -0.07, "Crystal Palace Park, north side"],
-["v", 51.4225, -0.0745, "Italian Terraces"],
-["v", 51.4217, -0.073, "Terrace steps"],
+["v", 51.42418, -0.071, "Path down to the lakes"],
 ["v", 51.4231, -0.067, "South of the concert lake"],
 ["v", 51.4181, -0.068, "The dinosaurs"],
 ["s", "crystal-palace", 51.4182, -0.0727]]}

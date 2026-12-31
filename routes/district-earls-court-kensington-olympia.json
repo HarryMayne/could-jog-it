@@ -1,9 +1,10 @@
-{"title": "Through the woods of Holland Park", "blurb": "Quiet Kensington streets to Holland Walk, then through the woods in Holland Park and past the Kyoto Garden, and down by Leighton House to Olympia.", "highlights": ["Holland Walk", "Holland Park", "Leighton House"], "warnings": ["Draft route. Check pedestrian access before running.", "Holland Park opens at 07:30 and closes at dusk. If it is shut, use Kensington High Street and Melbury Road."],
+{"title": "Through the woods of Holland Park", "blurb": "Quiet Kensington streets to Holland Walk, then through the woods in Holland Park and past the Kyoto Garden, and down by Leighton House to Olympia.", "highlights": ["Holland Walk", "Holland Park", "Leighton House"], "warnings": ["Holland Park opens at 07:30 and closes before dusk. If it is shut, use Kensington High Street and Melbury Road.", "The park paths are unlit and partly dirt."],
 "local":[
+{"why": "Start at the door on Earl's Court Road", "km": [0, 0.027], "from": "start", "at": [51.492148, -0.193111], "to": [51.492148, -0.193111], "trim": true, "pass": 2},
 {"why": "Straight through the park by the pond and past the Kyoto Garden, not a lap of the woods", "km": [1.99, 3.3], "from": [51.504309, -0.202319], "to": [51.500832, -0.202855], "via": [[51.50413, -0.20331], [51.50286, -0.20523], [51.50263, -0.20445]]},
 {"why": "Finish outside the ticket gates", "km": [4.272, 4.272], "from": [51.497955, -0.209787], "to": "end", "at": [51.497955, -0.209787], "trim": true}],
 "points":[
-["s", "earls-court", 51.49195, -0.19315],
+["s", "earls-court", 51.49215, -0.19311],
 ["v", 51.4955, -0.1922, "Marloes Road"],
 ["v", 51.4979, -0.195, "Abingdon Villas"],
 ["v", 51.5031, -0.20125, "Holland Walk"],
