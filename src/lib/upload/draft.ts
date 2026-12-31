@@ -27,15 +27,18 @@ async function tx<T>(mode: IDBTransactionMode, f: (drafts: IDBObjectStore, photo
   }
 }
 const range = (id: string) => IDBKeyRange.bound([id], [id, []])
-export const saveDraft = (id: string, value: unknown) => tx('readwrite', d => { d.put(value, id) })
+/** The last thing asked of each draft. A slow save that is tried again must not undo what came after it: the words of a draft already sent would come back without their photos. */
+const last = new Map<string, number>()
+const next = (id: string) => { const n = (last.get(id) ?? 0) + 1; last.set(id, n); return () => last.get(id) === n }
+export const saveDraft = (id: string, value: unknown) => { const still = next(id); return tx('readwrite', d => { if (still()) d.put(value, id) }) }
 export const loadDraft = <T>(id: string) => tx<T>('readonly', d => d.get(id))
 // Array buffers, not blobs: iPhones have a history of losing blobs from here.
 export const savePhoto = (id: string, key: string, bytes: Uint8Array<ArrayBuffer>) => tx('readwrite', (_, p) => { p.put(bytes, [id, key]) })
 export const loadPhoto = (id: string, key: string) => tx<Uint8Array<ArrayBuffer>>('readonly', (_, p) => p.get([id, key]))
 export const dropPhoto = (id: string, key: string) => tx('readwrite', (_, p) => { p.delete([id, key]) })
-export const dropDraft = (id: string) => tx('readwrite', (d, p) => { d.delete(id); p.delete(range(id)) })
+export const dropDraft = (id: string) => { const still = next(id); return tx('readwrite', (d, p) => { if (still()) { d.delete(id); p.delete(range(id)) } }) }
 /** Only the words. Its photos have each been taken out already, or are on their way in. */
-export const dropForm = (id: string) => tx('readwrite', d => { d.delete(id) })
+export const dropForm = (id: string) => { const still = next(id); return tx('readwrite', d => { if (still()) d.delete(id) }) }
 /** As it is kept. `ready` is what Save was pressed on, for as long as nothing has been changed since: it can be sent without the form. `came`: who came when the form was opened, with the taps that had not been sent. */
 export interface Kept { form: { id: string; runId: string; date: string; parts: { from: number; to: number }[]; photos: { key?: string; hash?: string }[] }; base: Entry | null; progress: Progress; ready?: DraftEntry; came?: Guest[] }
 /** What everybody else needs to know of a form not finished. `entry` is the run as it was when the form was opened. */

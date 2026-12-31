@@ -18,3 +18,9 @@ test('a database that never answers is given up on, and works again when it does
 test('a limit lets the answer through, and passes on what went wrong', async () => {
   expect(await within(5, Promise.resolve(1))).toBe(1); await expect(within(5, Promise.reject(new Error('no')))).rejects.toThrow('no'); await expect(within(2, new Promise(() => {}))).rejects.toThrow('too long')
 })
+test('a slow save that is tried again does not bring back a draft that has been sent', async () => {
+  const s = await import('./draft'); await s.savePhoto('a', 'k', bytes)
+  db.dead = true; const slow = s.saveDraft('a', 1); await new Promise(r => real(r, 5)); db.dead = false
+  await s.dropDraft('a'); await slow; expect(await s.loadDraft('a')).toBeUndefined()
+  await s.saveDraft('a', 2); expect(await s.loadDraft('a')).toBe(2)
+})

@@ -151,7 +151,7 @@ async function sendForm(id: string, repo: PhotoRepo) {
     const raw = await saveEntry(repo, { entry, late: true, base: d.base && d.came ? { ...d.base, guests: d.came } : d.base, runs: world.run, progress, bytes: k => bytes.get(k)!, message: `${d.base ? 'Edit' : 'Add'} ${entry.id}`,
       onprogress: (n, of) => { working[run] = { what: 'photos', text: n < of ? `Sending ${n + 1} of ${of}` : 'Saving' }; saveDraft(id, { ...form, progress: structuredClone(progress) }).catch(() => {}) } })
     const at = wentTo(raw, entry, progress); remember(at, raw, had, entry.photos.flatMap(p => p.key === undefined ? [] : [hash.get(p.key) ?? '']))
-    await dropDraft(id).catch(() => {}); gate.show(raw); just[run] = { id: at, quiet: true }; delete drafts[id]; if (missing) told[run] = notKept(missing)
+    await dropDraft(id).catch(() => {}); gate.show(raw); if (just[run] || !d.base) just[run] = { id: at, quiet: true }; delete drafts[id]; if (missing) told[run] = notKept(missing)
   } catch (e) {
     if (!(e instanceof EntryGone)) throw e
     // Taken back or deleted by the other phone: whether to start it again is for whoever has the photos to say.

@@ -67,9 +67,12 @@
     const top = el!.getBoundingClientRect().top - scroller.getBoundingClientRect().top, room = scroller.clientHeight - UNDER - keys
     if (top < 8 || top + el!.offsetHeight + 130 > room) scroller.scrollTop += top - 16
   }
-  $effect(() => { const v = visualViewport; v?.addEventListener('resize', clear); return () => v?.removeEventListener('resize', clear) })
+  // The first keyboard after Safari opens is measured wrong, and put right without a word, so look again until it is seen.
+  let looks: ReturnType<typeof setTimeout>[] = []
+  const late = () => { if (!keys) clear() }, again = () => { looks.forEach(clearTimeout); looks = phone ? [350, 700, 1200].map(t => setTimeout(late, t)) : [] }
+  $effect(() => { const v = visualViewport; v?.addEventListener('resize', clear); v?.addEventListener('scroll', late); return () => { v?.removeEventListener('resize', clear); v?.removeEventListener('scroll', late); looks.forEach(clearTimeout) } })
   // Tabbing to something below the fold brings the sheet up with it.
-  function focus(e: FocusEvent) { clear(); const t = e.target as HTMLElement; if (phone && stop !== 'full' && t.matches(':focus-visible') && t.getBoundingClientRect().bottom > innerHeight) stop = 'full' }
+  function focus(e: FocusEvent) { clear(); again(); const t = e.target as HTMLElement; if (phone && stop !== 'full' && t.matches(':focus-visible') && t.getBoundingClientRect().bottom > innerHeight) stop = 'full' }
 </script>
 <svelte:window bind:innerWidth={vw} />
 <main bind:this={sheet} class:phone class:dragging={dragY !== null} aria-label={label} style={phone ? `height:${shown.full + UNDER}px;transform:translateY(${shown.full - height}px)` : ''} onfocusin={focus}>

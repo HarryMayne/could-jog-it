@@ -84,14 +84,15 @@
   $effect(() => { $state.snapshot(f); if (ready) { clearTimeout(timer); timer = setTimeout(keep, 400) } })
   onMount(async () => {
     if (!demo) try {
-      const d = await store.loadDraft<Draft>(draftId)
-      if (d) {
+      const d = await store.loadDraft<Draft>(draftId), photos: Item[] = []
+      if (d) for (const p of d.form.photos) {
+        if (p.key) { const b = await store.loadPhoto(draftId, p.key); if (!b) continue; hold(p.key, b) }
+        photos.push(p)
+      }
+      // Photos can be gone because the last of them has just been sent, and then the draft has gone too.
+      if (d && photos.length < d.form.photos.length && !await store.loadDraft(draftId)) delete drafts[draftId]
+      else if (d) {
         put = true
-        const photos: Item[] = []
-        for (const p of d.form.photos) {
-          if (p.key) { const b = await store.loadPhoto(draftId, p.key); if (!b) continue; hold(p.key, b) }
-          photos.push(p)
-        }
         const now = d.base && d.base.id === entry.id ? rebase({ ...d.form, photos }, { ...d.base, guests: d.came ?? d.base.guests }, here()) : undefined
         base = now ? { ...now.base, guests: entry.guests } : d.base; progress = d.progress; f = now?.form ?? { ...d.form, photos }; restored = true; more = !!now?.clash
         const lost = d.form.photos.length - photos.length; if (lost) again = notKept(lost)
@@ -148,8 +149,10 @@
       } catch (x) { bad = [...bad, { name: file.name, hint: x instanceof Unread ? x.hint : say(x), other: x instanceof Unread && x.other }] }
     }
     if (mine !== round) { got.length = 0; bad = [] } else if (twice) again = !got.length || twice === files.length ? 'Already added.' : twice === 1 ? 'One was already added.' : `${twice} were already added.`
-    if (got.length && got.every(p => p.exif.time !== undefined)) {
-      const at = new Map(got.map(p => [p.key, p.exif.time!]))
+    if (got.some(p => p.exif.time !== undefined)) {
+      // One without a time, such as a screenshot, stays with the photo picked before it.
+      let t = got.find(p => p.exif.time !== undefined)!.exif.time!
+      const at = new Map(got.map(p => [p.key, t = p.exif.time ?? t]))
       f.photos = [...f.photos.filter(p => !at.has(p.key)), ...f.photos.filter(p => at.has(p.key)).sort((a, b) => at.get(a.key)! - at.get(b.key)!)]
       place()
     }
