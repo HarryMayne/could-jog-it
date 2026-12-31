@@ -1,10 +1,11 @@
-{"title": "Down the Dollis Brook", "blurb": "Across the golf course on Lovers Walk, then south along the Dollis Brook and under the viaduct the trains use, with Stephens House gardens before the finish.", "highlights": ["Lovers Walk", "Dollis Brook", "Dollis Brook Viaduct", "Windsor Open Space", "Stephens House and Gardens"], "warnings": ["The brook paths are unlit. Run them in daylight.", "Stephens House gardens open at 08:00 and close at 16:00 in winter (18:00 in summer). If they are shut, use Regent's Park Road and The Avenue."],
+{"title": "Down the Dollis Brook", "blurb": "Across the golf course on Lovers Walk, then south along the Dollis Brook and under the viaduct the trains use, with Stephens House gardens before the finish.", "highlights": ["Lovers Walk", "Dollis Brook", "Dollis Brook Viaduct", "Windsor Open Space", "Stephens House and Gardens"], "warnings": ["The brook paths are unlit. Run them in daylight.", "Take care crossing Hendon Lane, a busy road with no crossing mapped.", "Stephens House gardens open at 08:00 and close at 16:00 in winter (18:00 in summer). If they are shut, use Regent's Park Road and The Avenue."],
 "local":[
+{"why": "Start in front of Mill Hill East, not behind it", "km": [0, 0.016], "from": "start", "to": [51.608422, -0.209863], "at": [51.608422, -0.209863], "trim": true, "pass": 3},
 {"why": "The paved path through Oakdene Park, not the dirt one", "km": [1.385, 1.65], "from": [51.60848, -0.198962], "to": [51.607018, -0.200746], "via": [[51.60756, -0.19958], [51.6069, -0.19975]], "pass": 2},
 {"why": "Round the locked gate into Stephens House gardens", "km": [4.34, 4.52], "from": [51.596601, -0.195401], "to": [51.59721, -0.193538]},
 {"why": "Finish outside the ticket gates", "km": [5.183, 5.183], "from": [51.600716, -0.192808], "to": "end", "at": [51.600716, -0.192808], "trim": true}],
 "points":[
-["s", "mill-hill-east", 51.6083, -0.2099],
+["s", "mill-hill-east", 51.608422, -0.209863],
 ["v", 51.6111, -0.2035, "The Paddocks"],
 ["v", 51.6101, -0.199, "Lovers Walk"],
 ["v", 51.6081, -0.1995, "Dollis Brook"],

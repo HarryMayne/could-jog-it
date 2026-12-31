@@ -1,7 +1,7 @@
 {
 "title": "Over Tower Bridge and down to the dinosaurs",
 "blurb": "Through Hackney to the river at Wapping, over Tower Bridge and along the south bank to Rotherhithe, then hill to hill through south London's parks to Croydon.",
-"highlights": ["New River Walk", "Tower Bridge", "Bermondsey riverside", "Telegraph Hill", "One Tree Hill", "Horniman Gardens", "Crystal Palace dinosaurs"],
+"highlights": ["New River Walk", "Tower Bridge", "Bermondsey riverside", "Telegraph Hill", "One Tree Hill", "Crystal Palace dinosaurs"],
 "warnings": ["New River Walk in Canonbury is open 08:00 to dusk. Willow Bridge Road, Grange Grove, Canonbury Park North, St Paul's Road and Wallace Road go round it.", "Stonebridge Gardens is open 07:30 to 21:30. Mayfield Road, Haggerston Road, Lee Street and Stean Street go round it.", "Wapping to Rotherhithe goes round by Tower Bridge, which adds about 4 km.", "Telegraph Hill Lower Park is open sunrise to sunset. Arbuthnot Road, Pepys Road and Kitto Road go round it.", "There are steps at Tower Bridge, One Tree Hill and the Forest Hill subway.", "Crystal Palace Park shuts at night. Crystal Palace Park Road goes round it.", "One Tree Hill, Crystal Palace Park and the parks and paths after Anerley are dark.", "The path through Heavers Meadow beside Norbury Brook can be wet."],
 "local": [
  {"why": "Betts Park and back streets, not up Anerley Hill and down again", "km": [32.2, 35.1], "from": [51.411929, -0.066776], "to": [51.398654, -0.074295], "via": [[51.404254, -0.060655], [51.398813, -0.068374]]},

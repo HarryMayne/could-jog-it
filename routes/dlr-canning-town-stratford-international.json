@@ -1,5 +1,6 @@
 {"title": "Star Park to the Olympic Park", "blurb": "North through Star Park and Memorial Recreation Ground, up the Channelsea Path to Stratford, then along the water in the Queen Elizabeth Olympic Park to finish by Victory Park.", "highlights": ["Star Park", "Memorial Recreation Ground", "Channelsea Path", "Waterworks River", "Queen Elizabeth Olympic Park"], "warnings": ["Thames Water is rebuilding the Greenway bridge over Manor Road, between West Ham and Abbey Road, until 2028. Follow the signed pedestrian diversion there.", "Newham parks are open from dawn to dusk. If they are shut, stay on Manor Road from Canning Town to West Ham.", "39 steps up to the bridge at Stratford station.", "Part of the Olympic Park path is unlit."],
 "local":[
+{"why": "Straight to the entrance of West Ham, not on to the corner and back", "km": [2.422, 2.459], "from": [51.527772, 0.005167], "to": [51.527772, 0.005167], "pass": 3},
 {"why": "Straight along The Street at Westfield", "km": [5.1, 5.42], "from": [51.542594, -0.003936], "to": [51.542341, -0.008002], "via": [[51.54275, -0.00557]], "pass": 2},
 {"why": "Finish at the main entrance", "km": [7.581, 7.581], "from": [51.545463, -0.008454], "to": "end", "at": [51.545463, -0.008454], "trim": true, "pass": 2}],
 "points":[

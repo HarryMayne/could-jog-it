@@ -2,9 +2,10 @@
 "title": "South Bank to Harrow",
 "blurb": "Over the Thames and through Soho to Regent's Park and Little Venice, then along the canal and through Northwick Park to Harrow.",
 "highlights": ["Golden Jubilee Bridge", "Carnaby Street", "Regent's Park", "Little Venice", "Queen's Park", "Grand Union Canal", "Northwick Park"],
-"warnings": ["Regent's Park is open 05:00 to dusk and is unlit. Park Square West, Marylebone Road, York Gate and Allsop Place go round it.", "If Queen's Park is shut, use Kingswood Avenue, Milman Road and Keslake Road.", "The canal from Harlesden is unlit for about 2.4 km. Run it in daylight.", "There are steps at Hungerford Bridge and Paddington Basin.", "The Rolling Bridge at Paddington Basin lifts for about ten minutes at 12:00 on Wednesdays and Fridays and 14:00 on Saturdays.", "The subway at Northwick Park station may shut when the station does."],
-"local": [
- {"why": "Finish outside the ticket gates", "km": [31.016, 31.016], "from": [51.591612, -0.334426], "to": "end", "at": [51.591612, -0.334426], "trim": true},
+"warnings": ["Regent's Park is open 05:00 to dusk and is unlit. Park Square West, Marylebone Road, York Gate and Allsop Place go round it.", "If Queen's Park is shut, use Kingswood Avenue, Milman Road and Keslake Road.", "The canal from Harlesden is unlit for about 2.4 km. Run it in daylight.", "There are steps at Hungerford Bridge, down to Villiers Street, and at Paddington Basin.", "The Rolling Bridge at Paddington Basin lifts for about ten minutes at 12:00 on Wednesdays and Fridays and 14:00 on Saturdays.", "The subway at Northwick Park station may shut when the station does."],
+"local":[
+{"why": "Stop at the top of the steps at Regent's Park station", "km": [6.387, 6.406], "from": [51.52355, -0.14699], "to": [51.52355, -0.14699], "pass": 2},
+{"why": "Finish outside the ticket gates", "km": [31.016, 31.016], "from": [51.591612, -0.334426], "to": "end", "at": [51.591612, -0.334426], "trim": true},
  {"why": "To the door of Kenton", "km": [29.051, 29.057], "from": [51.581554, -0.318014], "to": [51.581554, -0.318014], "via": [[51.581893, -0.317143]]},
  {"why": "To the door of North Wembley", "km": [26.347, 26.353], "from": [51.562776, -0.304833], "to": [51.562776, -0.304833], "via": [[51.56289, -0.304198]]},
  {"why": "To the door of Willesden Junction, not through the station", "km": [17.52, 17.538], "from": [51.532494, -0.246487], "to": [51.532491, -0.246693], "via": [[51.532227, -0.245105]]},

@@ -1,14 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="tube-run-planner" xmlns="http://www.topografix.com/GPX/1/1">
 <metadata><name>Mill Hill East to Finchley Central</name></metadata>
-<wpt lat="51.608300" lon="-0.209900"><name>Mill Hill East</name></wpt>
+<wpt lat="51.608422" lon="-0.209863"><name>Mill Hill East</name></wpt>
 <wpt lat="51.600716" lon="-0.192808"><name>Finchley Central</name></wpt>
 <trk><name>Mill Hill East to Finchley Central</name><type>running</type><trkseg>
-<trkpt lat="51.608292" lon="-0.209905"><ele>67.8</ele></trkpt>
-<trkpt lat="51.608296" lon="-0.209920"><ele>67.8</ele></trkpt>
-<trkpt lat="51.608359" lon="-0.209888"><ele>67.5</ele></trkpt>
-<trkpt lat="51.608397" lon="-0.209868"><ele>67.2</ele></trkpt>
-<trkpt lat="51.608422" lon="-0.209863"><ele>67.2</ele></trkpt>
+<trkpt lat="51.608422" lon="-0.209863"><ele>67.8</ele></trkpt>
 <trkpt lat="51.608446" lon="-0.210045"><ele>67.5</ele></trkpt>
 <trkpt lat="51.608458" lon="-0.210085"><ele>67.5</ele></trkpt>
 <trkpt lat="51.608492" lon="-0.210128"><ele>67.5</ele></trkpt>

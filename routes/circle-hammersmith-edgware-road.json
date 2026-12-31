@@ -2,9 +2,10 @@
 "title": "Two parks and the Thames",
 "blurb": "Little Venice and Regent's Park, back streets to the City, then the river, St James's Park and the quiet squares of Belgravia and Bayswater.",
 "highlights": ["Little Venice", "Regent's Park", "Thames Path at Blackfriars", "St James's Park", "Chester Square"],
-"warnings": ["Regent's Park is open 05:00 to dusk and is unlit. Allsop Place, York Gate, Marylebone Road and Park Square East go round it.", "Victoria Embankment Gardens are open 08:30 to 16:30 in midwinter. The riverside pavement is the way round.", "If Finsbury Circus Gardens is shut, go round the outside.", "There are steps at Paddington Basin and near Edgware Road.", "The Rolling Bridge at Paddington Basin lifts for about ten minutes at 12:00 on Wednesdays and Fridays and 14:00 on Saturdays."],
-"local": [
- {"why": "Norfolk Square and St Michael's Street, not Praed Street", "km": [35.06, 35.78], "from": [51.516135, -0.174751], "to": [51.519528, -0.16839], "via": [[51.515588, -0.174259], [51.519109, -0.168827]]},
+"warnings": ["Regent's Park is open 05:00 to dusk and is unlit. Allsop Place, York Gate, Marylebone Road and Park Square East go round it.", "Victoria Embankment Gardens are open 08:30 to 16:30 in midwinter. The riverside pavement is the way round.", "The covered way through Westfield at Wood Lane may shut at night.", "If Finsbury Circus Gardens is shut, go round the outside.", "There are steps at Paddington Basin and near Edgware Road.", "The Rolling Bridge at Paddington Basin lifts for about ten minutes at 12:00 on Wednesdays and Fridays and 14:00 on Saturdays."],
+"local":[
+{"why": "On the pavement of Euston Road, not in the road", "km": [12.159, 12.316], "from": [51.52579, -0.13575], "to": [51.52629, -0.13378], "via": [[51.526142, -0.134659]], "pass": 2},
+{"why": "Norfolk Square and St Michael's Street, not Praed Street", "km": [35.06, 35.78], "from": [51.516135, -0.174751], "to": [51.519528, -0.16839], "via": [[51.515588, -0.174259], [51.519109, -0.168827]]},
  {"why": "finish at the street door", "km": [35.678, 35.779], "from": [51.519093, -0.168804], "to": "end", "at": [51.51964, -0.16801], "trim": true},
  {"why": "Quiet squares to Paddington, not Bayswater Road", "km": [33.28, 35.02], "from": [51.512112, -0.187507], "to": [51.515925, -0.175199], "via": [[51.512827, -0.18763]]},
  {"why": "The short side of Pembridge Square", "km": [32.3, 32.85], "from": [51.510148, -0.196649], "to": [51.511958, -0.192622]},

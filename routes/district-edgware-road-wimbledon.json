@@ -1,5 +1,6 @@
-{"title": "Three parks to Wimbledon", "blurb": "Through Kensington Gardens and Brompton Cemetery, over the Thames beside the railway, then across Wimbledon Park.", "highlights": ["Paddington Basin", "Kensington Gardens", "Brompton Cemetery", "Fulham Railway Bridge", "Wimbledon Park"], "warnings": ["All three parks are unlit. Start early in winter.", "Kensington Gardens shuts at 4:30pm in midwinter. If it is shut, stay on Bayswater Road to Queensway.", "Brompton Cemetery opens at 7am and shuts at 4pm in winter. Give visitors plenty of space. If it is shut, use Old Brompton Road, Finborough Road, Ifield Road and Fulham Road.", "Wimbledon Park opens at 8am on weekdays and 9am at weekends, and shuts at dusk. If it is shut, use Melrose Avenue and Arthur Road.", "Steps at Notting Hill Gate, Fulham Railway Bridge and Wimbledon Park. If Notting Hill Gate station is shut, cross at Pembridge Road."],
+{"title": "Three parks to Wimbledon", "blurb": "Through Kensington Gardens and Brompton Cemetery, over the Thames beside the railway, then across Wimbledon Park.", "highlights": ["Paddington Basin", "Kensington Gardens", "Brompton Cemetery", "Fulham Railway Bridge", "Wimbledon Park"], "warnings": ["All three parks are unlit. Start early in winter.", "Kensington Gardens shuts at 4:30pm in midwinter. If it is shut, stay on Bayswater Road to Queensway.", "Brompton Cemetery opens at 7am and shuts at 4pm in winter. Give visitors plenty of space. If it is shut, use Old Brompton Road, Finborough Road, Ifield Road and Fulham Road.", "Wimbledon Park opens at 8am on weekdays and 9am at weekends, and shuts at dusk. If it is shut, use Melrose Avenue and Arthur Road.", "Steps at Paddington Basin, Notting Hill Gate, Fulham Railway Bridge and Wimbledon Park. If Notting Hill Gate station is shut, cross at Pembridge Road."],
 "local":[
+{"why": "Turn round at the door of Earl's Court, not inside", "km": [6.615, 6.628], "from": [51.492148, -0.193111], "to": [51.492148, -0.193111], "pass": 3},
 {"why": "Start at the door on Chapel Street", "km": [0, 0.094], "from": "start", "at": [51.519609, -0.16809], "to": [51.519609, -0.16809], "trim": true, "pass": 2},
 {"why": "To the door of West Brompton", "km": [8.036, 8.192], "from": [51.487885, -0.195247], "to": [51.487941, -0.193996], "via": [[51.487376, -0.19561]]},
 {"why": "Down Campden Hill Road", "km": [5.15, 6.05], "from": [51.504735, -0.197977], "to": [51.502777, -0.195334], "via": [[51.50441, -0.19782]]},
@@ -18,7 +19,7 @@
 ["v", 51.5066, -0.1991, "Campden Hill"],
 ["v", 51.50441, -0.19782, "Campden Hill Road"],
 ["s", "high-street-kensington", 51.50086, -0.19326],
-["s", "earls-court", 51.492, -0.193],
+["s", "earls-court", 51.49215, -0.19311],
 ["v", 51.4907, -0.1939, "Penywern Road"],
 ["s", "west-brompton", 51.48772, -0.1953],
 ["v", 51.48795, -0.1948, "Old Brompton Road"],

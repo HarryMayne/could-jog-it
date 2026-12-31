@@ -1,4 +1,4 @@
-{"title": "Parks and a windmill", "blurb": "East from Romford through Lodge Farm Park and quiet Emerson Park streets, then past St Andrew's Park and Upminster Windmill to the finish.", "highlights": ["Lodge Farm Park", "St Andrew's Park", "Upminster Windmill"], "warnings": ["Lodge Farm Park opens at 08:00 and closes at dusk. If it is shut, stay on Carlton Road to Balgores Lane."],
+{"title": "Parks and a windmill", "blurb": "East from Romford through Lodge Farm Park and quiet Emerson Park streets, then past St Andrew's Park and Upminster Windmill to the finish.", "highlights": ["Lodge Farm Park", "St Andrew's Park", "Upminster Windmill"], "warnings": ["Lodge Farm Park opens at 08:00 and closes at dusk. If it is shut, stay on Carlton Road to Balgores Lane.", "The park path may be unlit."],
 "local":[
 {"why": "Straight across Lodge Farm Park, not round it", "km": [1.02, 1.41], "from": [51.580382, 0.191476], "to": [51.581201, 0.193078], "via": [[51.58071, 0.19219], [51.58115, 0.19252]], "pass": 2},
 {"why": "Finish at the door on Station Road", "km": [8.121, 8.121], "from": [51.559022, 0.250491], "to": "end", "at": [51.559022, 0.250491], "trim": true, "pass": 2},

@@ -1,4 +1,6 @@
 {"title": "Kew, the river and the Scrubs", "blurb": "Quiet Kew streets to the Thames Path, over Kew Bridge to Strand-on-the-Green, then through Acton Park and Wormwood Scrubs to the Grand Union Canal.", "highlights": ["Thames Path at Kew", "Strand-on-the-Green", "Acton Park", "Wormwood Scrubs", "Grand Union Canal"], "warnings": ["The Thames Path, Wormwood Scrubs and the towpath are unlit. The Scrubs are grass.", "Steps at Kew Bridge, the railway footbridge after Strand-on-the-Green, South Acton, the canal and Willesden Junction.", "The riverside path at Strand-on-the-Green can flood around high tide. Thames Road runs just behind it.", "Acton Park opens at 8am and closes at dusk. If it is shut, stay on East Churchfield Road to East Acton Lane.", "The towpath west of Scrubs Lane was closed for cable works in 2025. Check Canal & River Trust notices. If it is shut, use Scrubs Lane and Hythe Road."],
+"local":[
+{"why": "Up to the door of Kew Gardens", "km": [2.753, 2.77], "from": [51.47722, -0.28596], "to": [51.47722, -0.28596], "via": [[51.477145, -0.28529]], "pass": 3}],
 "points":[
 ["s", "richmond", 51.463421, -0.302084],
 ["v", 51.463855, -0.301644, "Kew Road"],
@@ -7,7 +9,7 @@
 ["v", 51.466243, -0.296635, "Selwyn Avenue"],
 ["v", 51.469023, -0.29288, "Stanmore Road"],
 ["v", 51.470736, -0.291391, "Ennerdale Road"],
-["s", "kew-gardens", 51.477176, -0.285845],
+["s", "kew-gardens", 51.47714, -0.28524],
 ["v", 51.475987, -0.285198, "Kew Gardens footbridge"],
 ["v", 51.480293, -0.276651, "Thames Path"],
 ["v", 51.486673, -0.282591, "Thames Path Kew"],

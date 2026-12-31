@@ -6,7 +6,7 @@
 <wpt lat="51.512310" lon="-0.187540"><name>Bayswater</name></wpt>
 <wpt lat="51.509010" lon="-0.196390"><name>Notting Hill Gate</name></wpt>
 <wpt lat="51.500860" lon="-0.193260"><name>High Street Kensington</name></wpt>
-<wpt lat="51.492000" lon="-0.193000"><name>Earl's Court</name></wpt>
+<wpt lat="51.492150" lon="-0.193110"><name>Earl's Court</name></wpt>
 <wpt lat="51.487720" lon="-0.195300"><name>West Brompton</name></wpt>
 <wpt lat="51.480300" lon="-0.195000"><name>Fulham Broadway</name></wpt>
 <wpt lat="51.475200" lon="-0.200900"><name>Parsons Green</name></wpt>
@@ -426,8 +426,6 @@
 <trkpt lat="51.492289" lon="-0.193121"><ele>8.0</ele></trkpt>
 <trkpt lat="51.492254" lon="-0.193060"><ele>8.0</ele></trkpt>
 <trkpt lat="51.492223" lon="-0.193008"><ele>8.0</ele></trkpt>
-<trkpt lat="51.492148" lon="-0.193111"><ele>8.0</ele></trkpt>
-<trkpt lat="51.492104" lon="-0.193178"><ele>8.0</ele></trkpt>
 <trkpt lat="51.492148" lon="-0.193111"><ele>8.0</ele></trkpt>
 <trkpt lat="51.492223" lon="-0.193008"><ele>8.0</ele></trkpt>
 <trkpt lat="51.492200" lon="-0.192963"><ele>8.0</ele></trkpt>

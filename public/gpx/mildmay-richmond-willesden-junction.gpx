@@ -2,7 +2,7 @@
 <gpx version="1.1" creator="tube-run-planner" xmlns="http://www.topografix.com/GPX/1/1">
 <metadata><name>Richmond to Willesden Junction</name></metadata>
 <wpt lat="51.463421" lon="-0.302084"><name>Richmond</name></wpt>
-<wpt lat="51.477176" lon="-0.285845"><name>Kew Gardens</name></wpt>
+<wpt lat="51.477140" lon="-0.285240"><name>Kew Gardens</name></wpt>
 <wpt lat="51.491778" lon="-0.275225"><name>Gunnersbury</name></wpt>
 <wpt lat="51.499407" lon="-0.270513"><name>South Acton</name></wpt>
 <wpt lat="51.508846" lon="-0.263312"><name>Acton Central</name></wpt>
@@ -129,7 +129,17 @@
 <trkpt lat="51.477258" lon="-0.286361"><ele>7.8</ele></trkpt>
 <trkpt lat="51.477266" lon="-0.286302"><ele>7.8</ele></trkpt>
 <trkpt lat="51.477220" lon="-0.285960"><ele>8.0</ele></trkpt>
-<trkpt lat="51.477208" lon="-0.285838"><ele>8.0</ele></trkpt>
+<trkpt lat="51.477208" lon="-0.285830"><ele>8.0</ele></trkpt>
+<trkpt lat="51.477224" lon="-0.285767"><ele>8.0</ele></trkpt>
+<trkpt lat="51.477211" lon="-0.285701"><ele>8.0</ele></trkpt>
+<trkpt lat="51.477168" lon="-0.285417"><ele>8.0</ele></trkpt>
+<trkpt lat="51.477153" lon="-0.285296"><ele>8.0</ele></trkpt>
+<trkpt lat="51.477146" lon="-0.285298"><ele>8.0</ele></trkpt>
+<trkpt lat="51.477153" lon="-0.285296"><ele>8.0</ele></trkpt>
+<trkpt lat="51.477168" lon="-0.285417"><ele>8.0</ele></trkpt>
+<trkpt lat="51.477211" lon="-0.285701"><ele>8.0</ele></trkpt>
+<trkpt lat="51.477224" lon="-0.285767"><ele>8.0</ele></trkpt>
+<trkpt lat="51.477208" lon="-0.285830"><ele>8.0</ele></trkpt>
 <trkpt lat="51.477220" lon="-0.285960"><ele>8.0</ele></trkpt>
 <trkpt lat="51.477266" lon="-0.286302"><ele>7.8</ele></trkpt>
 <trkpt lat="51.477258" lon="-0.286361"><ele>7.8</ele></trkpt>

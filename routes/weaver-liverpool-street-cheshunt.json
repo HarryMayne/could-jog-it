@@ -3,8 +3,9 @@
 "blurb": "Brick Lane, the Regent's Canal and Hackney's parks, back streets through Tottenham and Edmonton, then the New River over the M25 and lakes to Cheshunt.",
 "highlights": ["Brick Lane", "Regent's Canal", "London Fields", "Bruce Castle Park", "New River", "Cedars Park", "Lee Valley Park"],
 "warnings": ["Pymmes Park opens at 08:00, or 08:30 on Sundays and bank holidays. Silver Street, the footpath to Park Lane and Victoria Road go round it.", "If Jubilee Park is shut, use Galliard Road.", "The New River path is mapped with a locked gate just before the M25, and has been closed for works from the M25 to Theobalds Lane. Check with Thames Water that it is open: there is no way off for the last 1.7 km before the gate, and no way round has been found.", "The New River path is narrow in places and may be unlit for its last 2.3 km before the M25. Run it in daylight.", "Cedars Park opens at 07:00 and closes between 16:00 in winter and 21:00 in midsummer."],
-"local": [
- {"why": "Straight up from Southbury, without the loop round Durants Park", "km": [22.33, 24.35], "from": [51.648871, -0.052384], "to": [51.655042, -0.048635], "via": [[51.654677, -0.04793]]},
+"local":[
+{"why": "Past Bruce Grove station, not up its steps", "km": [13.116, 13.144], "from": [51.59414, -0.07001], "to": [51.59414, -0.07001], "pass": 2},
+{"why": "Straight up from Southbury, without the loop round Durants Park", "km": [22.33, 24.35], "from": [51.648871, -0.052384], "to": [51.655042, -0.048635], "via": [[51.654677, -0.04793]]},
  {"why": "Galliard Road, without the loops", "km": [19.8, 21.45], "from": [51.635411, -0.056505], "to": [51.642579, -0.054082], "via": [[51.637026, -0.056094], [51.640372, -0.05485]]},
  {"why": "Stop outside Edmonton Green", "km": [18.31, 18.41], "from": [51.624846, -0.060889], "to": [51.625073, -0.060992]},
  {"why": "Galahad Road, not Fore Street", "km": [17.55, 18.27], "from": [51.621291, -0.066177], "to": [51.624703, -0.060841]},

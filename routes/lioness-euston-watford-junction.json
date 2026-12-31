@@ -2,7 +2,7 @@
 "title": "Primrose Hill to Watford",
 "blurb": "Goes over Primrose Hill, then out through north-west London's parks and back streets to the fields before Watford.",
 "highlights": ["Regent's Park", "Primrose Hill", "Queen's Park", "Headstone Manor"],
-"warnings": ["The path beside the HS2 site at Euston may move.", "Regent's Park opens at 5am and closes earlier in winter, about 4.30pm in midwinter. The Outer Circle goes round it.", "There are steps in four places, the first just after Euston.", "There are three stiles between Hatch End and Carpenders Park, and the fields there are dark."],
+"warnings": ["The path beside the HS2 site at Euston may move.", "Regent's Park opens at 5am and closes earlier in winter, about 4.30pm in midwinter. The Outer Circle goes round it.", "There are steps in four places, the first just after Euston.", "There are three stiles between Hatch End and Carpenders Park, and the fields there are dark. So are Regent's Park, Primrose Hill and Queen's Park."],
 "local": [
  {"why": "Round Harrow & Wealdstone by the road bridge, not over the platforms", "km": [23.372, 23.8], "from": [51.5908, -0.332998], "to": [51.59288, -0.335281]},
  {"why": "To the door of Kenton", "km": [21.554, 21.56], "from": [51.582402, -0.316198], "to": [51.582402, -0.316198], "via": [[51.581893, -0.317143]]},
