@@ -15,16 +15,18 @@ export interface Progress {
 }
 /** Same measure as run.straightKm, but only the stretches covered; each index pair counts once. */
 const steps = (es: Entry[]) => { const s = new Set<number>(); for (const e of es) for (const [a, b] of e.done) for (let i = Math.min(a, b); i < Math.max(a, b); i++) s.add(i); return s }
-export function progress(net: Network, log: Log): Progress {
+/** With `routes`, distances are what is really run on foot: each route's length, shared along it by straight-line distance. */
+export function progress(net: Network, log: Log, routes?: Record<string, { km: number }>): Progress {
   const st = new Map(net.stations.map(s => [s.id, s])); const run = new Map(net.runs.map(r => [r.id, r]))
   const p: Progress = { edges: new Map(net.lines.map(l => [l.id, new Set()])), stations: new Set(), kmDone: 0, kmTotal: 0, stationsTotal: net.stations.length, runsDone: new Set(), runsStarted: new Set(), number: new Map() }
   const len = (r: Run, i: number) => km(st.get(r.stations[i])!, st.get(r.stations[i + 1])!)
   for (const r of net.runs) {
-    for (let i = 0; i < r.stations.length - 1; i++) p.kmTotal += len(r, i)
+    let straight = 0; for (let i = 0; i < r.stations.length - 1; i++) straight += len(r, i)
+    const k = routes?.[r.id] ? routes[r.id].km / straight : 1; p.kmTotal += straight * k
     const got = steps(log.entries.filter(e => e.runId === r.id))
     for (const i of got) {
       if (i < 0 || i >= r.stations.length - 1) continue
-      p.kmDone += len(r, i); p.edges.get(r.line)!.add(edgeKey(r.stations[i], r.stations[i + 1]))
+      p.kmDone += len(r, i) * k; p.edges.get(r.line)!.add(edgeKey(r.stations[i], r.stations[i + 1]))
       p.stations.add(r.stations[i]); p.stations.add(r.stations[i + 1])
     }
     if (got.size) p.runsStarted.add(r.id)

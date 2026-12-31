@@ -45,7 +45,7 @@
   header { padding: 1rem 1.2rem 1.4rem 1.4rem; border-radius: 28px; background: var(--line); color: var(--on-line) }
   .ends { display: flex; justify-content: space-between; gap: .5rem; margin-left: -.35rem }
   h1 { margin: 1.4rem 0 .6rem; font-size: clamp(1.9rem, 8.4vw, 2.5rem); line-height: 1; letter-spacing: -.03em; font-weight: 680; overflow-wrap: break-word } h1:focus { outline: none }
-  header p + p { margin-top: .25rem } .note { margin-top: 1.2rem; font-size: 1.3rem; line-height: 1.25 } .mark { margin-top: .8rem } .do { margin-top: .5rem } @media (max-width: 420px) { .do > :global(.btn) { padding-inline: 1.15rem } }
+  header p + p { margin-top: .25rem } .note { margin-top: 1.2rem; font-size: 1.3rem; line-height: 1.25 } .mark { margin-top: .8rem } .do { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .5rem } .do > :global(.btn) { min-width: 0; padding-inline: .3rem } .do > :global(:only-child), .do > :global(.invite) { grid-column: 1 / -1 }
   ol { list-style: none; margin: 1.4rem 0 1.8rem; padding: 0 }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem .7rem } .grid span { display: block; margin-top: .4rem; line-height: 1.25 }
   .grid :global(img), .grid :global(.broken) { aspect-ratio: 1; border-radius: 22px }

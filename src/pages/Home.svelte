@@ -16,7 +16,7 @@
   import Sheet, { type Inset, type Stop } from '../lib/ui/Sheet.svelte'
   import StationPanel from '../lib/ui/StationPanel.svelte'
   let { world, page = '', id = '', query }: { world: World; page?: string; id?: string; query: URLSearchParams } = $props()
-  const p = $derived(progress(world.net, world.log))
+  const p = $derived(progress(world.net, world.log, world.routes))
   const run = $derived(page === 'run' ? world.run.get(id) : undefined), station = $derived(page === 'station' ? world.station.get(id) : undefined)
   const planned = $derived([...new Set(world.log.planned.map(x => x.runId).filter(r => world.run.has(r) && !p.runsDone.has(r)))])
   let view = $state<'diagram' | 'geographic'>('diagram'), stop = $state<Stop>('half'), inset = $state<Inset>(), scroller = $state<HTMLElement>(), picked = $state<string | null>(null)
@@ -44,7 +44,7 @@
   <DemoBar />
   <div class="stage">
     <Sheet bind:stop bind:inset bind:scroller label={SITE.name}>
-      {#snippet top()}<Top at={page} />{/snippet}
+      {#snippet top()}<Top at={page} onagain={() => { picked = null; if (stop === 'peek') stop = 'half'; scroller?.scrollTo(0, 0) }} />{/snippet}
       <div class="pad">
         {#if run}{#key run.id}<RunPanel {world} progress={p} {run} {back} inviting={query.has('invite')} />{/key}
         {:else if station}{#key station.id}<StationPanel {world} progress={p} {station} {back} bind:picked />{/key}

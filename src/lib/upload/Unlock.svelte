@@ -1,3 +1,7 @@
+<script module lang="ts">
+  /** For something new under the button just pressed: bring it up if the sheet is cutting it off. */
+  export const seen = (el: Element) => { if (el.getBoundingClientRect().bottom > innerHeight - 12) el.scrollIntoView({ block: 'center' }) }
+</script>
 <script lang="ts">
   import type { Vault } from './vault'
   import { signIn } from './session'
@@ -17,10 +21,11 @@
     <input type={show ? 'text' : 'password'} bind:value={password} autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="unlock-error" />
   </label><button type="button" class="joint" aria-label={show ? 'Hide the password' : 'Show the password'} onclick={() => show = !show}>{show ? 'Hide' : 'Show'}</button></div>
   <label class="tick"><input type="checkbox" bind:checked={remember} /> Remember it here</label>
-  <p id="unlock-error" class="problem" role="alert">{error}</p>
-  <div class="row"><button class="btn" disabled={busy}>{busy ? 'Checking' : 'Unlock'}</button><button type="button" class="btn plain" onclick={oncancel}>Cancel</button></div>
+  <div class="acts"><button class="btn" disabled={busy}>{busy ? 'Checking' : 'Unlock'}</button><button type="button" class="btn plain" onclick={oncancel}>Cancel</button></div>
+  {#if error}<p id="unlock-error" class="problem" role="alert" {@attach seen}>{error}</p>{/if}
 </form>
 <style>
+  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem }
   .pass { display: grid; grid-template-columns: 1fr auto; gap: 3px; align-items: end }
   .pass input { border-radius: 14px 6px 6px 14px }
 </style>

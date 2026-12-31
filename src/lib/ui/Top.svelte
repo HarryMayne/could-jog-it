@@ -1,10 +1,10 @@
 <script lang="ts">
   import { SITE } from '../config'
-  let { at }: { at: string } = $props()
+  let { at, onagain }: { at: string; /** The page already open was pressed. */ onagain: () => void } = $props()
   const pages = [['', 'Home'], ['runs', 'Runs'], ['members', 'Members']] as const
 </script>
-<header><a class="name" href="#/">{SITE.name}</a>
-  <nav aria-label="Pages">{#each pages as [k, t]}<a href="#/{k}" aria-current={at === k ? 'page' : undefined}>{t}</a>{/each}</nav></header>
+<header><a class="name" href="#/" onclick={() => { if (at === '') onagain() }}>{SITE.name}</a>
+  <nav aria-label="Pages">{#each pages as [k, t]}<a href="#/{k}" aria-current={at === k ? 'page' : undefined} onclick={() => { if (at === k) onagain() }}>{t}</a>{/each}</nav></header>
 <style>
   header { flex: none; display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: 1rem 1rem .6rem 1.5rem }
   a { color: inherit; text-decoration: none } .name { display: grid; align-items: center; min-height: 44px; font-size: 1.35rem; font-weight: 680; letter-spacing: -.01em; white-space: nowrap }
