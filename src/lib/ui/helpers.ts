@@ -1,7 +1,9 @@
 import type { World } from '../data'
 import { km } from '../progress'
+import { doneSteps } from '../print/shared'
 import type { Progress } from '../progress'
 import type { Entry, Line, Photo, Run } from '../types'
+import { today } from '../upload/names'
 export { spread } from '../print/shared'
 
 /** The Northern line is black, so it has to flip in the dark. */
@@ -16,7 +18,9 @@ export const lineName = (l: Line) => /line$/i.test(l.name) || l.mode === 'dlr' ?
 const fmt = (o: Intl.DateTimeFormatOptions) => { const f = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...o }); return (d: string) => { const t = new Date(d + 'T00:00:00Z'); return isNaN(+t) ? d : f.format(t) } }
 export const longDate = fmt({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 export const shortDate = fmt({ day: 'numeric', month: 'short', year: 'numeric' })
-export const dayMonth = fmt({ day: 'numeric', month: 'long' })
+const inYear = fmt({ day: 'numeric', month: 'long' }), withYear = fmt({ day: 'numeric', month: 'long', year: 'numeric' })
+/** With the year, unless it is this one or the date is within six months. */
+export const dayMonth = (d: string) => d.slice(0, 4) === today().slice(0, 4) || Math.abs(Date.parse(d) - Date.parse(today())) < 183 * 864e5 ? inYear(d) : withYear(d)
 export const duration = (m: number) => { m = Math.round(m); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` }
 export const list = (a: string[]) => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`
 export const n1 = (x: number) => String(Math.round(x * 10) / 10)
@@ -40,13 +44,19 @@ export function stretchKm(w: World, r: Run, a: number, b: number) {
   return (w.routes[r.id]?.km ?? r.straightKm) * (all ? part / all : 1)
 }
 export type Status = 'done' | 'part' | 'planned' | 'todo'
-export const plannedDate = (w: World, id: string) => w.log.planned.filter(p => p.runId === id).map(p => p.date).sort()[0]
+/** Only while it is still to come: a date that has gone says nothing. */
+export const plannedDate = (w: World, id: string) => w.log.planned.filter(p => p.runId === id && p.date >= today()).map(p => p.date).sort()[0]
+/** The day to log a run on when it is marked as done: today, or its planned day if that was yesterday. */
+export function markDate(plan?: string, now = today()) {
+  const d = new Date(now + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - 1)
+  return plan && plan === d.toISOString().slice(0, 10) ? plan : now
+}
 export const status = (w: World, p: Progress, id: string): Status => p.runsDone.has(id) ? 'done' : p.runsStarted.has(id) ? 'part' : plannedDate(w, id) ? 'planned' : 'todo'
-/** The next run with a date, or else the first one nobody has finished. */
+/** The next run with a plan, or else the first one nobody has finished. `date` is left out once it has gone. */
 export function nextRun(w: World, p: Progress): { run: Run; date?: string } | undefined {
-  const last = w.log.entries.map(e => e.date).sort().at(-1) ?? ''
+  const now = today(), last = w.log.entries.map(e => e.date).filter(d => d <= now).sort().at(-1) ?? ''
   const plan = [...w.log.planned].sort((a, b) => a.date.localeCompare(b.date)).find(x => w.run.has(x.runId) && !p.runsDone.has(x.runId) && x.date >= last)
-  if (plan) return { run: w.run.get(plan.runId)!, date: plan.date }
+  if (plan) return { run: w.run.get(plan.runId)!, ...(plan.date >= now && { date: plan.date }) }
   const run = [...w.net.runs].sort((a, b) => a.order - b.order).find(r => !p.runsDone.has(r.id))
   return run && { run }
 }
@@ -65,6 +75,16 @@ export function shots(run: Run, entry: Entry): Shot[] {
     out.push({ photo, at: last, loose: false, entry, run })
   }
   return out.sort((a, b) => a.at - b.at)
+}
+/** What a run's card shows: all of it once it is finished, however many days that took, otherwise the last outing. */
+export function cardEntry(run: Run, all: Entry[]): Entry | undefined {
+  const steps = run.stations.length - 1, size = (es: Entry[]) => doneSteps(...es).size
+  const es = all.filter(e => e.runId === run.id && size([e])).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)), last = es.at(-1)
+  const whole = es.findLast(e => size([e]) >= steps)
+  if (whole || !last || size(es) < steps) return whole ?? last
+  const sum = (f: 'km' | 'minutes') => es.every(e => e[f]) ? es.reduce((s, e) => s + e[f]!, 0) : undefined
+  const guests = es.flatMap(e => e.guests).filter((g, i, a) => a.findIndex(x => x.name.trim().toLowerCase() === g.name.trim().toLowerCase()) === i)
+  return { id: last.id, runId: run.id, date: last.date, km: sum('km'), minutes: sum('minutes'), done: [[0, steps]], guests, photos: es.flatMap(e => shots(run, e)).sort((a, b) => a.at - b.at).map(s => s.photo) }
 }
 /** Names from a link: no control characters, one line, short. */
 export const cleanName = (s: string | null) => (s ?? '').replace(/[\p{C}\p{Z}\s]+/gu, ' ').trim().slice(0, 40).trim()

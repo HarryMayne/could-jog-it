@@ -1,7 +1,9 @@
-import { expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import net from '../../../public/data/network.json'
 import type { Entry, Network } from '../types'
-import { cleanName, cleanStretch, covered, shots } from './helpers'
+import type { World } from '../data'
+import { progress } from '../progress'
+import { cardEntry, cleanName, cleanStretch, covered, dayMonth, markDate, nextRun, plannedDate, shots } from './helpers'
 const N = net as unknown as Network
 const vic = N.runs.find(r => r.id === 'victoria-brixton-walthamstow-central')!, circle = N.runs.find(r => r.line === 'circle')!
 const ph = (station?: string) => ({ src: 'x', w: 1, h: 1, station })
@@ -19,4 +21,36 @@ test('the Circle passes a station twice and keeps both photos apart', () => {
 test('links are not trusted', () => {
   expect(cleanName(' Sam\n\u202e<b> ')).toBe('Sam <b>'); expect(cleanName('x'.repeat(500)).length).toBe(40)
   expect(cleanStretch(vic, '9', '2')).toEqual([2, 9]); expect(cleanStretch(vic, '-1', '99')).toEqual([0, 15]); expect(cleanStretch(vic, '1e1', null)).toEqual([0, 15])
+})
+
+const order = [...N.runs].sort((a, b) => a.order - b.order), at = (d: string) => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(d)) }
+afterEach(() => { vi.useRealTimers() })
+const did = (i: number, date: string) => ({ ...entry([], [[0, order[i].stations.length - 1]]), id: date, runId: order[i].id, date }), plan = (i: number, date: string) => ({ runId: order[i].id, date })
+const world = (entries: Entry[], planned: { runId: string; date: string }[]) => ({ net: N, log: { version: 1, entries, planned }, run: new Map(N.runs.map(r => [r.id, r])) }) as unknown as World
+const next = (w: World) => { const n = nextRun(w, progress(N, w.log)); return n && [n.run.order, n.date] }
+test('a run is logged as today, or as yesterday if that was the plan', () => {
+  expect(markDate(undefined, '2027-03-01')).toBe('2027-03-01'); expect(markDate('2027-03-01', '2027-03-01')).toBe('2027-03-01')
+  expect(markDate('2027-02-28', '2027-03-01')).toBe('2027-02-28'); expect(markDate('2026-12-31', '2027-01-01')).toBe('2026-12-31'); expect(markDate('2027-03-28', '2027-03-29')).toBe('2027-03-28')
+  expect(markDate('2027-02-27', '2027-03-01')).toBe('2027-03-01'); expect(markDate('2027-01-16', '2027-03-01')).toBe('2027-03-01'); expect(markDate('2027-03-05', '2027-03-01')).toBe('2027-03-01')
+})
+test('a planned date shows up to the day itself, then the run is next without one', () => {
+  const w = world([did(0, '2027-01-02')], [plan(1, '2027-01-16'), plan(2, '2027-02-06')])
+  at('2027-01-16T12:00:00'); expect(next(w)).toEqual([2, '2027-01-16']); expect(plannedDate(w, order[1].id)).toBe('2027-01-16')
+  at('2027-01-17T12:00:00'); expect(next(w)).toEqual([2, undefined]); expect(plannedDate(w, order[1].id)).toBeUndefined(); expect(plannedDate(w, order[2].id)).toBe('2027-02-06')
+})
+test('a run dated in the future does not hide the plans', () => { at('2027-02-01T12:00:00'); expect(next(world([did(0, '2027-01-02'), did(1, '2028-01-16')], [plan(9, '2027-02-13')]))).toEqual([10, '2027-02-13']) })
+test('nothing is next once every run is done', () => { at('2028-10-01T12:00:00'); expect(next(world(order.map((_, i) => did(i, '2027-01-02')), []))).toBeUndefined() })
+test('dates carry their year unless it is this one or close by', () => { at('2026-12-31T12:00:00'); expect(dayMonth('2027-01-02')).toBe('2 January'); at('2027-06-01T12:00:00'); expect([dayMonth('2027-01-02'), dayMonth('2028-01-02')]).toEqual(['2 January', '2 January 2028']) })
+
+const out = (id: string, date: string, done: Entry['done'], o: Partial<Entry> = {}): Entry => ({ ...entry([], done), id, runId: vic.id, date, km: 5, minutes: 30, ...o })
+test('a run finished in parts gets one card for all of it', () => {
+  const s = vic.stations, g = (name: string) => ({ name, from: 0, to: 5 })
+  const a = out('a', '2027-02-01', [[5, 9]], { guests: [g('Dom')], photos: [ph(s[6])] }), b = out('b', '2027-03-01', [[0, 5], [9, 15]], { km: 12, minutes: 70, guests: [g('Sam'), g('dom ')], photos: [ph(s[1]), ph(s[12])] })
+  const c = cardEntry(vic, [b, a, out('x', '2028-01-01', [[0, 1]], { runId: 'other' })])!
+  expect(c).toMatchObject({ date: '2027-03-01', km: 17, minutes: 100, done: [[0, 15]] }); expect(c.guests.map(g => g.name)).toEqual(['Dom', 'Sam']); expect(c.photos.map(p => p.station)).toEqual([s[1], s[6], s[12]])
+  const d = cardEntry(vic, [{ ...a, km: undefined }, b])!; expect([d.km, d.minutes]).toEqual([undefined, 100])
+})
+test('a card shows the last outing until the run is finished, and skips one with no stretch', () => {
+  const a = out('a', '2027-02-01', [[0, 5]]), b = out('b', '2027-03-01', [[7, 9]]), none = out('c', '2027-04-01', []), all = out('d', '2027-05-01', [[0, 15]])
+  expect(cardEntry(vic, [])).toBeUndefined(); expect(cardEntry(vic, [none])).toBeUndefined(); expect(cardEntry(vic, [b, a, none])).toBe(b); expect(cardEntry(vic, [a, all, out('e', '2027-06-01', [[0, 2]])])).toBe(all)
 })

@@ -5,15 +5,18 @@
   import { CARD, drawCard } from '../print/card'
   import { fontsReady, loadPhoto, spread, type Pt } from '../print/shared'
   import type { Run } from '../types'
-  import { runName } from './helpers'
+  import { cardEntry, runName } from './helpers'
   let { world, run }: { world: World; run: Run } = $props()
   let dlg = $state<HTMLDialogElement>(), open = $state(false), blob = $state.raw<Blob>(), url = $state(''), failed = $state(false), said = $state<{ copy?: string; save?: string }>({}), timer: ReturnType<typeof setTimeout> | undefined
   const phone = matchMedia('(pointer: coarse)').matches
-  const entry = $derived(world.log.entries.filter(e => e.runId === run.id).sort((a, b) => a.date.localeCompare(b.date)).at(-1))
+  const entry = $derived(cardEntry(run, world.log.entries))
   const label = $derived(`Card for run ${run.order}, ${runName(world, run)}`)
 
-  async function show() { open = true; await tick(); dlg?.showModal() }
-  function hide() { dlg?.close(); open = false; said = {} }
+  // Opening adds a history step, so Back closes the card and not the page.
+  let leaving = false
+  async function show() { if (open) return; open = true; leaving = false; history.pushState({ card: true }, ''); await tick(); dlg?.showModal() }
+  function hide() { if (leaving || !open) return; leaving = true; history.back() }
+  function shut() { if (!open) return; leaving = true; dlg?.close(); open = false; said = {} }
   $effect(() => {
     if (!open) return
     const e = entry, r = run; let old = false, mine = ''
@@ -44,8 +47,9 @@
     const a = document.createElement('a'); a.href = url; a.download = file.name; a.click(); tell('save', 'Saved')
   }
   /** Out of the run's colours, so the buttons are the same wherever this is opened. */
-  const outside = (el: HTMLElement) => { document.body.append(el) }
+  const outside = (el: HTMLElement) => { document.body.append(el); return () => el.remove() }
 </script>
+<svelte:window onpopstate={shut} />
 <button type="button" class="btn plain" onclick={show}>Card</button>
 {#if open}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->

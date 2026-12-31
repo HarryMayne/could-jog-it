@@ -59,6 +59,6 @@ export function cover(c: CanvasRenderingContext2D, img: HTMLImageElement, x: num
 }
 
 export const isDone = (p: Progress, line: string, a: string, b: string) => p.edges.get(line)?.has(edgeKey(a, b)) ?? false
-export const doneSteps = (e: Entry) => { const s = new Set<number>(); for (const [a, b] of e.done) for (let i = Math.min(a, b); i < Math.max(a, b); i++) s.add(i); return s }
+export const doneSteps = (...es: Entry[]) => { const s = new Set<number>(); for (const e of es) for (const [a, b] of e.done) for (let i = Math.min(a, b); i < Math.max(a, b); i++) s.add(i); return s }
 export const flat = (lat: number, lon: number): Pt => [lon * Math.cos(51.5 * Math.PI / 180), -lat]
 export const stationPts = (net: Network) => new Map(net.stations.map(s => [s.id, flat(s.lat, s.lon)]))

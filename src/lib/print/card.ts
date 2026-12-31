@@ -2,6 +2,7 @@
 import type { World } from '../data'
 import type { Entry, Run } from '../types'
 import { progress } from '../progress'
+import { plannedDate } from '../ui/helpers'
 import { FACE, cover, doneSteps, flat, isDone, joinNames, lineTitle, longDate, names, stationPts, textOn, type Pt } from './shared'
 
 export const CARD = { w: 1080, h: 1350 }
@@ -50,8 +51,8 @@ export function drawCard(canvas: HTMLCanvasElement, d: CardData) {
     sub.push(...wrap(c, who, W - 2 * M))
     if (part) sub.push(...wrap(c, one ? `Part of ${name(0)} to ${name(last)}` : 'Some of it, with the rest to come', W - 2 * M))
   } else {
-    const plan = world.log.planned.find(p => p.runId === run.id)
-    if (plan) sub.push(longDate(plan.date))
+    const plan = plannedDate(world, run.id)
+    if (plan) sub.push(longDate(plan))
   }
   y += t * 0.16 + 12 // clear of a descending g
   for (const s of sub) { y += 48; text(c, s, M, y, 500, ss, fg) }
