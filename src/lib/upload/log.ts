@@ -240,9 +240,13 @@ function newPerson(people: any[], name: string, host?: boolean) {
  * Put someone on the board, or give them a new photo. `hash` names the file, so a new photo never shows an old cached one.
  * The photo before it stays until the next change, because other phones may still be reading a log that names it.
  */
-export function putPerson(raw: RawLog, who: { name: string; host?: boolean; /** Locked. Empty takes it off. */ mail?: string }, hash?: string): Change {
+/** Somebody else has the name already. */
+export class Taken extends Error { constructor(name: string) { super(`${name} is already a member.`) } }
+export function putPerson(raw: RawLog, who: { name: string; host?: boolean; /** Locked. Empty takes it off. */ mail?: string; /** Somebody new, who must not write over another of the same name. */ fresh?: boolean }, hash?: string): Change {
   const people = [...peopleIn(raw)], name = cleanText(who.name, 40), at = people.findIndex(p => sameName(String(p?.name ?? ''), name))
   const was = at < 0 ? newPerson(people, name, who.host) : people[at], photo = hash && `people/${was.id}-${hash}.jpg`
+  // The same photo and email are this very save, which landed though its answer was lost.
+  if (who.fresh && at >= 0 && (photo && was.photo !== photo || who.mail && was.mail !== who.mail)) throw new Taken(was.name)
   const swap = !!photo && was.photo !== photo, now = { ...was, ...(swap && { photo, old: was.photo }), ...(who.mail && { mail: who.mail }) }
   if (who.mail === '') delete now.mail
   if (at < 0) people.push(now); else people[at] = now

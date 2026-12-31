@@ -10,8 +10,9 @@
   import TubeMap from '../lib/map/TubeMap.svelte'
   import { board, reveal, sameName, standing } from '../lib/people'
   import AddMe, { me } from '../lib/ui/AddMe.svelte'
-  import { merged } from '../lib/upload/coming.svelte'
+  import { merged, unsaved } from '../lib/upload/coming.svelte'
   import Gpx from '../lib/ui/Gpx.svelte'
+  import NoLog from '../lib/ui/NoLog.svelte'
   import Portrait from '../lib/ui/Portrait.svelte'
   import RoutePreview from '../lib/ui/RoutePreview.svelte'
   import Sheet, { type Inset, type Stop } from '../lib/ui/Sheet.svelte'
@@ -29,8 +30,14 @@
   const plan = $derived(world.log.planned.find(p => p.runId === id))
   const faces = $derived(board(world.log, world.run)), who = $derived([...PEOPLE, ...ran ? ran.guests.map(g => g.name) : [...invited, ...plan?.guests ?? []]].filter((n, i, all) => all.findIndex(x => sameName(x, n)) === i).map(n => faces.find(f => sameName(f.name, n)) ?? { name: n, photo: undefined }))
   /** An invite to nobody by name, such as the one in the emails: whoever opens it can put themselves on the run. */
-  const anyone = $derived(!!run && !invited.length && !ran && !missed && isWhole(run, ...bit) && (!!plan || logs.at !== 'ready')), mine = $derived(!!me.name && merged(id, plan?.guests ?? []).some(n => sameName(n, me.name)))
+  const anyone = $derived(!!run && !invited.length && !ran && !missed && isWhole(run, ...bit) && (!!plan || logs.at !== 'ready')), mine = $derived(!!me.name && merged(id, plan?.guests ?? []).some(n => sameName(n, me.name)) && !unsaved(id, me.name))
   $effect(() => { if (anyone) stop = 'full' })
+  // The run may be marked while somebody is still filling in the form.
+  let adding = $state(false), held = $state.raw<typeof plan>()
+  $effect(() => { if (plan) held = plan })
+  // Usually the runs are here at once. Only a wait, or none at all, is worth words.
+  let slow = $state(false)
+  $effect(() => { const t = setTimeout(() => slow = true, 1200); return () => clearTimeout(t) })
   /** Everything on the card but the map, which takes the height that is left. */
   let head = $state(0), acts = $state(0), foot = $state(0), stage = $state(0)
   let inset = $state<Inset>(), stop = $state<Stop>('half'), note = $state<HTMLElement>()
@@ -72,14 +79,15 @@
           {#await geo then g}{#if g}<div class={["route", stage - head - acts - foot < 220 && "none"]}><RoutePreview {world} {run} route={g.line} part={bit} bare /><Gpx id={run.id} whole={!isWhole(run, ...bit)} /></div>{/if}{/await}
           {/if}
         </article>
-        {#if anyone && plan}<AddMe {world} {run} {plan} />{/if}
+        {#if (anyone && plan) || (adding && held)}<AddMe {world} {run} plan={(plan ?? held)!} bind:adding />
+        {:else if anyone && (slow || logs.at === 'lost')}<div class="wait"><NoLog /></div>{/if}
       {:else}<h1 class="lost">This link does not match a run</h1><a class="btn" href="#/">See the map</a>{/if}
     </div></Sheet>
     <div class="map"><TubeMap {world} progress={p} selectedRun={run?.id ?? null} part={bit} real={false} {inset} /></div>
   </div></div>
 <style>
   .app { position: absolute; inset: 0 0 auto; height: calc(100dvh + var(--under)); padding-bottom: var(--under); display: flex; flex-direction: column; overflow: clip; touch-action: pan-x pan-y } .stage { position: relative; flex: 1; min-height: 0 } .map { position: absolute; inset: 0; z-index: 0; overflow: clip }
-  .pad { padding: 1.4rem }
+  .pad { padding: 1.4rem } .wait { padding: .4rem }
   article { border-radius: 28px; overflow: clip; background: var(--line); color: var(--on-line) }
   h1 { font-size: clamp(2.2rem, 9.6vw, 2.9rem); line-height: 1; letter-spacing: -.035em; font-weight: 680; overflow-wrap: break-word } .lost { margin: .6rem 0 1.4rem }
   header { padding: 1.4rem 1.4rem 1.1rem } header p { margin-top: .9rem; font-size: 1.125rem; font-weight: 500; line-height: 1.4 } strong { font-weight: 680 }

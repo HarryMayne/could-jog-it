@@ -62,7 +62,7 @@ export class Gate {
   /** Keep the board in this order. Call it through ready(), like person(). */
   async arrange(names: string[]) { this.show(await this.repo!.commit({ message: 'Board: new order', plan: raw => arrange(raw, names) })) }
   /** Put someone on the board, or change their photo or their locked email. The photo has already been cropped and stripped. */
-  async person(who: { name: string; host?: boolean; mail?: string }, face?: Uint8Array<ArrayBuffer>) {
+  async person(who: { name: string; host?: boolean; mail?: string; fresh?: boolean }, face?: Uint8Array<ArrayBuffer>) {
     const hash = face && [...new Uint8Array(await crypto.subtle.digest('SHA-256', face))].slice(0, 4).map(b => b.toString(16).padStart(2, '0')).join('')
     this.show(await this.repo!.commit({ message: `Board: ${who.name}`, plan: raw => putPerson(raw, who, hash), photos: face ? [{ key: 'face', bytes: () => face }] : [] }))
   }

@@ -21,15 +21,17 @@
   let { world, who, file, onsaved, onsend, draft, onoff, onclose, taken = [], mails = false }: { /** Ask for an email too. */ mails?: boolean; world: World; who?: { name: string; host?: boolean }; file?: File; onsaved?: (name: string) => void; onsend?: (d: Draft) => void; draft?: Draft; onoff?: (name: string) => void; onclose: () => void; taken?: string[] } = $props()
   // svelte-ignore state_referenced_locally
   const back = draft, gate = back?.gate ?? new Gate(world), open = (p: { blob: Blob; w: number; h: number }) => ({ ...p, url: URL.createObjectURL(p.blob) })
-  let name = $state(back?.name ?? ''), mail = $state(back?.mail ?? ''), pic = $state.raw(back?.pic && open(back.pic)), crop = $state.raw<Box | undefined>(back?.crop), shot = $state(''), reading = $state(false), saving = $state(false), error = $state(back?.error ?? ''), field = $state<HTMLInputElement>(), box = $state<HTMLElement>(), gone = false
+  let name = $state(back?.name ?? ''), mail = $state(back?.mail ?? ''), pic = $state.raw(back?.pic && open(back.pic)), crop = $state.raw<Box | undefined>(back?.crop), shot = $state(''), reading = $state(false), saving = $state(false), error = $state(back?.error ?? ''), field = $state<HTMLInputElement>(), post = $state<HTMLInputElement>(), box = $state<HTMLElement>(), gone = false
   // While someone types, the name and the buttons matter more than the photo above them.
   /** Said in the empty box itself, so nothing moves. */
   const NAME = 'Type a name.'
-  const see = () => { if (!box) return; const said = box.querySelector('[role=alert]'); if (said) reveal(said, field ?? said); else reveal(box, field && document.activeElement === field ? field : box) }
+  /** The box being typed in. */
+  const typing = () => [...box?.querySelectorAll<HTMLElement>('input:not(.sr)') ?? []].find(i => i === document.activeElement)
+  const see = () => { if (!box) return; const said = box.querySelector('[role=alert]'); if (said) reveal(said, typing() ?? field ?? said); else reveal(box, typing() ?? box) }
   // The sheet makes room when the keyboard comes up; look again once it has.
   $effect(() => {
     const v = visualViewport; let wait = 0
-    const up = () => { clearTimeout(wait); wait = window.setTimeout(() => { if (document.activeElement === field) see() }, 120) }
+    const up = () => { clearTimeout(wait); wait = window.setTimeout(() => { if (typing()) see() }, 120) }
     v?.addEventListener('resize', up); return () => { clearTimeout(wait); v?.removeEventListener('resize', up) }
   })
   $effect(() => { if (gate.view === 'locked') tick().then(() => { const u = box?.previousElementSibling; if (u) reveal(u) }) })
@@ -38,6 +40,8 @@
     reading = true; error = ''; await tick(); see()
     try { const p = await prepare(f), blob = new Blob([p.bytes], { type: 'image/jpeg' }); if (pic) URL.revokeObjectURL(pic.url); crop = undefined; pic = open({ blob, w: p.w, h: p.h }) } catch (e) { error = say(e) } finally { reading = false; await tick(); see() }
   }
+  /** What this form has tried to save. Its answer can be lost though it landed, so trying again must send the very same. */
+  let tried = '', sealed = { text: '', mail: '' }
   async function send() {
     const called = who?.name ?? cleanName(name)
     saving = true; error = ''
@@ -46,7 +50,8 @@
       if (gone) return
       if (onsend) return onsend({ name: called, who, pic: pic && { blob: pic.blob, w: pic.w, h: pic.h }, crop, face, mail: mail.trim() || undefined, gate })
       if (face) shot = URL.createObjectURL(new Blob([face], { type: 'image/jpeg' }))
-      await gate.person({ name: called, host: who?.host, mail: mail.trim() ? await seal(mail.trim()) : undefined }, face)
+      const text = mail.trim(); if (text && sealed.text !== text) sealed = { text, mail: await seal(text) }
+      tried = called; await gate.person({ name: called, host: who?.host, mail: text ? sealed.mail : undefined, fresh: !who }, face)
       if (!gone) onsaved?.(called)
     } catch (e) { error = say(e); gate.problem(e) } finally { saving = false; if (shot) URL.revokeObjectURL(shot); shot = ''; await tick(); if (error) see() }
   }
@@ -54,7 +59,7 @@
     if (saving || reading || gate.busy) return
     if (!who && !cleanName(name)) { error = NAME; name = ''; field?.focus({ preventScroll: true }); return }
     // Saving over somebody would swap their photo for this one.
-    const there = who ? undefined : [...board(world.log, world.run).filter(f => f.saved).map(f => f.name), ...taken].find(n => sameName(n, cleanName(name)))
+    const there = who || tried && sameName(tried, cleanName(name)) ? undefined : [...board(world.log, world.run).filter(f => f.saved).map(f => f.name), ...taken].find(n => sameName(n, cleanName(name)))
     if (there) { error = `${there} is already a member.`; field?.focus({ preventScroll: true }); await tick(); see(); return }
     if (mail.trim() && !isEmail(mail.trim())) { error = 'Check the email.'; await tick(); see(); return }
     error = ''
@@ -75,8 +80,8 @@
 <div class={["person", saving && !onsend && "away"]} bind:this={box} hidden={gate.view === 'locked'}>
   {#if saving && !onsend}<div class="face"><Portrait name={who?.name ?? cleanName(name)} photo={shot || undefined} busy /></div>{/if}
   {#if pic}{#key pic.url}<Crop src={pic.url} w={pic.w} h={pic.h} bind:crop />{/key}{:else if reading}<div class="wait"></div>{/if}
-  {#if !who}<input bind:this={field} bind:value={name} aria-label="Their first name" class={{ missing: error === NAME }} placeholder={error === NAME ? NAME : 'First name'} maxlength="40" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" readonly={saving} enterkeyhint="done" oninput={() => error = ''} onkeydown={e => { if (e.key === 'Enter') { e.preventDefault(); save() } }} />
-    {#if mails}<input type="email" bind:value={mail} aria-label="Their email, to hear about new runs" placeholder="Email for new runs" maxlength="254" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" readonly={saving} enterkeyhint="done" oninput={() => error = ''} onkeydown={e => { if (e.key === 'Enter') { e.preventDefault(); save() } }} />{/if}{/if}
+  {#if !who}<input bind:this={field} bind:value={name} aria-label="Their first name" class={{ missing: error === NAME }} placeholder={error === NAME ? NAME : 'First name'} maxlength="40" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" readonly={saving} enterkeyhint={mails ? 'next' : 'done'} oninput={() => error = ''} onkeydown={e => { if (e.key === 'Enter') { e.preventDefault(); if (post) post.focus(); else save() } }} />
+    {#if mails}<input type="email" bind:this={post} bind:value={mail} aria-label="Their email, to hear about new runs" placeholder="Email for new runs" maxlength="254" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" readonly={saving} enterkeyhint="done" oninput={() => error = ''} onkeydown={e => { if (e.key === 'Enter') { e.preventDefault(); save() } }} />{/if}{/if}
   <div class="acts">
     <label class={["btn plain", (!who || pic || reading) && "full", (reading || saving) && "off"]}>{reading ? 'Reading' : pic ? 'Another photo' : who ? 'Choose photo' : 'Add photo'}<input class="sr" type="file" accept="image/*" disabled={reading || saving} onchange={e => { read(e.currentTarget.files?.[0]); e.currentTarget.value = '' }} /></label>
     {#if !who || pic || reading}<button type="button" class="btn" disabled={saving || reading || !!gate.busy} onclick={save}>Save</button>{/if}

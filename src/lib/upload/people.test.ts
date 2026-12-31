@@ -59,3 +59,12 @@ test('the board keeps the order it was given, hosts and all, once both hosts are
   const at = (names: string[]) => board(cleanLog({ version: 1, entries: old.entries, planned: [], people: names.map(name => ({ id: name.toLowerCase(), name })) }, net), runs).map(f => f.name)
   expect(at(['Dom', 'Hal', 'Zed', 'Harry'])).toEqual(['Dom', 'Hal', 'Zed', 'Harry', 'Sam']); expect(at(['Dom', 'Hal'])).toEqual(['Harry', 'Hal', 'Dom', 'Sam'])
 })
+
+test('two friends with one name: the second is refused, and a save whose answer was lost goes through again', () => {
+  const none = { version: 1, planned: [], entries: [], people: [] } as any
+  const one = putPerson(none, { name: 'Sam', mail: 'A', fresh: true }, 'aaaa').log as any
+  expect(putPerson(one, { name: 'Sam', mail: 'A', fresh: true }, 'aaaa').log.people).toEqual(one.people)
+  expect(() => putPerson(one, { name: 'sam', mail: 'B', fresh: true })).toThrow('Sam is already a member.')
+  expect(() => putPerson(one, { name: 'sam', fresh: true }, 'bbbb')).toThrow('Sam is already a member.')
+  expect((putPerson(one, { name: 'Sam', mail: 'B' }, 'bbbb').log as any).people[0]).toMatchObject({ mail: 'B', photo: expect.stringContaining('bbbb') })
+})
