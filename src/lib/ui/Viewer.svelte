@@ -55,9 +55,9 @@
 </dialog>
 <style>
   dialog { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--card); color: var(--ink); overflow: hidden }
-  dialog:focus { outline: none } dialog[open] { display: grid; grid-template-rows: auto 1fr auto }
+  dialog:focus { outline: none } dialog[open] { display: grid; grid-template: auto 1fr auto / minmax(0, 1fr) }
   header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .7rem 1rem }
-  header p { margin: 0; display: grid; min-width: 0 } header b { font-size: 1.4rem; line-height: 1.15 }
+  header p { margin: 0; display: grid; min-width: 0 } header b { font-size: 1.4rem; line-height: 1.15; overflow-wrap: anywhere }
   .track { display: flex; min-height: 0; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; outline-offset: -4px }
   .track::-webkit-scrollbar { display: none }
   figure { flex: 0 0 100%; min-width: 0; margin: 0; padding: .5rem 1rem; display: grid; grid-auto-rows: max-content; justify-items: center; align-content: center; scroll-snap-align: center; scroll-snap-stop: always; container-type: size }
@@ -75,4 +75,6 @@
   .stop.has { opacity: 1 }
   .here { position: absolute; top: 4px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; border: 4px solid var(--ink); background: var(--card); transition: left .2s }
   .ends { display: flex; justify-content: space-between; gap: .5rem; font-size: .9rem; line-height: 1.15 } .ends span:last-child { text-align: right }
+  /* On a narrow phone, or with large text, the two ends of the run go under the buttons, where there is room for them. */
+  @media (max-width: 24.4em) { footer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .5rem .8rem } .where { display: contents } .rail { grid-area: 1 / 2 } .ends { grid-area: 2 / 1 / auto / -1 } }
 </style>

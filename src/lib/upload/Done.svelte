@@ -41,6 +41,7 @@
   const orphan = $derived(entry ? undefined : Object.keys(drafts).find(k => drafts[k]?.run === id && !mine.some(e => e.id === k)))
   const unsent = $derived(editable.findLast(e => drafts[e.id]?.photos)?.id ?? orphan), form = $derived(unsent ? drafts[unsent] : editable.map(e => drafts[e.id]).find(d => d?.ready))
 
+  const rest = $derived(editable.filter(e => e.id !== unsent))
   const ready = (what: 'edit' | 'photos' | 'date', then: () => void) => { if (busy) return; pressed = what; delete trouble[id]; return gate.ready(then) }
   /** The button just pressed may be gone: keep the keyboard in this run. */
   async function land() { await tick(); if (document.activeElement === document.body) box?.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true }) }
@@ -108,7 +109,8 @@
           {#if !done}<button class="btn plain" disabled={!!busy} onclick={() => ready('date', () => view = 'date')}>{label('date', plan ? 'Change date' : 'Set a date')}</button>{/if}
           {#if !fresh && !unsent && last}{@render photos(last, !done)}{/if}
           {#if slip && !fresh}<button class="btn plain" disabled={!!busy} onclick={takeBack}>Undo</button>{/if}
-          {@render edits(editable.filter(e => e.id !== unsent))}
+          <!-- The Edits of a run done over several days go in pairs of their own. -->
+          {#if rest.length && rest.length % 2 === 0}<div class="acts edits">{@render edits(rest)}</div>{:else}{@render edits(rest)}{/if}
         {/if}
       </div>
       {#if trouble[id] || failed[id] || gate.error}<p class="problem" role="alert" {@attach seen}>{trouble[id] || failed[id] || gate.error}</p>
@@ -146,6 +148,7 @@
     .danger { color: var(--signal) } .btn.stop { background: var(--signal); color: var(--page) }
     .problem { color: var(--signal); font-weight: 600 } .problem:empty { display: none }
   }
+  .edits, .acts > :nth-child(odd):has(+ .edits) { grid-column: 1 / -1 }
   .body > .problem { margin-top: .7rem }
   /* Something is being saved: the button breathes until it is. */
   .acts > .going { opacity: 1; animation: going .7s ease-in-out infinite alternate } @keyframes going { to { opacity: .4 } }

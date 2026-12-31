@@ -63,6 +63,9 @@ export function gaps(done: Stretch[], end: number): Stretch[] {
   return out
 }
 
+/** Why a run cannot be planned for this day. */
+export const planProblem = (d: string, today: string) => !isDate(d) ? 'Choose a date.' : d < today ? 'That date has passed.' : ''
+
 /** Why it cannot be saved. */
 export function problem(f: Form, last: string): string {
   const date = fullYear(f.date), done = spans(f.parts)

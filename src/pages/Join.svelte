@@ -63,7 +63,7 @@
             <div class="people">{#each who as f (f.name)}<span><Portrait name={f.name} photo={f.photo} /><b>{f.name}</b></span>{/each}</div>
             <p>Harry and Hal are running every Tube, DLR, Overground and Elizabeth line, with a selfie at every station.</p>
           </div>
-          {#await geo then g}{#if g}<div class="route"><RoutePreview {world} {run} route={g.line} part={bit} bare /><Gpx id={run.id} whole={!isWhole(run, ...bit)} /></div>{/if}{/await}
+          {#await geo then g}{#if g}<div class={["route", stage - head - acts - foot < 220 && "none"]}><RoutePreview {world} {run} route={g.line} part={bit} bare /><Gpx id={run.id} whole={!isWhole(run, ...bit)} /></div>{/if}{/await}
         </article>
       {:else}<h1 class="lost">This link does not match a run</h1><a class="btn" href="#/">See the map</a>{/if}
     </div></Sheet>
@@ -77,10 +77,12 @@
   header { padding: 1.4rem 1.4rem 1.1rem } header p { margin-top: .9rem; font-size: 1.125rem; font-weight: 500; line-height: 1.4 } strong { font-weight: 680 }
   .route { position: relative } .route > :global(.btn) { position: absolute; right: 12px; bottom: 12px; min-height: 44px; background: light-dark(var(--page), var(--soft)); color: var(--ink) }
   .foot { position: relative; display: grid; gap: 1.2rem; padding: 1.4rem; --soft: var(--tint) } .note:empty { position: absolute } .reply { margin-top: .5rem; font-weight: 680 !important; user-select: all; -webkit-user-select: all } .foot p { font-weight: 500; line-height: 1.4 }
-  .people { display: flex; flex-wrap: wrap; gap: .7rem 1rem } .people > span { display: grid; justify-items: center; gap: .35rem; width: 60px; line-height: 1.2 } .people b { max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500 }
+  .people { display: flex; flex-wrap: wrap; gap: .7rem 1rem } .people > span { display: grid; justify-items: center; gap: .35rem; width: 60px; line-height: 1.2 } .people b { max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500 }
   .acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; padding: 0 1.4rem } .acts > .btn { min-height: 52px; padding-inline: .6rem }
   /* On a laptop the map gives way, so the buttons are never cut off. */
   @media (min-width: 760px) { .route > :global(a:first-child) { height: max(76px, var(--room) - 24px - 2.8rem) } }
   @media (min-width: 760px) and (max-height: 800px) { .pad { padding: 1rem } h1 { font-size: 2.2rem } header { padding-block: 1.2rem 1rem } .acts > .btn { min-height: 48px } header p { margin-top: .7rem } .foot { gap: 1rem; padding-block: 1.1rem } .route > :global(a:first-child) { height: max(76px, var(--room) - 24px - 2rem) } }
+  /* Too short to show a route: only its button is left. */
+  @media (min-width: 760px) { .none > :global(a:first-child) { display: none } .none { padding: 0 1.4rem 1.4rem } .none > :global(.btn) { position: static; width: 100%; min-height: 48px } }
   @media (max-width: 759px) { .pad { padding: .6rem .8rem 1rem } }
 </style>

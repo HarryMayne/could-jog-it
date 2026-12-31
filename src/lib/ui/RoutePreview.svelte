@@ -15,7 +15,7 @@
   const shape = $derived.by(() => { let s = 90, n = -90, w = 180, e = -180; for (const [a, o] of some ? mine.map(s => [s.lat, s.lon]) : route) { s = Math.min(s, a); n = Math.max(n, a); w = Math.min(w, o); e = Math.max(e, o) } return Math.max(bare ? 1.35 : .85, Math.min(1.65, (e - w) * .62 / Math.max(n - s, 1e-5))) })
   $effect(() => {
     if (!canvas || route.length < 2) return
-    const v = new RouteView(canvas, { route, stops: mine, part: metres, inset: bare ? { top: 34, right: 44, bottom: 72, left: 44 } : { top: 48, right: 46, bottom: 84, left: 46 }, still: true })
+    const v = new RouteView(canvas, { route, stops: mine, part: metres, inset: bare ? canvas.clientHeight < 160 ? { top: 20, right: 44, bottom: 20, left: 44 } : { top: 34, right: 44, bottom: 72, left: 44 } : { top: 48, right: 46, bottom: 84, left: 46 }, still: true })
     let on = true; const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); loadWide().then(d => { if (on) v.setWide(d) }).catch(() => {}) } }, { rootMargin: '300px' }); io.observe(canvas)
     return () => { on = false; io.disconnect(); v.destroy() }
   })

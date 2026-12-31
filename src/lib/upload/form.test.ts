@@ -1,11 +1,18 @@
 // What is typed in the form: reading it, checking it, and a draft carried on after the run was changed on another phone.
 import { expect, test } from 'vitest'
 import type { Entry } from '../types'
-import { blank, fullYear, gaps, kilometres, minutesOf, problem, rebase, toEntry, unread } from './form'
+import { blank, fullYear, gaps, kilometres, minutesOf, planProblem, problem, rebase, toEntry, unread } from './form'
 const base: Entry = { id: 'a', runId: 'r', date: '2027-01-02', done: [[0, 6]], guests: [{ name: 'Dom', from: 0, to: 6 }], photos: [], note: 'Cold.' }
 const form = (e: Partial<Entry> = {}, more = {}) => ({ ...blank({ ...base, ...e }), ...more })
 const said = (f: ReturnType<typeof form>) => problem(f, '2027-01-02')
 const shot = (n: number, caption?: string, station?: string) => ({ src: `photos/a/${n}.jpg`, w: 3, h: 4, caption, station })
+
+test('a run is planned for a real day, from today on', () => {
+  const said = (typed: string) => planProblem(fullYear(typed), '2027-04-10')
+  for (const d of ['2027-04-10', '2028-02-29', '0027-05-02']) expect(said(d), d).toBe('')
+  for (const d of ['', '20275-05-02', '2027-02-29']) expect(said(d), d).toBe('Choose a date.')
+  for (const d of ['2027-04-09', '0275-05-02']) expect(said(d), d).toBe('That date has passed.')
+})
 
 test('a distance with its unit is a distance', () => {
   for (const [s, n] of [['5.7', 5.7], ['5,7', 5.7], ['5.7km', 5.7], [' 5.7 KM ', 5.7], ['.5', .5], ['5.', 5], ['', undefined], ['0', undefined]] as const) expect(kilometres(s), s).toBe(n)

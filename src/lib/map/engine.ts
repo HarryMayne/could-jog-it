@@ -253,6 +253,9 @@ export class MapEngine {
     add(c, 'wheel', (e: WheelEvent) => { e.preventDefault(); const p = pos(e), k = e.deltaMode ? 16 : 1; this.wheelEnd = performance.now() + 200; clearTimeout(this.wheelTimer); this.wheelTimer = window.setTimeout(() => this.wake(), 220); this.vel = { x: 0, y: 0 }; this.zoomAt(p.x, p.y, Math.exp(-clamp(e.deltaY * k, -120, 120) * (e.ctrlKey ? .012 : .0028))) }, { passive: false })
     // Safari ignores touch-action over the sheet and zooms the whole page, with no way back from the map. Photos still zoom, and a page that is already zoomed can be pinched back.
     add(document, 'gesturestart', (e: Event) => { if (!(e.target as Element | null)?.closest?.('dialog') && (visualViewport?.scale ?? 1) < 1.02) e.preventDefault() }, { passive: false })
+    // A pinch on a laptop's trackpad comes as a wheel with Control down, though nobody is holding the key. Off the map it would zoom the page, for the same reasons. Holding the key and turning a wheel still does.
+    let ctrl = false; for (const k of ['keydown', 'keyup']) add(window, k, (e: KeyboardEvent) => { ctrl = e.ctrlKey }); add(window, 'blur', () => { ctrl = false })
+    add(document, 'wheel', (e: WheelEvent) => { if (e.ctrlKey && !ctrl && !(e.target as Element | null)?.closest?.('dialog') && (visualViewport?.scale ?? 1) < 1.02) e.preventDefault() }, { passive: false })
     // New starting points for the fingers, each time one lands or lifts.
     let step = 0, judged = false
     const settle = () => { judged = false; for (const q of this.ptr.values()) { q.x0 = q.x; q.y0 = q.y; q.far = 0 } }

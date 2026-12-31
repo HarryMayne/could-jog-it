@@ -21,11 +21,12 @@
   import Faces from './Faces.svelte'
   import { isWhole, lineStyle, nextRun, runName, copy, shots, stretch } from './helpers'
   import Snap from './Snap.svelte'
-  let { world, progress }: { world: World; progress: Progress } = $props()
+  let { world, progress, open = $bindable(null) }: { world: World; progress: Progress; /** Whose tile is open. */ open?: string | null } = $props()
   // svelte-ignore state_referenced_locally
   const gate = new Gate(world)
   let form = $state.raw<{ who?: Draft['who']; file?: File; draft?: Draft }>(), left = false
   onDestroy(() => { left = true })
+  if (untrack(() => open)) gate.warm()
   const marks = $derived(new Map(jobs.map(j => [j.name, j.mark])))
   const faces = $derived.by(() => {
     let l = board(world.log, world.run)
@@ -38,7 +39,7 @@
     return l
   })
   const next = $derived(nextRun(world, progress)?.run), todo = $derived(world.net.runs.filter(r => !progress.runsDone.has(r.id)).sort((a, b) => a.order - b.order))
-  let open = $state<string | null>(null), inviting = $state(false), sure = $state(false), runId = $state(''), said = $state(''), told = $state(''), page = $state<HTMLElement>(), sharing = false, at = 0, fade: ReturnType<typeof setTimeout> | undefined
+  let inviting = $state(false), sure = $state(false), runId = $state(''), said = $state(''), told = $state(''), page = $state<HTMLElement>(), sharing = false, at = 0, fade: ReturnType<typeof setTimeout> | undefined
   const adding = $derived(!!form && !form.who)
   const canInvite = (f: Face) => !f.host && todo.length > 0
   const photo = (x: Did) => shots(x.run, x.entry).filter(s => !s.loose && s.at >= Math.min(x.guest.from, x.guest.to) && s.at <= Math.max(x.guest.from, x.guest.to)).at(-1)?.photo

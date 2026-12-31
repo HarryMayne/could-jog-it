@@ -3,6 +3,7 @@
   import type { Run } from '../types'
   import type { PhotoRepo } from './github'
   import { forgetTaps, tapsFor } from './coming.svelte'
+  import { fullYear, planProblem } from './form'
   import { setPlan, withTaps, type RawLog } from './log'
   import { say, today } from './names'
   import { seen } from './Unlock.svelte'
@@ -22,10 +23,10 @@
       onclose()
     } catch (e) { error = say(e); onproblem(e) } finally { busy = false }
   }
-  function submit(e: SubmitEvent) { e.preventDefault(); if (date) put(date); else error = 'Choose a date.' }
+  function submit(e: SubmitEvent) { e.preventDefault(); date = fullYear(date); error = planProblem(date, today()); if (!error) put(date) }
 </script>
-<form onsubmit={submit}>
-  <label class="field"><span>Date</span><input type="date" bind:value={date} min={today()} /></label>
+<form novalidate onsubmit={submit}>
+  <label class="field"><span>Date</span><input type="date" bind:value={date} min={today()} max="9999-12-31" onblur={() => date = fullYear(date)} /></label>
   <div class="acts">
     <button class="btn" disabled={busy || !!waiting}>{busy || waiting ? 'Saving' : 'Save'}</button>
     <button type="button" class="btn plain" disabled={busy} onclick={onclose}>Cancel</button>

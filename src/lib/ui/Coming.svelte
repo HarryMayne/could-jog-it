@@ -78,7 +78,9 @@
   section { display: flex; flex-direction: column; gap: 1.1rem; min-width: 0 } h3 { margin: 0 0 -.4rem; font-size: 1.1rem; font-weight: 620 } p { font-weight: 500 }
   .people { display: grid; grid-template-columns: repeat(auto-fill, 60px); gap: .8rem 1rem }
   .tile { display: grid; align-content: start; justify-items: center; gap: .35rem; width: 60px; padding: 0; border: 0; border-radius: 18px; background: none; color: inherit; line-height: 1.2; text-align: center } button.tile { cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
-  .tile b { max-width: 74px; overflow: hidden; text-overflow: ellipsis; font-size: 1rem; font-weight: 500; white-space: nowrap }
+  .tile b { max-width: 68px; overflow: hidden; text-overflow: ellipsis; font-size: 1rem; font-weight: 500; white-space: nowrap }
+  /* Beside the map six fit in a row, so two of us, three friends and Add stay together. */
+  @media (min-width: 760px) { .people { column-gap: 5.5px } .tile b { max-width: 60px; font-size: .92rem } }
   .pic { display: block; position: relative; width: 100%; transition: scale .3s var(--spring) } button:active > .pic { scale: .94 } .pic > :global(.portrait) { transition: opacity .2s } .out .pic > :global(.portrait) { opacity: .6 }
   /* In: full strength, with a tick. */
   i { position: absolute; right: -4px; bottom: -2px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px var(--page); animation: pop .3s var(--spring) } @keyframes pop { from { scale: 0 } }

@@ -37,7 +37,7 @@
 {#snippet block(some: Shot[], from: number)}{@const lead = first(some.length)}<div class="wall" class:top={early && !from}>{#each some as p, n (p.entry.id + p.photo.src)}<button onclick={() => open = from + n} style="grid-column:span {lead[n] ?? 3}" aria-label="Open photo: {p.loose ? 'Near ' : ''}{stName(world, p.run.stations[Math.floor(p.at)])}, {dayMonth(p.entry.date)}"><Snap photo={p.photo} alt="" /></button>{/each}</div>{/snippet}
 {#if open !== null}<Viewer {world} shots={wall} start={open} dated onclose={() => open = null} />{/if}
 <style>
-  .say { font-size: clamp(2.1rem, 9.2vw, 2.7rem); line-height: 1.06; font-variant-numeric: tabular-nums }
+  .say { font-size: clamp(2.1rem, 9.2vw, 2.6rem); line-height: 1.06; font-variant-numeric: tabular-nums }
   .after { margin-top: 1.2rem }
   .wall { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin-top: 1.2rem; border-radius: 26px; overflow: hidden } .top { margin-top: 0 }
   .wall button { min-width: 0; padding: 0; border: 0; background: none; overflow: hidden; cursor: zoom-in } .wall button:focus-visible { outline-offset: -4px } .wall :global(img), .wall :global(.broken) { aspect-ratio: 1; border-radius: 0; transition: scale .5s var(--spring) } .wall button:hover :global(img) { scale: 1.06 }
