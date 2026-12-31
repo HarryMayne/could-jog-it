@@ -39,7 +39,7 @@
     put(n, !off, off && sameName(mine, n) && invited)
   }
   function again() { delete failed[run.id]; flush() }
-  function added(n: string) { extra = [...extra, n]; closed(); if (!has(n)) pick(n); else am(n) }
+  function added(n: string) { extra = [...extra, n]; closed(); if (!has(n)) face(n); else am(n) }
   function closed() { adding = false; plus?.focus({ preventScroll: true }) }
   async function fresh() { adding = true; await tick(); if (box) reveal(box) }
   onMount(() => gate.warm())

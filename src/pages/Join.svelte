@@ -52,8 +52,11 @@
   let sent = $state<string[]>((() => { try { const a = JSON.parse(localStorage.getItem(SAID)!); return Array.isArray(a) ? a.map(String) : [] } catch { return [] } })()), how = $state<'copied' | 'failed'>()
   /** Pressed before the runs were here: it counts once they are. */
   let early = $state(false)
+  /** Accepted just now: only the button says so, as a shorter heading would move it. */
+  let pressed = $state(false)
   $effect(() => { if (early && logs.at !== 'loading') untrack(() => { early = false; if (!ran && !missed && !several) yes() }) })
   async function yes() {
+    pressed = true
     if (logs.at === 'loading' && !plan) { early = true; return }
     // With a date there is a list to be on.
     if (one && plan) {
@@ -75,7 +78,7 @@
       {#if run && line}
         <article class="on-line" style="{lineStyle(line)};--room:{stage - head - acts - foot}px">
           <header bind:offsetHeight={head}>
-            <h1>{#if ran}This was run on {dayMonth(ran.date)}{:else if missed}This run was planned for {dayMonth(missed)}{:else if mine && (anyone || several) || one && said(one) && !unsaved(id, one)}You’re in{:else if anyone}Join us{:else}{names ? `${names}, do` : 'Do'} you accept the challenge?{/if}</h1>
+            <h1>{#if ran}This was run on {dayMonth(ran.date)}{:else if missed}This run was planned for {dayMonth(missed)}{:else if mine && (anyone || several) || one && !pressed && said(one) && !unsaved(id, one)}You’re in{:else if anyone}Join us{:else}{names ? `${names}, do` : 'Do'} you accept the challenge?{/if}</h1>
             <p><strong>{where}</strong><br />{lineName(line)}, {n1(stretchKm(world, run, ...bit))} km{#if date}<br />{longDate(date)}{:else if late && !ran && !missed}<br />&nbsp;{/if}</p>
           </header>
           {#if !anyone && !several}
