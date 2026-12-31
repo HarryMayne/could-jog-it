@@ -1,5 +1,12 @@
-{"title": "Docks all the way to Woolwich", "blurb": "Past the Tower and one dock after another from St Katharine to the Royals, through Thames Barrier Park, then under the river to Woolwich.", "highlights": ["St Katharine Docks", "Shadwell Basin", "East India Dock Basin", "Royal Victoria Dock", "Thames Barrier Park", "Woolwich Foot Tunnel"], "warnings": ["St Dunstan in the East garden is locked at night; St Dunstan's Hill goes round it.", "Lift works may close the Woolwich Foot Tunnel at times. Check the Royal Greenwich website; the free ferry is the alternative.", "Thames Barrier Park is open from dawn until dusk.", "The river path at King Edward Memorial Park is open 09:00 to 21:00.", "East India Dock Basin is open 08:30 to 21:00, or until dusk if earlier."],
-"points":[
+{
+"title": "Docks all the way to Woolwich",
+"blurb": "Past the Tower and one dock after another from St Katharine to the Royals, through Thames Barrier Park, then under the river to Woolwich.",
+"highlights": ["St Katharine Docks", "Shadwell Basin", "East India Dock Basin", "Royal Victoria Dock", "Thames Barrier Park", "Woolwich Foot Tunnel"],
+"warnings": ["St Dunstan in the East garden is locked at night; St Dunstan's Hill goes round it.", "Lift works may close the Woolwich Foot Tunnel at times. Check the Royal Greenwich website; the free ferry is the alternative.", "Thames Barrier Park is open from dawn until dusk.", "The river path at King Edward Memorial Park is open 09:00 to 21:00.", "East India Dock Basin is open 08:30 to 21:00, or until dusk if earlier."],
+"local": [
+ {"why": "Bramwell Way, not the main road", "km": [15.66, 16.2], "from": [51.502236, 0.03239], "to": [51.502507, 0.039859], "via": [[51.502445, 0.03477], [51.502423, 0.036273], [51.5023, 0.037206]]},
+ {"why": "Shirley Street and Tarling Road to the dock, not Silvertown Way and a loop east", "km": [11.3, 12.75], "from": [51.513678, 0.009231], "to": [51.507934, 0.016751], "via": [[51.512338, 0.013392], [51.508711, 0.015236], [51.508275, 0.016403]]}],
+"points": [
 ["s", "bank", 51.51335, -0.08865],
 ["v", 51.5098, -0.0825, "St Dunstan in the East"],
 ["v", 51.5069, -0.0733, "St Katharine Docks"],
@@ -22,8 +29,7 @@
 ["v", 51.5084, 0.0034, "East India Dock Basin"],
 ["v", 51.5118, 0.0059, "City Island"],
 ["s", "canning-town", 51.5142, 0.0073],
-["v", 51.5118, 0.0152, "Keir Hardie Park"],
-["v", 51.5091, 0.018, "Royal Victoria footbridge"],
+["v", 51.51152, 0.01394, "Jude Street"],
 ["v", 51.5078, 0.0168, "Royal Victoria Dock"],
 ["v", 51.5054, 0.02, "South side of the dock"],
 ["v", 51.5054, 0.0245, "Dockside"],
@@ -31,6 +37,7 @@
 ["v", 51.4988, 0.028, "Royal Wharf riverside"],
 ["v", 51.4996, 0.0345, "Thames Barrier Park"],
 ["s", "pontoon-dock", 51.5022, 0.0321],
+["v", 51.50242, 0.03631, "Bramwell Way"],
 ["s", "london-city-airport", 51.5031, 0.0487],
 ["v", 51.5024, 0.0525, "Newland Street"],
 ["v", 51.502, 0.059, "Brixham Street"],
@@ -38,4 +45,5 @@
 ["v", 51.4985, 0.0617, "Woolwich Foot Tunnel"],
 ["v", 51.4949, 0.0665, "Woolwich riverside"],
 ["v", 51.495, 0.0703, "Royal Arsenal pier"],
-["s", "woolwich-arsenal", 51.4902, 0.0689]]}
+["s", "woolwich-arsenal", 51.4902, 0.0689]]
+}

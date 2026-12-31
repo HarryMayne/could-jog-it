@@ -1,4 +1,9 @@
 {"title": "Down the Pinn, up the Hill", "blurb": "Along the River Pinn and through Swakeleys Park, then over the top of Harrow on the Hill.", "highlights": ["River Pinn", "Swakeleys Park", "Roxbourne Park", "St Mary's Church, Harrow", "Grove Open Space"], "warnings": [],
+"local":[
+{"why": "To the door of Hillingdon", "km": [2.839, 2.846], "from": [51.55373, -0.44854], "to": [51.55373, -0.44854], "via": [[51.553886, -0.449605]]},
+{"why": "To the door of Ruislip Manor", "km": [9.52, 9.538], "from": [51.57375, -0.413195], "to": [51.57375, -0.413195], "via": [[51.57325, -0.413042]]},
+{"why": "Straight through Ickenham and Kingsend", "km": [5.621, 6.448], "from": [51.562185, -0.44201], "to": [51.5654, -0.44284], "via": [[51.563518, -0.442633]]},
+{"why": "Straight through Ickenham and Kingsend", "km": [7.719, 8.815], "from": [51.571988, -0.431369], "to": [51.57153, -0.42152], "via": [[51.572094, -0.422749], [51.572151, -0.42154]]}],
 "points":[
 ["s", "uxbridge", 51.546303, -0.478403],
 ["v", 51.5512, -0.4615, "River Pinn"],

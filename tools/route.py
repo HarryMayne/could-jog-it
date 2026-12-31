@@ -3,6 +3,7 @@
 
     uv run --with requests --with pillow --with certifi python tools/route.py build <run-id>
     uv run ... python tools/route.py preview <run-id> OUT.png [--km 2-5] [--zoom 16]
+    uv run ... python tools/route.py tidy [--write]   # cut little out-and-back stubs, after build and patch
     uv run ... python tools/route.py index            # rebuild public/data/routes.json
     uv run ... python tools/route.py patch <run-id>... --osm FILE.osm.pbf   # mend the built line, no server: see route_local.py
 
@@ -99,6 +100,25 @@ def patch(a):
         was = rl.climb(line)
         for fix in sorted(spec.get('local', []), key=lambda f: -f['km'][1]): line = rl.mend(walker, line, fix)
         finish(rid, spec, run, pts, [(o, l, h) for l, o, h in line], geo['ascent']+round(rl.climb(line)-was))
+def trim(line, stations, most=50, door=260):
+    """Cut the stubs a pin just off the line leaves: out along a path and straight back. Not the ones near a station: its door can be 200 m from its pin."""
+    line, cut, i = list(line), [], 1
+    while i < len(line)-1:
+        k, out = 0, 0
+        while i-k-1 >= 0 and i+k+1 < len(line) and m(line[i-k-1][:2], line[i+k+1][:2]) < 4 and out+m(line[i-k][:2], line[i-k-1][:2]) <= most: out += m(line[i-k][:2], line[i-k-1][:2]); k += 1
+        if k and 6 < out and i-k > 0 and i+k < len(line)-1 and min(m(line[i][:2], s) for s in stations) > door:
+            cut.append((round(out), line[i][:2])); del line[i-k+1:i+k+1]; i = max(1, i-k)
+        else: i += 1
+    return line, cut
+def tidy(a):
+    import re, route_local as rl
+    for rid in a.run or sorted(RUN):
+        spec, run, pts = load(rid); geo = json.loads((ROOT/f'public/geo/{rid}.json').read_text())
+        line = [(float(x), float(y), float(h or 0)) for x, y, h in re.findall(r'<trkpt lat="([^"]+)" lon="([^"]+)">(?:<ele>([^<]+)</ele>)?', (ROOT/f'public/gpx/{rid}.gpx').read_text())]
+        new, cut = trim(line, [(ST[s]['lat'], ST[s]['lon']) for s in run['stations']])
+        if not cut: continue
+        print(rid, 'cut', ', '.join(f'{d} m at {q[0]:.5f},{q[1]:.5f}' for d, q in cut))
+        if a.write: finish(rid, spec, run, pts, [(o, l, h) for l, o, h in new], geo['ascent']+round(rl.climb(new)-rl.climb(line)))
 def index():
     out = {}
     for f in sorted((ROOT/'routes').glob('*.json')):
@@ -142,6 +162,7 @@ def preview(a):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); s = ap.add_subparsers(dest='c', required=True)
     b = s.add_parser('build'); b.add_argument('run'); s.add_parser('index')
+    t = s.add_parser('tidy'); t.add_argument('run', nargs='*'); t.add_argument('--write', action='store_true')
     l = s.add_parser('patch'); l.add_argument('run', nargs='+'); l.add_argument('--osm', required=True)
     p = s.add_parser('preview'); p.add_argument('run'); p.add_argument('out'); p.add_argument('--km'); p.add_argument('--zoom', type=int)
-    a = ap.parse_args(); patch(a) if a.c == 'patch' else build(a.run) if a.c == 'build' else index() if a.c == 'index' else preview(a)
+    a = ap.parse_args(); patch(a) if a.c == 'patch' else tidy(a) if a.c == 'tidy' else build(a.run) if a.c == 'build' else index() if a.c == 'index' else preview(a)

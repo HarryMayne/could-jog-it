@@ -1,7 +1,15 @@
-{"title": "Osterley and the airfield edge", "blurb": "", "highlights": [], "warnings": ["Draft route. Check pedestrian access before running.", "Stops short of Heathrow Terminals 2 & 3, as no way in on foot has been found."],
-"local":[
-{"why": "Round the footway that is shut for building works", "km": [11.1, 11.76], "from": [51.472485, -0.356279], "to": [51.470806, -0.364051], "via": [[51.47365, -0.3586], [51.47238, -0.36171], [51.47279, -0.36428]]}],
-"points":[
+{
+"title": "Osterley and the airfield edge",
+"blurb": "From Gunnersbury Park along the Grand Union Canal to Osterley, then through Hounslow and round the southern edge of Heathrow to Terminal 5.",
+"highlights": ["Gunnersbury Park", "Grand Union Canal", "Osterley Park", "Heathrow's southern edge"],
+"warnings": ["Draft route. Check pedestrian access before running.", "Stops short of Heathrow Terminals 2 & 3, as no way in on foot has been found."],
+"local": [
+ {"why": "To the door of South Ealing", "km": [2.234, 2.24], "from": [51.500712, -0.306554], "to": [51.500712, -0.306554], "via": [[51.501313, -0.307038]]},
+ {"why": "Hatton Road, not 2 km beside the A30", "km": [19.65, 22.6], "from": [51.466791, -0.422273], "to": [51.455012, -0.454147], "via": [[51.463886, -0.424405], [51.461564, -0.427918], [51.456403, -0.435479], [51.453391, -0.445415]]},
+ {"why": "Back streets and the Silver Jubilee Way path to Hatton Cross, not the A30, Donkey Wood and the trading estate", "km": [14.6, 19.6], "from": [51.473316, -0.387488], "to": [51.466608, -0.421971], "via": [[51.473584, -0.388809], [51.472179, -0.402767], [51.472339, -0.402901], [51.469963, -0.41326], [51.468538, -0.421693], [51.467623, -0.422915]]},
+ {"why": "Wesley Avenue and John Street, less of the Great West Road", "km": [13.35, 14.15], "from": [51.47394, -0.376684], "to": [51.47626, -0.384126]},
+ {"why": "Round the footway that is shut for building works", "km": [11.1, 11.76], "from": [51.472485, -0.356279], "to": [51.470806, -0.364051], "via": [[51.47365, -0.3586], [51.47238, -0.36171], [51.47279, -0.36428]]}],
+"points": [
 ["s", "acton-town"],
 ["v", 51.50081, -0.28741, "Gunnersbury Park"],
 ["s", "south-ealing", 51.50073, -0.30643],
@@ -13,10 +21,18 @@
 ["s", "osterley", 51.48086, -0.35239],
 ["s", "hounslow-east", 51.47269, -0.35645],
 ["s", "hounslow-central", 51.47108, -0.36705],
+["v", 51.47461, -0.38186, "Wesley Avenue"],
 ["s", "hounslow-west"],
-["v", 51.46217, -0.40383, "Donkey Wood"],
+["v", 51.47267, -0.39333, "Basildene Road"],
+["v", 51.4725, -0.39981, "Musquash Way"],
+["v", 51.47227, -0.40592, "Great South West Road"],
+["v", 51.47042, -0.41139, "Earhart Way"],
+["v", 51.46804, -0.41835, "Eastern Perimeter Road"],
 ["s", "hatton-cross", 51.46683, -0.42204],
+["v", 51.46307, -0.4256, "Hatton Road"],
 ["v", 51.45364, -0.44614, "Terminal 4 cycle path"],
+["v", 51.45352, -0.44716, "Stanwell Road"],
 ["s", "heathrow-terminals-2-and-3", 51.45752, -0.4612],
 ["v", 51.4607, -0.4759, "Southern perimeter path"],
-["s", "heathrow-terminal-5", 51.4722, -0.48972]]}
+["s", "heathrow-terminal-5", 51.4722, -0.48972]]
+}

@@ -19,7 +19,7 @@
 - On iPhones the page runs on 120px under Safari's toolbar (`--under` in `app.css`). A fixed page is cut off above the toolbar and leaves a flat strip.
 
 ## Data
-- 45 runs, 420 stations, 770 km station to station in straight lines, 1,187 km by the routes. Station positions were compared with OpenStreetMap on 31 December.
+- 45 runs, 420 stations, 770 km station to station in straight lines, 1,160 km by the routes. Station positions were compared with OpenStreetMap on 31 December.
 - People, planned dates (with who is coming) and photos live in `could-jog-it-photos`. Friends are adding themselves there: never remove anyone you did not add, and never test against it without cleaning up.
 
 ## Rules learned the hard way
@@ -30,7 +30,7 @@
 
 ## Not finished
 - iPhone Safari was checked in the simulator only: marks, ticks, photos from the library, Runs. The camera was not.
-- Routes: `agents/reports/claude/route-safety.md` checks all 45 against OpenStreetMap. Every stretch inside Greater London is mended except two, which carry a warning: the Terminal 5 bridge to Longford bans walkers (Heathrow Terminal 5 to Hayes), and a New River gate near Cheshunt. About 120 km outside London (Reading, Chesham, Epping and others) is unchecked. Nobody has walked any of it. Mended stretches were routed locally with `tools/route_local.py`.
+- Routes: `agents/reports/claude/route-safety.md` checks all 45 against OpenStreetMap. Every stretch inside Greater London is mended except two, which carry a warning: the Terminal 5 bridge to Longford bans walkers (Heathrow Terminal 5 to Hayes), and a New River gate near Cheshunt. About 120 km outside London (Reading, Chesham, Epping and others) is unchecked. Nobody has walked any of it. Mended stretches were routed locally with `tools/route_local.py`. On 31 December every run but Waterloo to Bank was looked over again for quieter, straighter ways, and now reaches the street entrance of its stations. `route.sh tidy --write` then cut the small stubs. Do not run `route.sh patch` on built files: mends are measured from the first built line.
 - The page itself does not open without signal. Open it before setting off and keep the tab open; marks, ticks and photos are kept on the phone. An offline copy was built and left out: in 42 random runs one page mixed an old release with newer data. The work is in `private/offline-copy/` on Harry's Mac.
 - BRouter refused this machine at 07:10 on 31 December. Leave it for the rest of the day.
 - Streets outside Greater London need the county files, which need Harry's OK.

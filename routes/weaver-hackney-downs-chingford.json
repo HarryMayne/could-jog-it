@@ -1,9 +1,12 @@
 {"title": "Marshes, village, forest", "blurb": "Hackney Downs and Millfields Park to the River Lea, across Walthamstow Marshes and past the reservoirs, then through Walthamstow Village and up the edge of Epping Forest to Chingford.", "highlights": ["Hackney Downs", "River Lea", "Walthamstow Marshes", "Walthamstow Village", "Walthamstow Forest", "Highams Park Lake", "Whitehall Plain"], "warnings": ["Hackney Downs opens by 7.30am and closes as early as 5pm in winter.", "The marsh and forest paths are unpaved."],
+"local":[
+{"why": "Ickburgh Road, not Upper Clapton Road", "km": [1.35, 1.851], "from": [51.559052, -0.059792], "to": [51.561394, -0.057072]},
+{"why": "Straight across Hackney Downs", "km": [0.05, 0.75], "from": [51.549156, -0.060825], "to": [51.554496, -0.060439]}],
 "points":[
 ["s", "hackney-downs", 51.54897, -0.06099],
-["v", 51.55314, -0.06499, "Hackney Downs"],
+["v", 51.55239, -0.06013, "Bodney Road"],
 ["v", 51.556, -0.0592, "Napoleon Road"],
-["v", 51.5598, -0.059, "Brooke Road"],
+["v", 51.56084, -0.05939, "Ickburgh Road"],
 ["s", "clapton", 51.56145, -0.0571],
 ["v", 51.5625, -0.0523, "Southwold Road"],
 ["v", 51.5629, -0.049, "Millfields Park"],

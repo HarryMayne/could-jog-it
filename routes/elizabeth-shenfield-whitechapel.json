@@ -1,5 +1,13 @@
-{"title": "Essex fields to the Regent's Canal", "blurb": "Out of Essex over fields and through young woodland, then a chain of east London parks and Wanstead Flats to the Olympic Park and the canals.", "highlights": ["Warley Country Park", "Pages Wood", "Raphael Park", "Valentines Park", "Wanstead Park", "Wanstead Flats", "Queen Elizabeth Olympic Park", "Hertford Union Canal", "Regent's Canal"], "warnings": ["The fields and woods between Brentwood and Harold Wood are muddy after rain.", "Victoria Park is open 07:00 to dusk."],
+{"title": "Essex fields to the Regent's Canal", "blurb": "Out of Essex over fields and through young woodland, then a chain of east London parks and Wanstead Flats to the Olympic Park and the canals.", "highlights": ["Warley Country Park", "Pages Wood", "Raphael Park", "Valentines Park", "Wanstead Park", "Wanstead Flats", "Queen Elizabeth Olympic Park", "Hertford Union Canal", "Regent's Canal"], "warnings": ["The fields and woods between Brentwood and Harold Wood are muddy after rain.", "Victoria Park is open 07:00 to dusk.", "Crow Lane, Romford to Chadwell Heath: check there is a pavement."],
 "local":[
+{"why": "Residential streets, not the zigzag by the railway", "km": [12.444, 14.253], "from": [51.592, 0.23278], "to": [51.584176, 0.218348], "via": [[51.59099, 0.232915], [51.588061, 0.228061]]},
+{"why": "Residential streets, not the zigzag by the railway", "km": [14.775, 15.701], "from": [51.58216, 0.21266], "to": [51.58226, 0.205019]},
+{"why": "Crow Lane, not London Road", "km": [18.773, 24.525], "from": [51.575171, 0.183444], "to": [51.568048, 0.129741], "via": [[51.569102, 0.17143]]},
+{"why": "Straight to Goodmayes by quiet streets", "km": [24.697, 26.701], "from": [51.566522, 0.12956], "to": [51.56444, 0.11467], "via": [[51.564558, 0.11715]]},
+{"why": "To the door of Goodmayes", "km": [27.04, 27.056], "from": [51.564788, 0.110331], "to": [51.564851, 0.110226], "via": [[51.565488, 0.110402]]},
+{"why": "Side street into Ilford, not Cranbrook Road", "km": [28.877, 29.17], "from": [51.56689, 0.08658], "to": [51.56612, 0.08374], "via": [[51.566915, 0.084628]]},
+{"why": "Side street into Ilford, not Cranbrook Road", "km": [30.071, 30.269], "from": [51.56956, 0.07456], "to": [51.56846, 0.07255], "via": [[51.569023, 0.073257]]},
+{"why": "Side street into Ilford, not Cranbrook Road", "km": [30.784, 31.55], "from": [51.56528, 0.06724], "to": [51.559134, 0.070123], "via": [[51.56235, 0.066767]]},
 {"why": "Past Stratford station on the street, not through it", "km": [40.68, 41.16], "from": [51.542663, -0.001192], "to": [51.54278, -0.005516]},
 {"why": "No detour in Victoria Park", "km": [43.151, 43.306], "from": [51.539459, -0.027363], "to": [51.538983, -0.028873]}],
 "points":[

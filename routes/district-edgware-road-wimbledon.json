@@ -1,5 +1,7 @@
 {"title": "Three parks to Wimbledon", "blurb": "Through Kensington Gardens and Brompton Cemetery, over the Thames beside the railway, then across Wimbledon Park.", "highlights": ["Paddington Basin", "Kensington Gardens", "Brompton Cemetery", "Fulham Railway Bridge", "Wimbledon Park"], "warnings": ["Brompton Cemetery opens at 7am and shuts at 4pm in winter. Give visitors plenty of space.", "Kensington Gardens shuts at 4:30pm in midwinter.", "Wimbledon Park opens at 8am on weekdays and 9am at weekends, and shuts at dusk."],
 "local":[
+{"why": "To the door of West Brompton", "km": [8.036, 8.192], "from": [51.487885, -0.195247], "to": [51.487941, -0.193996], "via": [[51.487376, -0.19561]]},
+{"why": "Down Campden Hill Road", "km": [5.15, 6.05], "from": [51.504735, -0.197977], "to": [51.502777, -0.195334], "via": [[51.50441, -0.19782]]},
 {"why": "Finish outside the ticket gates", "km": [18.99, 18.99], "from": [51.421281, -0.206756], "to": "end", "at": [51.421281, -0.206756], "trim": true}],
 "points":[
 ["s", "edgware-road", 51.5201, -0.1678],
@@ -13,7 +15,7 @@
 ["v", 51.51188, -0.19527, "Pembridge Square"],
 ["s", "notting-hill-gate", 51.50901, -0.19639],
 ["v", 51.5066, -0.1991, "Campden Hill"],
-["v", 51.50382, -0.20149, "Holland Walk"],
+["v", 51.50441, -0.19782, "Campden Hill Road"],
 ["s", "high-street-kensington", 51.50086, -0.19326],
 ["s", "earls-court", 51.492, -0.193],
 ["v", 51.4907, -0.1939, "Penywern Road"],

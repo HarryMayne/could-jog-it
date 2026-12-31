@@ -1,11 +1,12 @@
-{"title": "Over the hill to the dinosaurs", "blurb": "Up through Sydenham Wells Park, across the top terrace of Crystal Palace Park, then down past the lakes to the dinosaurs.", "highlights": ["Sydenham Wells Park", "Crystal Palace Park", "Italian Terraces", "Crystal Palace Dinosaurs"], "warnings": ["Draft route. Check pedestrian access before running.", "Sydenham Wells Park opens at 08:00 and Crystal Palace Park at 07:30; both close around dusk (from 16:30 in winter)."],
+{"title": "Over the hill to the dinosaurs", "blurb": "Up through Sydenham Wells Park, across the top terrace of Crystal Palace Park, then down past the lakes to the dinosaurs.", "highlights": ["Sydenham Wells Park", "Crystal Palace Park", "Italian Terraces", "Crystal Palace Dinosaurs"], "warnings": ["Draft route. Check pedestrian access before running.", "Sydenham Wells Park opens at 08:00 and Crystal Palace Park at 07:30; both close around dusk (16:00 in December, 16:30 in January)."],
+"local":[
+{"why": "To the door of Sydenham", "km": [0, 0.064], "from": "start", "at": [51.427135, -0.054231], "to": [51.427121, -0.055846]},
+{"why": "Through Sydenham Wells Park by the ponds, not a lap of it", "km": [1.13, 1.95], "from": [51.429363, -0.066511], "to": [51.427872, -0.067414], "via": [[51.42899, -0.0666], [51.42826, -0.06759]]}],
 "points":[
-["s", "sydenham", 51.4268, -0.0556],
+["s", "sydenham", 51.42713, -0.05423],
 ["v", 51.429, -0.0606, "Jews Walk"],
-["v", 51.43, -0.0664, "Sydenham Wells Park, east side"],
-["v", 51.4308, -0.0684, "Sydenham Wells Park, north end"],
-["v", 51.429, -0.0698, "Sydenham Wells Park, west side"],
-["v", 51.4283, -0.0685, "By the old well"],
+["v", 51.42899, -0.0666, "Sydenham Wells Park"],
+["v", 51.42826, -0.06759, "By the ponds"],
 ["v", 51.4253, -0.07, "Crystal Palace Park, north side"],
 ["v", 51.4225, -0.0745, "Italian Terraces"],
 ["v", 51.4217, -0.073, "Terrace steps"],
