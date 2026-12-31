@@ -32,12 +32,14 @@ export function createSceneFromMetrics(net, sch, metrics, options = {}) {
     if (!first.has(id)) { const j = i ? i - 1 : 1, dx = e.d[j * 4] - e.d[i * 4], dy = e.d[j * 4 + 1] - e.d[i * 4 + 1], l = Math.hypot(dx, dy) || 1; first.set(id, [dx / l, dy / l]) }
   }
   for (const st of net.stations) {
-    const p = sch.stations[st.id].p, pts = ends.get(st.id), big = st.lines.length > 1 || p.length > 2 || (degree.get(st.id) ?? 0) > 2, s = { id: st.id, big, dir: first.get(st.id), at: pts[0].slice(0, 2) }
+    const p = sch.stations[st.id].p, pts = ends.get(st.id), wide = st.lines.length > 1 || p.length > 2 || (degree.get(st.id) ?? 0) > 2, big = wide && !sch.stations[st.id].plain, s = { id: st.id, big, /* the engine leaves more room round these names */ wide, lanes: pts, dir: first.get(st.id), at: pts[0].slice(0, 2) }
     if (big) { s.rings = rings(p, pts, cfg.trackWidth); const a = s.rings[0], b = s.rings.at(-1); s.ring = [a[0], a[1], b[2], b[3]]; for (const seg of s.rings) obstacles.push({ kind: 'stations', id: st.id, seg, radius: cfg.ring + cfg.clearance }) } else { s.ring = [...s.at, ...s.at]; s.rings = [s.ring] }
     s.box = [Math.min(...s.rings.flatMap(r => [r[0], r[2]])), Math.min(...s.rings.flatMap(r => [r[1], r[3]])), Math.max(...s.rings.flatMap(r => [r[0], r[2]])), Math.max(...s.rings.flatMap(r => [r[1], r[3]]))]
     s.links = s.rings.slice(1).map((g, i) => { const o = s.rings[i]; return [(o[0] + o[2]) / 2, (o[1] + o[3]) / 2, (g[0] + g[2]) / 2, (g[1] + g[3]) / 2] }); for (const seg of s.links) obstacles.push({ kind: 'stations', id: st.id, seg, radius: .16 + cfg.clearance })
     s.reach = big ? cfg.ring : cfg.trackWidth / 2; s.plain = !!sch.stations[st.id].plain; shape.set(st.id, s)
   }
+  // Bank and Monument are one station under two names, joined as in engine.ts
+  { const a = shape.get('bank')?.rings[0], b = shape.get('monument')?.rings[0]; if (a && b) obstacles.push({ kind: 'stations', id: 'bank-monument link', seg: [(a[0] + a[2]) / 2, (a[1] + a[3]) / 2, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2], radius: .16 + cfg.clearance }) }
   const river = buildRiver(sch).d; for (let i = 2; i < river.length; i += 2) obstacles.push({ kind: 'river', id: 'river', seg: [river[i - 2], river[i - 1], river[i], river[i + 1]], radius: cfg.riverWidth / 2 })
   const nearby = grid(obstacles), nearRing = grid([...shape.values()].flatMap(s => [...s.rings, ...s.links].map(seg => ({ s, seg, radius: s.reach }))))
   const metric = text => { const m = metrics.chunks[text]; if (!m) throw Error(`Missing Chrome metric for ${JSON.stringify(text)}`); return m }, width = text => metric(text).width * cfg.size / metrics.size
@@ -45,12 +47,14 @@ export function createSceneFromMetrics(net, sch, metrics, options = {}) {
   function tick(id, side) {
     const s = shape.get(id); if (s.big) return null
     const want = [side.includes('e') ? 1 : side.includes('w') ? -1 : 0, side.includes('s') ? 1 : side.includes('n') ? -1 : 0]; let nx = -s.dir[1], ny = s.dir[0]; if (nx * want[0] + ny * want[1] < 0) { nx = -nx; ny = -ny }
-    return [s.at[0] + nx * .22, s.at[1] + ny * .22, s.at[0] + nx * cfg.tick, s.at[1] + ny * cfg.tick]
+    // on shared track it grows from the outermost line on the name's side
+    const [x, y] = s.plain ? s.lanes.reduce((a, b) => b[0] * nx + b[1] * ny > a[0] * nx + a[1] * ny + 1e-6 ? b : a) : s.at
+    return [x + nx * .22, y + ny * .22, x + nx * cfg.tick, y + ny * cfg.tick]
   }
   function candidate(id, side = sch.stations[id].d) {
     const key = id + '|' + side; if (cache.has(key)) return cache.get(key)
     const st = stations.get(id), p = sch.stations[id].p, q = parseSide(side), s = shape.get(id); if (q.pin * 2 + 1 >= p.length) throw Error(`Invalid label pin ${id}: ${side}`)
-    const l = labelLayout(st.name, side, p[q.pin * 2], p[q.pin * 2 + 1], cfg.size, s.big ? 1.25 : 1, width), scale = cfg.size / metrics.size
+    const l = labelLayout(st.name, side, p[q.pin * 2], p[q.pin * 2 + 1], cfg.size, s.wide ? 1.25 : 1, width), scale = cfg.size / metrics.size
     const rows = l.lines.map((text, k) => { const m = metric(text), advance = m.width * scale, x = l.x - (l.anchor === 'middle' ? advance / 2 : l.anchor === 'end' ? advance : 0); return [x - m.left * scale, l.ys[k] - m.ascent * scale, x + m.right * scale, l.ys[k] + m.descent * scale] })
     const box = [Math.min(...rows.map(r => r[0])), Math.min(...rows.map(r => r[1])), Math.max(...rows.map(r => r[2])), Math.max(...rows.map(r => r[3]))]
     const t = tick(id, q.side), result = { id, side, dir: q.side, rows, box, layout: l, p, tick: t }
@@ -68,6 +72,8 @@ export function createSceneFromMetrics(net, sch, metrics, options = {}) {
       for (const o of nearby(row)) if (segmentHitsBox(row, o.seg, o.radius)) { if (o.kind === 'river') wet = true; else (o.kind === 'tracks' ? tracks : rings).add(o.id) }
       for (const { s, seg } of nearRing(row, 3)) if (s.id !== label.id) { const d = segmentBox(row, seg) - (s.plain ? cfg.trackWidth / 2 : s.reach); if (d < rival) { rival = d; rivalId = s.id } }
     }
+    // a mark belongs on its own line, so it may not lie across one that runs past
+    if (label.tick) for (const o of nearby([label.tick[0], label.tick[1], label.tick[2], label.tick[3]].map((v, i, t) => i < 2 ? Math.min(v, t[i + 2]) : Math.max(v, t[i - 2])))) if (o.kind === 'tracks' && !stations.get(label.id).lines.includes(o.id) && distance(label.tick[2], label.tick[3], ...o.seg) < cfg.trackWidth / 2) tracks.add(o.id)
     return label.fixed = { tracks, rings, wet, rival, rivalId }
   }
   const tickHit = (label, other) => other.tick && label.rows.some(r => segmentHitsBox(r, other.tick, cfg.tickWidth / 2 + cfg.clearance / 2))

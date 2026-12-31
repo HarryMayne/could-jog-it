@@ -21,34 +21,53 @@ const RADIUS = 2.2
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 export const smooth = (t: number) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t) }
 
-/** Rounds the corners of a polyline. Returns points with the arc length of the original polyline at each, so stations can be found on it. */
-export function fillet(v: P[], radius = RADIUS): { x: number; y: number; s: number }[] {
-  // A repeated control point has no direction and must not take part in a corner.
-  v = v.filter((q, i) => !i || q[0] !== v[i - 1][0] || q[1] !== v[i - 1][1])
-  const out: { x: number; y: number; s: number }[] = []; let s = 0
-  const len = v.slice(1).map((q, i) => Math.hypot(q[0] - v[i][0], q[1] - v[i][1]))
+interface Bend { x: number; y: number; s: number; /** The sideways vector here, in line widths. */ u: number; v: number }
+/** How close to its middle a circle hides a line changing place. */
+const UNDER = .15
+/** Rounds the corners of a polyline. Returns points with the arc length of the original polyline at each, so stations can be found on it.
+ *  `slot` is the sideways place of each piece, by its first point. A line that changes place does it in a corner, where nothing shows; side by side, lines turn round one centre.
+ *  `ring` marks interchange circles. A line runs straight into one and out again, so the circle sits exactly on it. Where a line changes place inside one (2), a pair of lines meets in its middle. */
+export function fillet(v: P[], radius = RADIUS, slot: number[] = [], ring: number[] = []): Bend[] {
+  // A repeated control point has no direction and must not take part in a corner. Its last slot is the one that counts.
+  const keep: P[] = [], slots: number[] = [], rings: number[] = []
+  v.forEach((q, i) => { const o = keep.at(-1), k = o && q[0] === o[0] && q[1] === o[1] ? keep.length - 1 : keep.length; keep[k] = q; slots[k] = slot[i] ?? 0; rings[k] = Math.max(ring[i] ?? 0, rings[k] ?? 0) })
+  v = keep; const last = v.length - 1; if (!last) return [{ x: v[0][0], y: v[0][1], s: 0, u: 0, v: 0 }]
+  const len = v.slice(1).map((q, i) => Math.hypot(q[0] - v[i][0], q[1] - v[i][1])), way = len.map((l, i): P => [(v[i + 1][0] - v[i][0]) / l, (v[i + 1][1] - v[i][1]) / l]), run = [0]; for (const l of len) run.push(run.at(-1)! + l)
+  const turn = v.map((_, i) => i && i < last ? Math.acos(Math.max(-1, Math.min(1, way[i - 1][0] * way[i][0] + way[i - 1][1] * way[i][1]))) : 0), bends = v.map((_, i) => turn[i] >= .01 && !rings[i])
+  // room for a corner: half way to the next one, or nearly all the way to an end or a circle
+  const room = (i: number, d: number) => { let j = i + d; while (j > 0 && j < last && !bends[j] && !rings[j]) j += d; return Math.abs(run[j] - run[i]) * (bends[j] ? .5 : .95) }
+  const out: Bend[] = [], put = (i: number, s: number, x: number, y: number) => out.push({ x: v[i][0] + (s - run[i]) * way[Math.max(0, s < run[i] ? i - 1 : Math.min(i, last - 1))][0], y: v[i][1] + (s - run[i]) * way[Math.max(0, s < run[i] ? i - 1 : Math.min(i, last - 1))][1], s, u: x, v: y })
   v.forEach((c, i) => {
-    if (i) s += len[i - 1]
-    if (i === 0 || i === v.length - 1) { out.push({ x: c[0], y: c[1], s }); return }
-    const a = v[i - 1], b = v[i + 1], ux = (c[0] - a[0]) / len[i - 1], uy = (c[1] - a[1]) / len[i - 1], wx = (b[0] - c[0]) / len[i], wy = (b[1] - c[1]) / len[i]
-    const turn = Math.acos(Math.max(-1, Math.min(1, ux * wx + uy * wy)))
-    if (turn < 0.01) { out.push({ x: c[0], y: c[1], s }); return }
-    const cut = Math.min(radius * Math.tan(turn / 2), len[i - 1] * (i === 1 ? .95 : .5), len[i] * (i === v.length - 2 ? .95 : .5))
-    const r = cut / Math.tan(turn / 2), side = Math.sign(ux * wy - uy * wx)
-    const sx = c[0] - ux * cut, sy = c[1] - uy * cut, ox = sx - uy * side * r, oy = sy + ux * side * r
-    const n = turn > 1 ? 8 : 5
+    const w1 = way[Math.max(0, i - 1)], w2 = way[Math.min(i, last - 1)], s1 = slots[Math.max(0, i - 1)], s2 = slots[Math.min(i, last - 1)], s = run[i]
+    if (rings[i]) {
+      const [w, q] = Math.abs(s1) > Math.abs(s2) ? [w1, s1] : [w2, s2], o = s1 === s2 && (rings[i] < 2 || Math.abs(s1) > .5) ? s1 / (1 + Math.cos(turn[i])) : 0
+      if (i) put(i, s - Math.min(UNDER, len[i - 1] / 3), -w1[1] * s1, w1[0] * s1)
+      out.push(Math.abs(q) > .5 && s1 !== s2 ? { x: c[0], y: c[1], s, u: -w[1] * q, v: w[0] * q } : { x: c[0], y: c[1], s, u: -(w1[1] + w2[1]) * o, v: (w1[0] + w2[0]) * o })
+      if (i < last) put(i, s + Math.min(UNDER, len[i] / 3), -w2[1] * s2, w2[0] * s2)
+      return
+    }
+    if (!bends[i]) {
+      if (s1 === s2) out.push({ x: c[0], y: c[1], s, u: -w2[1] * s2, v: w2[0] * s2 })
+      else for (const o of [-.6, -.3, 0, .3, .6]) { const q = lerp(s1, s2, smooth(o / 1.2 + .5)); put(i, s + o, -w2[1] * q, w2[0] * q) }
+      return
+    }
+    const cut = Math.min(radius * Math.tan(turn[i] / 2), room(i, -1), room(i, 1)), r = cut / Math.tan(turn[i] / 2), cross = w1[0] * w2[1] - w1[1] * w2[0], side = Math.sign(cross)
+    const sx = c[0] - w1[0] * cut, sy = c[1] - w1[1] * cut, ox = sx - w1[1] * side * r, oy = sy + w1[0] * side * r
+    // the centre this line turns round, moved so that the arc meets it both before and after a change of place
+    const mid = (s1 + s2) / 2, d1 = s1 - mid, d2 = s2 - mid, cu = (d1 * w2[0] - d2 * w1[0]) / cross, cv = (d1 * w2[1] - d2 * w1[1]) / cross
+    const n = turn[i] > 1 ? 8 : 5
     for (let k = 0; k <= n; k++) {
-      const q = side * turn * k / n, dx = sx - ox, dy = sy - oy
-      out.push({ x: ox + dx * Math.cos(q) - dy * Math.sin(q), y: oy + dx * Math.sin(q) + dy * Math.cos(q), s: s - cut + 2 * cut * k / n })
+      const q = side * turn[i] * k / n, cos = Math.cos(q), sin = Math.sin(q), dx = sx - ox, dy = sy - oy, wx = w1[0] * cos - w1[1] * sin, wy = w1[0] * sin + w1[1] * cos
+      out.push({ x: ox + dx * cos - dy * sin, y: oy + dx * sin + dy * cos, s: s - cut + 2 * cut * k / n, u: cu - wy * mid, v: cv + wx * mid })
     }
   })
   return out
 }
-function at(pts: { x: number; y: number; s: number }[], s: number): P {
-  if (pts.length === 1) return [pts[0].x, pts[0].y]
+function at(pts: Bend[], s: number): [number, number, number, number] {
+  if (pts.length === 1) return [pts[0].x, pts[0].y, pts[0].u, pts[0].v]
   let i = 1; while (i < pts.length - 1 && pts[i].s < s) i++
   const a = pts[i - 1], b = pts[i], t = b.s > a.s ? Math.max(0, Math.min(1, (s - a.s) / (b.s - a.s))) : 0
-  return [lerp(a.x, b.x, t), lerp(a.y, b.y, t)]
+  return [lerp(a.x, b.x, t), lerp(a.y, b.y, t), lerp(a.u, b.u, t), lerp(a.v, b.v, t)]
 }
 /** Slot along a chain: steps between track positions are eased over a short length. */
 function slotAt(steps: [number, number][], s: number, ease: number) {
@@ -70,39 +89,42 @@ function spline(p: P[], i: number, t: number): P {
 }
 
 export function buildEdges(sch: Schematic, station: Map<string, Station>): Edge[] {
-  const out: Edge[] = []
+  const out: Edge[] = [], ends = new Map<string, number>(), lines = new Map<string, Set<string>>()
+  for (const [line, chains] of Object.entries(sch.lines)) for (const e of chains.flat()) for (const id of [e.a, e.b]) { ends.set(id, (ends.get(id) ?? 0) + 1); (lines.get(id) ?? lines.set(id, new Set()).get(id)!).add(line) }
+  // interchanges where a line changes place under the circle
+  const shift = new Set<string>(); for (const chains of Object.values(sch.lines)) for (const c of chains) c.forEach((e, k) => { if (k && c[k - 1].p.at(-4) !== e.p[2]) shift.add(e.a) })
+  /** 0 for a tick, 1 for a circle, 2 for a circle its lines meet in. */
+  const ringed = (id: string) => { const q = sch.stations[id]; return q?.plain || !(lines.get(id)!.size > 1 || ends.get(id)! > 2 || (q?.p.length ?? 0) > 2) ? 0 : shift.has(id) ? 2 : 1 }
   for (const [line, chains] of Object.entries(sch.lines)) for (const chain of chains) {
-    const v: P[] = [], steps: [number, number][] = [], stops = [0]; let s = 0
+    const v: P[] = [], slots: number[] = [], rings: number[] = [], stops = [0]; let s = 0
     const geo: P[] = [], geoSlot: number[] = [], geoStart: number[] = []
     const pos = (id: string) => { const q = station.get(id)!; return project(q.lon, q.lat) }
     chain.forEach((e, k) => {
       for (let i = 0; i < e.p.length; i += 3) {
-        if (i === 0 && k) { steps.push([s, e.p[2]]); continue }
+        if (i === 0 && k) { slots[slots.length - 1] = e.p[2]; continue }
         const q: P = [e.p[i], e.p[i + 1]]; if (v.length) s += Math.hypot(q[0] - v[v.length - 1][0], q[1] - v[v.length - 1][1])
-        v.push(q); if (i < e.p.length - 3) steps.push([s, e.p[i + 2]])
+        v.push(q); slots.push(e.p[i + 2]); rings.push(i === 0 ? ringed(e.a) : i === e.p.length - 3 ? ringed(e.b) : 0)
       }
       stops.push(s); geoStart.push(geo.length)
       ;[e.a, ...(e.via ?? [])].forEach((id, i) => { geo.push(pos(id)); geoSlot.push(e.g?.[i] ?? 0) })
     })
     geo.push(pos(chain[chain.length - 1].b)); geoStart.push(geo.length - 1)
-    const tidy = steps.filter((q, i) => !i || q[1] !== steps[i - 1][1]), round = fillet(v), total = s
+    const round = fillet(v, RADIUS, slots, rings)
     const normal = (f: (s: number) => P, x: number, lo: number, hi: number, h: number): P => {
       const a = f(Math.max(lo, x - h)), b = f(Math.min(hi, x + h)), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
       return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]
     }
     chain.forEach((e, k) => {
       const s0 = stops[k], s1 = stops[k + 1], L = s1 - s0
-      // sample where the diagram needs it (corners, slot changes), then fill gaps for the geographic curve
+      // sample where the diagram needs it (corners, changes of place), then fill gaps for the geographic curve
       const ts = new Set([0, 1]); for (const q of round) if (q.s > s0 + .05 && q.s < s1 - .05) ts.add((q.s - s0) / L)
-      for (const q of tidy.slice(1)) for (const o of [-.6, -.3, 0, .3, .6]) { const t = (q[0] + o - s0) / L; if (t > 0 && t < 1) ts.add(t) }
       const gap = 1 / (7 * ((e.via?.length ?? 0) + 1)), list = [...ts].sort((a, b) => a - b), all = [0]
       for (let i = 1; i < list.length; i++) { const m = Math.ceil((list[i] - list[i - 1]) / gap - .01); for (let j = 1; j <= m; j++) all.push(lerp(list[i - 1], list[i], j / m)) }
       const n = all.length, d = new Float32Array(n * 4), g = new Float32Array(n * 4), g0 = geoStart[k], g1 = geoStart[k + 1]
       const curve = (u: number): P => { const i = Math.min(geo.length - 2, Math.floor(u)); return spline(geo, i, u - i) }
       const gs = geoSlot.map((q, i): [number, number] => [i, q])
       all.forEach((t, i) => {
-        const x = s0 + t * L, f = (q: number) => at(round, q), q = f(x), nn = normal(f, x, 0, total, .12), o = slotAt(tidy, x, 1.2)
-        d.set([q[0], q[1], nn[0] * o, nn[1] * o], i * 4)
+        d.set(at(round, s0 + t * L), i * 4)
         const u = lerp(g0, g1, t), r = curve(u), gn = normal(curve, u, 0, geo.length - 1, .02), go = slotAt(gs, u, .3)
         g.set([r[0], r[1], gn[0] * go, gn[1] * go], i * 4)
       })
@@ -123,7 +145,7 @@ export function buildRiver(sch: Schematic) {
     for (const t of [...ts].sort((a, b) => a - b)) {
       if (r && t === 0) continue
       const u = t * (geo.length - 1), i = Math.min(geo.length - 2, Math.floor(u))
-      d.push(...at(line, t * total)); g.push(...spline(geo, i, u - i))
+      d.push(...at(line, t * total).slice(0, 2)); g.push(...spline(geo, i, u - i))
     }
   })
   return { d: new Float32Array(d), g: new Float32Array(g) }

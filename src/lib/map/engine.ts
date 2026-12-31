@@ -12,7 +12,10 @@ export interface State {
   part: [number, number] | null
 }
 interface MapEdge extends Edge { key: string; run: string; twin: boolean; at: Float32Array; w: number }
-interface Stop { id: string; name: string; d: number[]; g: [number, number]; side: [string, string]; pin: [number, number]; big: boolean; /** An ordinary stop on track several lines share: a tick on the diagram, not a ring. */ plain: boolean; rank: number; tick: [number, number]; at: number[]; line: string; ends: { e: MapEdge; i: number; pin: number }[]; rings: Seg[]; ring: Seg; /** How far towards the real map it is, 0 to 1. */ k: number }
+type Hit = { station?: string; run?: string }
+/** A finger on the map: where it is, where it was when the fingers on the map last changed (x0, y0), and when it landed. `far` is the furthest it has been from there. */
+interface Finger { x: number; y: number; x0: number; y0: number; t: number; far: number; tap: boolean; h: Hit | null }
+interface Stop { id: string; name: string; d: number[]; g: [number, number]; side: [string, string]; pin: [number, number]; big: boolean; /** An ordinary stop on track several lines share: a tick on the diagram, not a ring. */ plain: boolean; rank: number; tick: [number, number]; at: number[]; line: string; ends: { e: MapEdge; i: number; pin: number }[]; /** Where a line stops for good at a tick, and where each line lies, on screen. */ stub: { e: MapEdge; i: number }[]; lanes: number[][]; rings: Seg[]; ring: Seg; /** How far towards the real map it is, 0 to 1. */ k: number }
 type Box = [number, number, number, number]
 type Seg = [number, number, number, number]
 /** A name's place as sums of three parts: nudge x zoom, gap, and text size. Order: x, box (x, y, w, h), then a baseline per line. */
@@ -27,8 +30,12 @@ interface Soft { kind: 'park' | 'boundary' | 'water' | 'river'; thames: boolean;
 interface Geo { features: { properties: { kind: string; width?: number; name?: string }; geometry: { type: string; coordinates: any } }[] }
 
 const DRAW = 2400, MAX_Z = 24
+/** Touch. A drag starts after SLOP px; a quick press that rolls no further than ROLL is still a tap. A tap waits DOUBLE ms for a second one. A flick dies away over GLIDE ms. */
+const SLOP = 6, ROLL = 14, DOUBLE = 240, GLIDE = 325
 // Sizes in map units, the ones the label solver in tools/schematic works with.
 const TRACK = .74, PITCH = 1.05, TEXT = 1.12
+// Width of a station's mark, in line widths.
+const BAR = .62
 const FONT = '"Google Sans Flex", system-ui, sans-serif'
 const LOOK = {
   light: { text: '#1b2350', ring: '#16181d', park: '#e2f1dd', edge: '#dcdfe5', faint: .34 },
@@ -50,7 +57,7 @@ export class MapEngine {
   private css = {} as Record<'page' | 'ink' | 'unrun' | 'river' | 'northern' | 'focus', string>; private dark = false; private tint = new Map<string, string>()
   private widths = new Map<string, number>(); private shown: { id: string; box: Box }[] = []; private shapes = new Map<string, Shape>(); private names = new Map<string, Name>(); private choice: (Cam & { rest: boolean; geo: number }) | null = null; private busy = false; private dt = 16
   private ghost: { c: HTMLCanvasElement; t0: number } | null = null; private before: { cam: Cam; home: 'centre' | 'fit' | 'free'; view: State['view'] } | null = null; private moving = false; private wheelEnd = 0; private wheelTimer = 0
-  private ptr = new Map<number, { x: number; y: number }>(); private press: { x: number; y: number; t: number; moved: boolean; multi: boolean } | null = null; private lastTap = { t: 0, x: 0, y: 0 }; private tapTimer = 0
+  private ptr = new Map<number, Finger>(); /** The finger the map follows, once it has moved. */ private lead: Finger | null = null; private pinch = false; private trail: { x: number; y: number; t: number }[] = []; private tapped: (Hit & { t: number }) | null = null; private opened = -1e9; private lastTap = { t: 0, x: 0, y: 0 }; private tapTimer = 0
   private home: 'centre' | 'fit' | 'free' = 'centre'
   private reduced = matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -71,8 +78,9 @@ export class MapEngine {
       let tick: [number, number] = [-dy / l, dx / l]; const want = [a.side.includes('e') ? 1 : a.side.includes('w') ? -1 : 0, a.side.includes('s') ? 1 : a.side.includes('n') ? -1 : 0]
       if (tick[0] * want[0] + tick[1] * want[1] < 0) tick = [-tick[0], -tick[1]]
       const rank = (LANDMARKS.has(st.id) ? 20 : 0) + st.lines.length * 2 + (ends.has(st.id) ? 4 : 0)
-      return { id: st.id, name: st.name, d: m.p, g: project(st.lon, st.lat), side: [m.d, m.g], pin: [a.pin, 0], big: st.lines.length > 1 || m.p.length > 2 || (degree.get(st.id) ?? 0) > 2, plain: !!m.plain, rank, tick, at: m.p.map(() => 0), line: e.line, ends: this.edges.flatMap(e => e.a === st.id ? [{ e, i: 0, pin: near(m.p, e, 0) }] : e.b === st.id ? [{ e, i: e.n - 1, pin: near(m.p, e, e.n - 1) }] : []), rings: [], ring: [0, 0, 0, 0], k: 0 }
+      return { id: st.id, name: st.name, d: m.p, g: project(st.lon, st.lat), side: [m.d, m.g], pin: [a.pin, 0], big: st.lines.length > 1 || m.p.length > 2 || (degree.get(st.id) ?? 0) > 2, plain: !!m.plain, rank, tick, at: m.p.map(() => 0), line: e.line, ends: this.edges.flatMap(e => e.a === st.id ? [{ e, i: 0, pin: near(m.p, e, 0) }] : e.b === st.id ? [{ e, i: e.n - 1, pin: near(m.p, e, e.n - 1) }] : []), stub: [], lanes: [], rings: [], ring: [0, 0, 0, 0], k: 0 }
     })
+    for (const q of this.stops) if (!q.big || q.plain) q.stub = q.ends.filter(({ e }) => q.ends.filter(o => o.e.line === e.line).length === 1)
     for (const q of this.stops) this.stop.set(q.id, q)
     this.river = buildRiver(sch)
     const span = (f: (q: Stop) => number[]): Box => { const p = this.stops.flatMap(f), x = p.filter((_, i) => i % 2 === 0), y = p.filter((_, i) => i % 2); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)] }
@@ -202,49 +210,95 @@ export class MapEngine {
     if (!this.s.interactive) return
     const c = this.canvas, pos = (e: PointerEvent | WheelEvent) => { const r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } }
     add(c, 'wheel', (e: WheelEvent) => { e.preventDefault(); const p = pos(e), k = e.deltaMode ? 16 : 1; this.wheelEnd = performance.now() + 200; clearTimeout(this.wheelTimer); this.wheelTimer = window.setTimeout(() => this.wake(), 220); this.vel = { x: 0, y: 0 }; this.zoomAt(p.x, p.y, Math.exp(-clamp(e.deltaY * k, -120, 120) * (e.ctrlKey ? .012 : .0028))) }, { passive: false })
+    // Safari ignores touch-action over the sheet and zooms the whole page, with no way back from the map. Photos still zoom, and a page that is already zoomed can be pinched back.
+    add(document, 'gesturestart', (e: Event) => { if (!(e.target as Element | null)?.closest?.('dialog') && (visualViewport?.scale ?? 1) < 1.02) e.preventDefault() }, { passive: false })
+    // New starting points for the fingers, each time one lands or lifts.
+    let step = 0, judged = false
+    const settle = () => { judged = false; for (const q of this.ptr.values()) { q.x0 = q.x; q.y0 = q.y; q.far = 0 } }
+    const still = () => { this.vel = { x: 0, y: 0 }; this.trail = [] }
     add(c, 'pointerdown', (e: PointerEvent) => {
-      if (e.button) return; c.setPointerCapture(e.pointerId); const p = pos(e); this.ptr.set(e.pointerId, p); this.vel = { x: 0, y: 0 }; this.fly = null
-      if (this.ptr.size === 1) this.press = { ...p, t: performance.now(), moved: false, multi: false }; else if (this.press) this.press.multi = this.press.moved = true
+      if (e.button) return
+      // The first finger down means no other can still be here: forget any whose lift the phone never reported.
+      if (e.isPrimary) { this.ptr.clear(); this.lead = null; this.pinch = false }
+      c.setPointerCapture(e.pointerId); const p = pos(e), now = performance.now(), caught = Math.hypot(this.vel.x, this.vel.y) > .05; still()
+      if (now - this.lastTap.t < DOUBLE) clearTimeout(this.tapTimer)
+      for (const q of this.ptr.values()) if (now - q.t < 250) q.tap = false
+      // Stopping a glide, landing with another finger, or tapping again as a run opens, picks nothing.
+      const tap = !caught && !this.lead && now - this.opened > 400 && ![...this.ptr.values()].some(q => now - q.t < 250)
+      this.ptr.set(e.pointerId, { ...p, x0: p.x, y0: p.y, t: now, far: 0, tap, h: this.hit(p.x, p.y, e.pointerType === 'mouse' ? 12 : 24) })
+      if (this.ptr.size > 1) settle(); this.wake()
     })
-    let last = 0
     add(c, 'pointermove', (e: PointerEvent) => {
-      const p = pos(e), old = this.ptr.get(e.pointerId)
-      if (!old) { if (e.pointerType === 'mouse') c.classList.toggle('over', !!this.hit(p.x, p.y, 9)); return }
-      const all = [...this.ptr.values()]
-      if (all.length >= 2) {
-        const other = all.find(q => q !== old)!, d0 = Math.hypot(old.x - other.x, old.y - other.y), d1 = Math.hypot(p.x - other.x, p.y - other.y)
-        this.cam.x -= (p.x - old.x) / 2 / this.cam.z; this.cam.y -= (p.y - old.y) / 2 / this.cam.z; if (d0 > 8 && d1 > 8) this.zoomAt((p.x + other.x) / 2, (p.y + other.y) / 2, d1 / d0)
-      } else if (this.press) {
-        if (!this.press.moved && Math.hypot(p.x - this.press.x, p.y - this.press.y) < 7) return
-        this.press.moved = true; this.setHome('free'); const dx = p.x - old.x, dy = p.y - old.y, now = performance.now(), dt = Math.max(4, now - last); last = now
-        this.cam.x -= dx / this.cam.z; this.cam.y -= dy / this.cam.z; this.vel = { x: mix(this.vel.x, dx / dt, .5), y: mix(this.vel.y, dy / dt, .5) }
+      const p = pos(e), f = this.ptr.get(e.pointerId)
+      if (!f) { if (e.pointerType === 'mouse') c.classList.toggle('over', !!this.hit(p.x, p.y, 9)); return }
+      const ox = f.x, oy = f.y, other = [...this.ptr.values()].find(q => q !== f), together = !!other && !this.lead && Math.abs(f.t - other.t) < 250
+      // Two fingers report one after the other, so they are judged between steps, when both are up to date.
+      if (other && !this.pinch && e.timeStamp !== step) {
+        // A pinch changes the space between the fingers by more than it moves them along. Unless they landed together, both have to move: a resting thumb is not a pinch.
+        const grown = Math.abs(Math.hypot(f.x - other.x, f.y - other.y) - Math.hypot(f.x0 - other.x0, f.y0 - other.y0)), along = Math.hypot(f.x + other.x - f.x0 - other.x0, f.y + other.y - f.y0 - other.y0) / 2
+        if (grown > 12 && grown > along && (together || Math.min(f.far, other.far) > 8)) { this.pinch = true; this.lead = null; this.trail = []; this.fly = null; this.tapped = null; this.setHome('free'); f.tap = other.tap = false }
+        else if (Math.max(f.far, other.far) > 14) judged = true
       }
-      this.limit(); this.ptr.set(e.pointerId, p); this.wake()
+      step = e.timeStamp; f.x = p.x; f.y = p.y; f.far = Math.max(f.far, Math.hypot(p.x - f.x0, p.y - f.y0))
+      if (other && this.pinch) {
+        this.cam.x -= (p.x - ox) / 2 / this.cam.z; this.cam.y -= (p.y - oy) / 2 / this.cam.z; const d0 = Math.hypot(ox - other.x, oy - other.y), d1 = Math.hypot(p.x - other.x, p.y - other.y)
+        if (d0 > 8 && d1 > 8) this.zoomAt((p.x + other.x) / 2, (p.y + other.y) / 2, d1 / d0); this.limit(); this.wake(); return
+      }
+      if (together && !judged) return
+      const first = !this.lead; if (first && f.far > SLOP) this.lead = f
+      if (this.lead !== f) return
+      // The first step makes up the distance since the finger landed, so the map sits exactly under it.
+      const dx = p.x - (first ? f.x0 : ox), dy = p.y - (first ? f.y0 : oy); if (first) { this.fly = null; this.tapped = null; this.setHome('free'); if (other) other.tap = false }
+      this.cam.x -= dx / this.cam.z; this.cam.y -= dy / this.cam.z; this.limit()
+      this.trail.push({ x: p.x, y: p.y, t: e.timeStamp }); while (this.trail.length > 2 && e.timeStamp - this.trail[0].t > 100) this.trail.shift(); this.wake()
     })
     const up = (e: PointerEvent) => {
-      if (!this.ptr.delete(e.pointerId)) return
-      if (this.ptr.size) { this.vel = { x: 0, y: 0 }; return }
-      const q = this.press; this.press = null; if (!q || e.type === 'pointercancel') { this.vel = { x: 0, y: 0 }; return }
-      if (q.moved) { if (q.multi || performance.now() - last > 70 || this.reduced.matches) this.vel = { x: 0, y: 0 }; this.wake(); return }
-      const now = performance.now(), touch = e.pointerType !== 'mouse'
-      if (now - this.lastTap.t < 320 && Math.hypot(q.x - this.lastTap.x, q.y - this.lastTap.y) < 30) { clearTimeout(this.tapTimer); this.lastTap.t = 0; const c = this.cam, z = this.clampZ(c.z * 2), ox = q.x - this.w / 2, oy = q.y - this.h / 2; this.setHome('free'); this.go({ z, x: c.x + ox / c.z - ox / z, y: c.y + oy / c.z - oy / z }, 300); return }
-      this.lastTap = { t: now, x: q.x, y: q.y }; const h = this.hit(q.x, q.y, touch ? 24 : 12)
-      // wait to see whether a second tap follows
-      if (h) this.tapTimer = window.setTimeout(() => h.station ? this.on.station(h.station) : this.on.run(h.run!), 260)
+      const f = this.ptr.get(e.pointerId); if (!f) return; this.ptr.delete(e.pointerId)
+      const now = performance.now(), led = this.lead === f, trail = this.trail, tap = f.tap && !this.pinch && (f.far <= SLOP && !led || f.far < ROLL && now - f.t < 300)
+      if (this.pinch || tap && f.h) for (const q of this.ptr.values()) q.tap = false
+      if (this.ptr.size < 2) this.pinch = false
+      if (this.ptr.size) settle(); if (led) { this.lead = null; this.trail = [] }
+      this.wake(); if (e.type === 'pointercancel') return
+      if (!tap) {
+        // Let go while moving and the map glides on at the speed of the last tenth of a second.
+        const a = trail[0], b = trail[trail.length - 1]
+        if (led && a && b.t > a.t && e.timeStamp - b.t < 60 && !this.reduced.matches) { const ms = Math.max(16, b.t - a.t), vx = (b.x - a.x) / ms, vy = (b.y - a.y) / ms, k = Math.min(1, 4 / (Math.hypot(vx, vy) || 1)); this.vel = { x: vx * k, y: vy * k } }
+        return
+      }
+      if (f.t - this.lastTap.t < DOUBLE && Math.hypot(f.x0 - this.lastTap.x, f.y0 - this.lastTap.y) < 30) { this.lastTap.t = -1e9; this.tapped = null; const c = this.cam, z = this.clampZ(c.z * 2), ox = f.x0 - this.w / 2, oy = f.y0 - this.h / 2; this.setHome('free'); this.go({ z, x: c.x + ox / c.z - ox / z, y: c.y + oy / c.z - oy / z }, 300); return }
+      this.lastTap = { t: now, x: f.x0, y: f.y0 }; const h = f.h; if (!h) return
+      // Light up what was tapped at once, then wait to see whether a second tap follows.
+      this.tapped = { ...h, t: now }; clearTimeout(this.tapTimer)
+      this.tapTimer = window.setTimeout(() => { this.opened = performance.now(); h.station ? this.on.station(h.station) : this.on.run(h.run!) }, DOUBLE)
     }
     add(c, 'pointerup', up); add(c, 'pointercancel', up)
   }
   /** What is under a point: a station if it is close, else the nearest track. */
-  private hit(x: number, y: number, reach: number): { station?: string; run?: string } | null {
+  private hit(x: number, y: number, reach: number): Hit | null {
     if (this.mo.moving) return null
+    const z = this.lz, W = Math.max(z * TRACK, 1.7), pitch = W * PITCH
     let bs = '', ds = Infinity
-    for (const q of this.stops) { const d = segment(x, y, ...q.ring); if (d < ds) { ds = d; bs = q.id } }
-    if (ds < Math.min(reach * .7, Math.max(6, this.cam.z * 1.1))) return { station: bs }
+    // Stops too small to be drawn are left out, so they do not take taps from their line. An open run keeps its own.
+    const own = this.lit()
+    for (const q of this.stops) if (ringed(q) || z > 3 || own?.has(q.id)) for (const g of q.rings) { const d = segment(x, y, ...g); if (d < ds) { ds = d; bs = q.id } }
+    if (ds < Math.min(reach * .7, Math.max(6, z * 1.1))) return { station: bs }
+    // The nearest point of each run: how far, where, and which way the track goes there.
+    const near = new Map<string, { d: number; x: number; y: number; ux: number; uy: number }>()
+    for (const e of this.edges) if (e.run) { const a = e.at; for (let i = 2; i < a.length; i += 2) {
+      const ax = a[i - 2], ay = a[i - 1], dx = a[i] - ax, dy = a[i + 1] - ay; if (Math.min(ax, a[i]) - reach > x || Math.max(ax, a[i]) + reach < x) continue
+      const l = Math.hypot(dx, dy) || 1, t = clamp(((x - ax) * dx + (y - ay) * dy) / (l * l), 0, 1), px = ax + dx * t, py = ay + dy * t, d = Math.hypot(x - px, y - py)
+      if (d < reach && d < (near.get(e.run)?.d ?? Infinity)) near.set(e.run, { d, x: px, y: py, ux: dx / l, uy: dy / l })
+    } }
     let br = '', de = Infinity
-    for (const e of this.edges) if (e.run) { const a = e.at; for (let i = 2; i < a.length; i += 2) { if (Math.min(a[i - 2], a[i]) - reach > x || Math.max(a[i - 2], a[i]) + reach < x) continue; let d = segment(x, y, a[i - 2], a[i - 1], a[i], a[i + 1]); if (e.run === this.s.selectedRun) d -= 3; if (d < de) { de = d; br = e.run } } }
+    for (const [run, q] of near) {
+      // A line squeezed between two others gets a third more room. One tapped dead on still wins.
+      let left = false, right = false
+      if (pitch < 14) for (const o of near.values()) if (o !== q && Math.abs(o.ux * q.uy - o.uy * q.ux) < .2) { const v = (o.y - q.y) * q.ux - (o.x - q.x) * q.uy; if (Math.abs(v) > pitch * .5 && Math.abs(v) < pitch * 1.6) v > 0 ? right = true : left = true }
+      const d = q.d * (left && right ? .5 : 1) * (run === this.s.selectedRun ? .8 : 1); if (d < de) { de = d; br = run }
+    }
     if (de < 6) return { run: br }
     for (const l of this.shown) if (x > l.box[0] - 3 && x < l.box[0] + l.box[2] + 3 && y > l.box[1] - 3 && y < l.box[1] + l.box[3] + 3) return { station: l.id }
-    if (de < reach) return { run: br }
+    if (br) return { run: br }
     return ds < reach ? { station: bs } : null
   }
 
@@ -279,7 +333,7 @@ export class MapEngine {
     const dt = Math.min(40, now - this.lastT); this.lastT = now; this.dt = dt; let more = false
     if (this.mo.moving) { this.mo.step(dt); more = true }
     if (this.fly) { const f = this.fly, p = clamp((now - f.t0) / f.ms, 0, 1); this.cam = MapEngine.between(f.a, f.b, 1 - (1 - p) ** 3); if (p >= 1) { this.cam = { ...f.b }; this.fly = null } more = true }
-    else if (!this.ptr.size && Math.hypot(this.vel.x, this.vel.y) > .02) { this.cam.x -= this.vel.x * dt / this.cam.z; this.cam.y -= this.vel.y * dt / this.cam.z; const f = Math.exp(-dt / 190); this.vel.x *= f; this.vel.y *= f; this.limit(); more = true }
+    else if (Math.hypot(this.vel.x, this.vel.y) > .02) { this.cam.x -= this.vel.x * dt / this.cam.z; this.cam.y -= this.vel.y * dt / this.cam.z; const f = Math.exp(-dt / GLIDE); this.vel.x *= f; this.vel.y *= f; this.limit(); more = true }
     // Names are chosen afresh once the map is still, so where they rest depends only on the camera.
     const moving = more || this.ptr.size > 0 || now < this.wheelEnd; if (moving !== this.moving) { this.moving = moving; this.dirty = true }
     const want = 1; if (this.labelFade !== want) { this.labelFade = this.reduced.matches ? want : clamp(this.labelFade + (want ? dt / 260 : -dt / 140), 0, 1); more = true }
@@ -308,6 +362,8 @@ export class MapEngine {
       const xg = q.g[0] * zg + xg0, yg = q.g[1] * zg + yg0
       for (let i = 0; i < q.d.length; i += 2) { const xd = q.d[i] * zd + xd0, yd = q.d[i + 1] * zd + yd0, k = end ?? mo.k(xd, yd, xg, yg); if (!i) q.k = k; q.at[i] = arcAxis(xd, xg, yd - yg, k); q.at[i + 1] = arcAxis(yd, yg, xg - xd, k) }
       this.span(q, W)
+      // a round end would stick out past the mark: draw it back so the two finish level
+      for (const { e, i } of q.stub) { const a = i * 2, b = i ? a - 2 : 2, dx = e.at[b] - e.at[a], dy = e.at[b + 1] - e.at[a + 1], back = W * (.5 - BAR / 2) * clamp(1 - q.k * 2, 0, 1) / (Math.hypot(dx, dy) || 1); e.at[a] += dx * Math.min(back, 1); e.at[a + 1] += dy * Math.min(back, 1) }
     }
     return W
   }
@@ -342,6 +398,9 @@ export class MapEngine {
       const c = this.color(es[0].line); path(es); ctx.lineCap = 'butt'; ctx.setLineDash([W * 1.5, W * .9]); ctx.strokeStyle = sel ? blend(c, this.css.page, .3) : c; ctx.lineWidth = W * 1.35; ctx.stroke(); ctx.setLineDash([]); ctx.strokeStyle = this.css.page; ctx.lineWidth = W * .6; ctx.stroke(); ctx.lineCap = 'round'
     }
     if (strong.size && sel !== animating) { const es = [...strong]; stroke(es, this.color(es[0].line), W * 1.2, es[0].twin, 2) }
+    // What was just tapped lights up at once, before it opens.
+    const hot = this.tapped; if (hot && now - hot.t > 600) this.tapped = null
+    else if (hot) { this.busy = true; if (hot.run && hot.run !== sel) { const es = (this.byRun.get(hot.run) ?? []).map(q => q.e).filter(e => e.w); if (es.length) stroke(es, this.color(es[0].line), W * 1.5, es[0].twin, 3) } }
     if (animating) this.grow(animating, ease(grow), W * (sel === animating ? 1.2 : 1))
     this.stations(z, W, sel); this.labels(z, W)
     if (this.ghost) { const k = (now - this.ghost.t0) / 260; if (k >= 1) this.ghost = null; else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1 - clamp(k, 0, 1); ctx.drawImage(this.ghost.c, 0, 0); ctx.globalAlpha = 1; this.busy = true } }
@@ -397,32 +456,37 @@ export class MapEngine {
       else if (small > 0) {
         // On shared track the tick grows from the outermost line on the name's side.
         let X = x0, Y = y0, line = q.line
-        if (q.plain) { let far = -Infinity; for (const { e, i } of q.ends) { const x = e.at[i * 2], y = e.at[i * 2 + 1], d = x * q.tick[0] + y * q.tick[1]; if (d > far) { far = d; X = x; Y = y; line = e.line } } }
+        if (q.plain) { let far = -Infinity; for (const [n, { e }] of q.ends.entries()) { const [x, y] = q.lanes[n], d = x * q.tick[0] + y * q.tick[1]; if (d > far) { far = d; X = x; Y = y; line = e.line } } }
         if (tick > 0) {
           const run = s.progress.stations.has(q.id) || !!on?.has(q.id), full = this.color(line), c = run ? full : blend(full, page, k ? .42 : .6), a = W * .3, l = W * (.5 + .72 * tick)
           let p = ticks.get(k && run ? blend(full, page, .6) : c); if (!p) ticks.set(k && run ? blend(full, page, .6) : c, p = new Path2D())
-          p.moveTo(X + q.tick[0] * a, Y + q.tick[1] * a); p.lineTo(X + q.tick[0] * l, Y + q.tick[1] * l)
+          const from = q.ends.length === 1 ? -l : a; p.moveTo(X + q.tick[0] * from, Y + q.tick[1] * from); p.lineTo(X + q.tick[0] * l, Y + q.tick[1] * l)
         }
         if (dot > 0 && !q.plain) { const a = W * .27 * dot; dots.moveTo(X + a, Y); dots.arc(X, Y, a, 0, 7); anyDot = true }
       }
     }
     // One station under two names
     for (const [a, b] of LINKED) { const p = this.stop.get(a)?.rings[0], q = this.stop.get(b)?.rings[0], k = on && !(on.has(a) && on.has(b)) ? 1 : 0; if (p && q) { link[k].moveTo((p[0] + p[2]) / 2, (p[1] + p[3]) / 2); link[k].lineTo((q[0] + q[2]) / 2, (q[1] + q[3]) / 2) } }
-    ctx.globalAlpha = small; ctx.lineCap = 'butt'; ctx.lineWidth = Math.max(1.2, W * .62); for (const [c, p] of ticks) { ctx.strokeStyle = c; ctx.stroke(p) }
+    ctx.globalAlpha = small; ctx.lineCap = 'butt'; ctx.lineWidth = Math.max(1.2, W * BAR); for (const [c, p] of ticks) { ctx.strokeStyle = c; ctx.stroke(p) }
     if (anyDot) { ctx.fillStyle = page; ctx.fill(dots) } ctx.globalAlpha = 1; ctx.lineCap = 'round'
     for (const k of [1, 0]) { ctx.strokeStyle = k ? soft : ink; ctx.lineWidth = rim * 1.25; ctx.stroke(link[k]); ctx.lineWidth = r * 2; ctx.stroke(ring[k]); ctx.strokeStyle = page; ctx.lineWidth = r * 2 - rim * 2; ctx.stroke(core[k]) }
-    const q = s.selectedStation && this.stop.get(s.selectedStation)
+    const mark = this.tapped?.station ?? s.selectedStation, q = mark && this.stop.get(mark)
     if (q) { ctx.beginPath(); for (const g of q.rings) { ctx.moveTo(g[0], g[1]); ctx.lineTo(g[2] + .01, g[3]) } for (const [wide, c] of [[r * 2 + 10, ink], [r * 2 + 6, this.css.focus], [r * 2 - 2, ink]] as const) { ctx.lineWidth = Math.max(2, wide); ctx.strokeStyle = c; ctx.stroke() } }
   }
   /** Where a station's rings lie on screen: one, or several joined by a link if it stops at places well apart. */
   private span(q: Stop, W: number) {
-    const lanes = q.ends.map(({ e, i, pin }) => ({ pin, p: [e.at[i * 2], e.at[i * 2 + 1]] })); if (!q.big) { const [x, y] = lanes[0].p; q.ring = [x, y, x, y]; q.rings = [q.ring]; return }
+    const lanes = q.ends.map(({ e, i, pin }) => ({ pin, p: [e.at[i * 2], e.at[i * 2 + 1]] })); q.lanes = lanes.map(l => l.p); if (!q.big) { const [x, y] = lanes[0].p; q.ring = [x, y, x, y]; q.rings = [q.ring]; return }
     const groups: number[][] = []
     for (let i = 0; i < q.at.length; i += 2) { const last = groups.at(-1), k = last && last[last.length - 1] * 2; if (last && k !== undefined && Math.hypot(q.at[i] - q.at[k], q.at[i + 1] - q.at[k + 1]) <= W * 1.6) last.push(i / 2); else groups.push([i / 2]) }
     q.rings = groups.flatMap(g => { const pts = lanes.filter(l => g.includes(l.pin)).map(l => l.p); return pts.length ? [across(pts, W)] : [] })
     const a = q.rings[0], b = q.rings[q.rings.length - 1]; q.ring = [a[0], a[1], b[2], b[3]]
   }
-  private width = (t: string) => { let v = this.widths.get(t); if (v === undefined) { this.ctx.font = `500 100px ${FONT}`; v = this.ctx.measureText(t).width / 100; this.widths.set(t, v) } return v }
+  /** The links between a station's circles, and between two stations that are one, on screen. */
+  private links(): Seg[] {
+    const mid = (g: Seg) => [(g[0] + g[2]) / 2, (g[1] + g[3]) / 2], join = (a: Seg, b: Seg) => [...mid(a), ...mid(b)] as Seg
+    return [...this.stops.flatMap(q => ringed(q) ? q.rings.slice(1).map((g, i) => join(q.rings[i], g)) : []), ...LINKED.flatMap(([a, b]) => { const p = this.stop.get(a)?.rings[0], q = this.stop.get(b)?.rings[0]; return p && q ? [join(p, q)] : [] })]
+  }
+  private width = (t: string) => { let v = this.widths.get(t); if (v === undefined) { const font = this.ctx.font; this.ctx.font = `500 100px ${FONT}`; v = this.ctx.measureText(t).width / 100; this.ctx.font = font; this.widths.set(t, v) } return v }
   private shape(name: string, side: string): Shape {
     const k = name + '|' + side; let f = this.shapes.get(k); if (f) return f
     const at = (size: number, gap: number) => { const l = labelLayout(name, side, 0, 0, size, gap, t => this.width(t) * size); return { l, v: [l.x, ...l.box, ...l.ys] } }
@@ -488,9 +552,21 @@ export class MapEngine {
     // a label may not cover another interchange, except that the two ends of an open run, which are always named, may when there is nowhere else
     const rings: (readonly [Box, number])[] = []
     for (const q of this.stops) if (q.big && !(q.plain && !geo)) for (const [x0, y0, x1, y1] of q.rings) { if (Math.max(x0, x1) < -w || Math.min(x0, x1) > w * 2 || Math.max(y0, y1) < -h || Math.min(y0, y1) > h * 2) continue; const r = W * .85, m = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / r) || 1; for (let i = 0; i <= m; i++) { const o: Box = [mix(x0, x1, i / m) - r, mix(y0, y1, i / m) - r, r * 2, r * 2]; if (on) rings.push([o, on.has(q.id) ? .3 : .1]); else hit(o, true) } }
+    // nor a link between interchange circles
+    for (const [x0, y0, x1, y1] of this.links()) { const m = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 4) || 1; if (!on) for (let i = 0; i <= m; i++) hit([mix(x0, x1, i / m) - 1, mix(y0, y1, i / m) - 1, 2, 2], true) }
     // The drawn positions are solved for the diagram at reading size. Elsewhere text looks for the side with least track under it.
     const free = geo === 1 || z < 9 || !!on, track = free ? this.trackCells(z) : null, ox = w / 2 - this.cam.x * z, oy = h / 2 - this.cam.y * z, lz = this.lz; this.lz = z
     const cover = (b: Box) => { let n = 0, all = 0; for (let x = Math.floor((b[0] - ox) / CELL); x <= Math.floor((b[0] + b[2] - ox) / CELL); x++) for (let y = Math.floor((b[1] - oy) / CELL); y <= Math.floor((b[1] + b[3] - oy) / CELL); y++) { all++; if (track!.has((x + 8192) * 16384 + y + 8192)) n++ } return n / all }
+    // On the diagram a name keeps off every line its station is not on.
+    const reach = geo || !free ? [] : this.edges.filter(e => e.w).map(e => { const o: Box = [Infinity, Infinity, -Infinity, -Infinity]; for (let j = 0, a = e.at; j < a.length; j += 2) { o[0] = Math.min(o[0], a[j]); o[1] = Math.min(o[1], a[j + 1]); o[2] = Math.max(o[2], a[j]); o[3] = Math.max(o[3], a[j + 1]) } return { e, o } })
+    const foreign = (b: Box, q: Stop) => reach.some(({ e, o }) => {
+      if (o[2] < b[0] - W || o[0] > b[0] + b[2] + W || o[3] < b[1] - W || o[1] > b[1] + b[3] + W || q.ends.some(o => o.e.line === e.line)) return false
+      for (let j = 2, a = e.at; j < a.length; j += 2) if (Math.max(a[j - 2], a[j]) > b[0] - W / 2 && Math.min(a[j - 2], a[j]) < b[0] + b[2] + W / 2 && Math.max(a[j - 1], a[j + 1]) > b[1] - W / 2 && Math.min(a[j - 1], a[j + 1]) < b[1] + b[3] + W / 2) {
+        const m = Math.ceil(Math.hypot(a[j] - a[j - 2], a[j + 1] - a[j - 1]) / 3) || 1
+        for (let k = 0; k <= m; k++) { const x = mix(a[j - 2], a[j], k / m), y = mix(a[j - 1], a[j + 1], k / m); if (x > b[0] - W / 2 && x < b[0] + b[2] + W / 2 && y > b[1] - W / 2 && y < b[1] + b[3] + W / 2) return true }
+      }
+      return false
+    })
     // The open run's own line is never written over.
     const line: number[] = []; if (on) for (const { e } of this.strong()) for (let j = 2, a = e.at; j < a.length; j += 2) { const n = Math.ceil(Math.hypot(a[j] - a[j - 2], a[j + 1] - a[j - 1]) / 3) || 1; for (let k = 0; k <= n; k++) line.push(mix(a[j - 2], a[j], k / n), mix(a[j - 1], a[j + 1], k / n)) }
     const across = (b: Box) => { let n = 0; for (let k = 0; k < line.length; k += 2) if (line[k] > b[0] - 1 && line[k] < b[0] + b[2] + 1 && line[k + 1] > b[1] && line[k + 1] < b[1] + b[3]) n++; return n }
@@ -510,6 +586,7 @@ export class MapEngine {
           const v = this.put(q, this.shape(q.name, a), size, gap), b: Box = [v[1], v[2] + size * .1, v[3], v[4] - size * .2]; if (hit(b, false)) continue
           const on = line.length ? across(b) : 0; if (on && !ends.has(q.id)) continue
           let dim = 0; for (const [o, cost] of rings) if (b[0] < o[0] + o[2] + 1 && b[0] + b[2] + 1 > o[0] && b[1] < o[1] + o[3] && b[1] + b[3] > o[1]) dim += cost; if (dim && !ends.has(q.id)) continue
+          if (!geo && !must && foreign(b, q)) continue
           const u = cover(b), c = u + on * .2 + dim + (a === own ? 0 : .15) - (held.get(q.id) === a ? .15 : 0) + (this.room(b) < 4 ? ends.has(q.id) ? 9 : .5 : 0)
           if (c < cost) { cost = c; under = u; best = b; side = a }
         }
