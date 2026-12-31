@@ -3,7 +3,7 @@
 import type { World } from '../data'
 import { edgeKey, type Progress } from '../progress'
 import { buildEdges, buildRiver, labelLayout, parseSide, project, KM, type Edge, type Schematic } from './geometry'
-import { Morph, Warp, alongRiver, densify, ramp, type Cam, type View } from './morph'
+import { arcAxis, Morph, Warp, alongRiver, densify, ramp, type Cam, type View } from './morph'
 
 export interface State {
   progress: Progress; view: 'diagram' | 'geographic'; selectedRun: string | null; selectedStation: string | null; planned: string[]
@@ -100,7 +100,7 @@ export class MapEngine {
       b.soft.push({ kind: (line ? 'river' : kind) as Soft['kind'], thames, w: w / 1000 * KM, rings: rs, c: [mid(rs[0].d, 0), mid(rs[0].d, 1), mid(rs[0].g, 0), mid(rs[0].g, 1)] })
     }
     b.soft.sort((p, q) => order.indexOf(p.kind) - order.indexOf(q.kind))
-    b.rivers = [...rivers].map(([w, p]) => ({ w: w / 1000 * KM, p })); this.backdrop = b; this.wake()
+    b.rivers = [...rivers].map(([w, p]) => ({ w: w / 1000 * KM, p })); this.backdrop = b; if (!this.mo.p) this.backdropFade = 1; this.wake()
   }
   destroy() { this.dead = true; cancelAnimationFrame(this.raf); clearTimeout(this.tapTimer); clearTimeout(this.wheelTimer); this.off.forEach(f => f()) }
 
@@ -111,7 +111,9 @@ export class MapEngine {
     if (s.animateRun !== o.animateRun && s.animateRun) this.draw0 = performance.now() + 350
     if (s.view !== o.view) {
       // The middle of the clear part of the map stays where it is, at the size it is, and the rest changes round it. Nothing is refitted.
-      const still = this.reduced.matches || !this.w, mid = this.mo.moving; if (still && this.w) this.crossfade()
+      // The explicit map switch shows how the lines correspond, even with Reduce Motion.
+      // Automatic camera moves still honour the system preference.
+      const still = !this.w, mid = this.mo.moving
       this.fly = null; this.vel = { x: 0, y: 0 }
       this.cam = this.mo.turn(s.view === 'diagram' ? 0 : 1, this.cam, this.pivot(), this.reach(), z => this.clampZ(z))
       if (still) this.mo.finish(); else if (mid) for (const n of this.names.values()) [n.from, n.wanted, n.a, n.b] = [n.wanted, n.from, n.b, n.a]; else this.retitle = true
@@ -297,14 +299,14 @@ export class MapEngine {
       const a = e.at, d = e.d, g = e.g; let vis = 0
       for (let i = 0, j = 0; j < a.length; i += 4, j += 2) {
         const xd = d[i] * zd + d[i + 2] * pitch + xd0, yd = d[i + 1] * zd + d[i + 3] * pitch + yd0, xg = g[i] * zg + g[i + 2] * pitch + xg0, yg = g[i + 1] * zg + g[i + 3] * pitch + yg0, k = end ?? mo.k(xd, yd, xg, yg)
-        const x = a[j] = xd + (xg - xd) * k, y = a[j + 1] = yd + (yg - yd) * k
+        const x = a[j] = arcAxis(xd, xg, yd - yg, k), y = a[j + 1] = arcAxis(yd, yg, xg - xd, k)
         vis |= (x > -20 ? 1 : 0) | (x < w + 20 ? 2 : 0) | (y > -20 ? 4 : 0) | (y < h + 20 ? 8 : 0)
       }
       e.w = vis === 15 ? 1 : 0
     }
     for (const q of this.stops) {
       const xg = q.g[0] * zg + xg0, yg = q.g[1] * zg + yg0
-      for (let i = 0; i < q.d.length; i += 2) { const xd = q.d[i] * zd + xd0, yd = q.d[i + 1] * zd + yd0, k = end ?? mo.k(xd, yd, xg, yg); if (!i) q.k = k; q.at[i] = xd + (xg - xd) * k; q.at[i + 1] = yd + (yg - yd) * k }
+      for (let i = 0; i < q.d.length; i += 2) { const xd = q.d[i] * zd + xd0, yd = q.d[i + 1] * zd + yd0, k = end ?? mo.k(xd, yd, xg, yg); if (!i) q.k = k; q.at[i] = arcAxis(xd, xg, yd - yg, k); q.at[i + 1] = arcAxis(yd, yg, xg - xd, k) }
       this.span(q, W)
     }
     return W
@@ -319,7 +321,7 @@ export class MapEngine {
     const real = this.backdrop && (mo.moving || t === 1) ? this.backdropFade : 0
     if (real > 0) mo.moving ? this.drawSoft(real) : this.drawBackdrop(real, zg, xg0, yg0)
     if (real < 1) {
-      const { d, g } = this.river; ctx.beginPath(); for (let i = 0; i < d.length; i += 2) { const xd = d[i] * zd + xd0, yd = d[i + 1] * zd + yd0, xg = g[i] * zg + xg0, yg = g[i + 1] * zg + yg0, k = mo.k(xd, yd, xg, yg), x = xd + (xg - xd) * k, y = yd + (yg - yd) * k; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y) }
+      const { d, g } = this.river; ctx.beginPath(); for (let i = 0; i < d.length; i += 2) { const xd = d[i] * zd + xd0, yd = d[i + 1] * zd + yd0, xg = g[i] * zg + xg0, yg = g[i + 1] * zg + yg0, k = mo.k(xd, yd, xg, yg), x = arcAxis(xd, xg, yd - yg, k), y = arcAxis(yd, yg, xg - xd, k); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y) }
       ctx.globalAlpha = 1 - real; ctx.strokeStyle = this.css.river; ctx.lineWidth = Math.max(3, mix(2.6 * zd, zg, t)); ctx.stroke(); ctx.globalAlpha = 1
     }
     // track
@@ -348,10 +350,10 @@ export class MapEngine {
   private drawSoft(fade: number) {
     const { ctx, mo, t } = this, { zd, xd0, yd0, zg, xg0, yg0 } = this.pr
     for (const s of this.backdrop!.soft) {
-      const a = fade * (s.thames ? 1 : s.kind === 'boundary' ? ramp(t, .3, 1) : ramp(mo.k(s.c[0] * zd + xd0, s.c[1] * zd + yd0, s.c[2] * zg + xg0, s.c[3] * zg + yg0), .1, .8)); if (a <= 0) continue
+      const a = fade * (s.thames ? 1 : s.kind === 'boundary' ? ramp(t, .3, 1) : ramp(mo.k(s.c[0] * zd + xd0, s.c[1] * zd + yd0, s.c[2] * zg + xg0, s.c[3] * zg + yg0), .22, .95)); if (a <= 0) continue
       ctx.beginPath()
       for (const { d, g } of s.rings) {
-        for (let i = 0; i < d.length; i += 2) { const xd = d[i] * zd + xd0, yd = d[i + 1] * zd + yd0, xg = g[i] * zg + xg0, yg = g[i + 1] * zg + yg0, k = mo.k(xd, yd, xg, yg), x = xd + (xg - xd) * k, y = yd + (yg - yd) * k; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y) }
+        for (let i = 0; i < d.length; i += 2) { const xd = d[i] * zd + xd0, yd = d[i + 1] * zd + yd0, xg = g[i] * zg + xg0, yg = g[i + 1] * zg + yg0, k = mo.k(xd, yd, xg, yg), x = arcAxis(xd, xg, yd - yg, k), y = arcAxis(yd, yg, xg - xd, k); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y) }
         if (s.kind !== 'river') ctx.closePath()
       }
       ctx.globalAlpha = a
@@ -462,7 +464,7 @@ export class MapEngine {
       n.alpha = n.alpha < goal ? Math.min(goal, n.alpha + step) : Math.max(goal, n.alpha - step)
       if (n.alpha !== goal || n.ds || n.dg) this.busy = true
       if (!n.wanted && n.alpha === 0 && !(this.titled && n.from)) { this.names.delete(key); continue }
-      const alpha = n.alpha * this.labelFade * clamp(1 + room / 12, 0, 1); if (alpha <= 0) continue
+      const alpha = n.alpha * (1 - 2.8 * this.t * (1 - this.t)) * this.labelFade * clamp(1 + room / 12, 0, 1); if (alpha <= 0) continue
       if (n.wanted) this.shown.push({ id: n.q.id, box })
       ctx.globalAlpha = alpha; ctx.textAlign = f.align; const k = size / 16 * dpr
       f.lines.forEach((t, i) => { const y = v[5 + i] * dpr; ctx.setTransform(k, 0, 0, k, v[0] * dpr, this.moving || n.ds ? y : Math.round(y)); ctx.fillText(t, 0, 0) })

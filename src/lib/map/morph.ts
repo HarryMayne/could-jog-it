@@ -2,7 +2,7 @@
 // where the camera of the other drawing must be so the middle of the screen stays put at the same size (Warp, Morph.turn),
 // how far along each point is at this moment (Morph.step, Morph.k), and where the real Thames lies on the drawn one (alongRiver).
 //
-// A frame of the move places every point at mix(where the diagram's camera puts it, where the real map's camera puts it, k).
+// Each point follows a shallow arc between its two screen positions.
 // The two cameras agree about one place, the pivot, and about its size, so the pivot never moves and nothing near it grows or shrinks.
 
 export interface Cam { x: number; y: number; z: number }
@@ -11,9 +11,15 @@ export type View = 0 | 1
 interface P { x: number; y: number }
 
 /** Whole move, in ms, and how much of it is the wait before the farthest points set off. */
-export const MORPH_MS = 1150, STAGGER = .3
-/** Short cross-fade for people who ask for less motion. */
-export const FADE_MS = 220
+export const MORPH_MS = 1480, STAGGER = .16
+// Bend perpendicular to travel by at most 8.5% of the distance. No per-vertex allocations.
+export const arcAxis = (a: number, b: number, perpendicular: number, k: number) =>
+  a + (b - a) * k + perpendicular * .34 * k * (1 - k)
+
+function glide(t: number) {
+  t = clamp01(t)
+  return t * t * (3 - 2 * t) + .65 * t * t * (1 - t) * (1 - t)
+}
 const TURN_MS = 90   // how quickly the clock changes speed, so starting and turning round have no jolt
 
 const clamp01 = (x: number) => x < 0 ? 0 : x > 1 ? 1 : x
@@ -110,7 +116,7 @@ export class Morph {
     if (this.to ? this.p >= 1 : this.p <= 0) { this.p = this.to; this.v = 0 } else this.p = clamp01(this.p)
     return this.moving
   }
-  /** Go straight to the end, for reduced motion. */
+  /** Settle immediately if the canvas has no size. */
   finish() { this.p = this.to; this.v = 0 }
 
   /** Call once a frame before k(): works out where the pivot is on screen. w, h: canvas size in px. */
@@ -123,11 +129,11 @@ export class Morph {
   k(xd: number, yd: number, xg: number, yg: number): number {
     if (this.p === this.to) return this.p
     const r = (Math.hypot(xd - this.cx, yd - this.cy) + Math.hypot(xg - this.cx, yg - this.cy)) / 2
-    const l = smoother(this.q * (1 + STAGGER) - STAGGER * r / (r + this.R))
+    const l = glide(this.q * (1 + STAGGER) - STAGGER * r / (r + this.R))
     return this.dir > 0 ? l : 1 - l
   }
   /** k at the pivot itself: for things that have one value for the whole picture, such as line width. */
-  get centre() { if (this.p === this.to) return this.p; const l = smoother(this.q * (1 + STAGGER)); return this.dir > 0 ? l : 1 - l }
+  get centre() { if (this.p === this.to) return this.p; const l = glide(this.q * (1 + STAGGER)); return this.dir > 0 ? l : 1 - l }
   get pivot(): P { return { x: this.cx, y: this.cy } }
 }
 

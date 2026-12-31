@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import net from '../../../public/data/network.json'
 import sch from '../../../public/data/schematic.json'
 import { buildEdges, buildRiver, project, type Schematic } from './geometry'
-import { Morph, Warp, alongRiver, densify, smoother, ramp, MORPH_MS, type Cam, type View } from './morph'
+import { arcAxis, Morph, Warp, alongRiver, densify, smoother, ramp, MORPH_MS, type Cam, type View } from './morph'
 import type { Network } from '../types'
 
 const N = net as unknown as Network, S = sch as unknown as Schematic
@@ -125,4 +125,12 @@ test('the real Thames lies exactly on the drawn river at the diagram end', () =>
 test('densify keeps every point and leaves no long gaps', () => {
   const out = densify([0, 0, 10, 0, 10, 1], 3); expect(out.slice(0, 2)).toEqual([0, 0]); expect(out.slice(-2)).toEqual([10, 1]); expect(out).toContain(10)
   for (let i = 2; i < out.length; i += 2) expect(Math.hypot(out[i] - out[i - 2], out[i + 1] - out[i - 1])).toBeLessThanOrEqual(3)
+})
+
+test('tracks, stations and water follow one arc with fixed endpoints and pivot', () => {
+  const point = (dx: number, dy: number, k: number) => [arcAxis(10, 10 + dx, -dy, k), arcAxis(20, 20 + dy, dx, k)]
+  expect(point(100, 0, 0)).toEqual([10, 20])
+  expect(point(100, 0, .5)).toEqual([60, 28.5])
+  expect(point(100, 0, 1)).toEqual([110, 20])
+  for (const k of [0, .2, .5, .9, 1]) expect(point(0, 0, k)).toEqual([10, 20])
 })
