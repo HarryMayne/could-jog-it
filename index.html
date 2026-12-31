@@ -4,6 +4,12 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Ask for everything the first screen needs at once, not one after another -->
+    <link rel="preload" href="/src/fonts/google-sans-flex.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="./data/network.json" as="fetch" crossorigin />
+    <link rel="preload" href="./data/routes.json" as="fetch" crossorigin />
+    <link rel="preload" href="./data/schematic.json" as="fetch" crossorigin />
+    <link rel="preload" href="https://raw.githubusercontent.com/HarryMayne/could-jog-it-photos/main/log.json" as="fetch" crossorigin />
     <title>Could Jog It</title>
   </head>
   <body>
