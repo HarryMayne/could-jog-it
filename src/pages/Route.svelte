@@ -78,12 +78,12 @@
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent }
   canvas:active { cursor: grabbing } canvas:focus-visible { outline-offset: -4px }
   .float { background: light-dark(var(--page), var(--soft)); box-shadow: 0 2px 14px rgb(18 19 23 / .17) }
-  .close { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px }
+  .close { position: absolute; z-index: 1; top: calc(12px + env(safe-area-inset-top)); left: 12px }
   .zoom { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; display: grid; gap: 8px }
   .zoom button { width: 48px; height: 48px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; color: var(--ink); cursor: pointer; touch-action: manipulation; transition: scale .3s var(--spring) } .zoom button:active { scale: .94 } .zoom button:disabled { cursor: default } .zoom button:disabled svg { opacity: .35 }
   svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
-  .foot { position: absolute; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom) + var(--under)); translate: -50%; display: flex; align-items: center; gap: 1.1rem; padding: 6px 6px 6px 1.4rem; border-radius: 99px; white-space: nowrap; font-size: 1.15rem }
-  .foot :global(.btn) { font-size: 1.0625rem; background: var(--ink); color: var(--page) }
+  .foot { position: absolute; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom) + var(--under)); translate: -50%; width: max-content; max-width: calc(100% - 24px); display: flex; align-items: center; gap: 1.1rem; padding: 6px 6px 6px 1.4rem; border-radius: 99px; white-space: nowrap; font-size: 1.15rem }
+  .foot :global(.btn) { min-width: 0; white-space: normal; font-size: 1.0625rem; background: var(--ink); color: var(--page) }
   .note { position: absolute; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom) + var(--under)); translate: -50%; display: flex; align-items: center; gap: .6rem; padding: 0 1.2rem; border-radius: 99px; white-space: nowrap } .note button { border: 0; padding: 0; background: none; cursor: pointer }
   .say2 { position: absolute; inset: 0 0 var(--under); display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 2rem; text-align: center }
   @media (min-width: 760px) { .close { top: 16px; left: 16px } .zoom { top: 16px; right: 16px } }

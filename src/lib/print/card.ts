@@ -185,7 +185,9 @@ function drawRoute(c: C, d: CardData, done: Set<number>, b: Box, fg: string, bg:
   else for (const i of done) { path(route.slice(at[i], at[i + 1] + 1)); c.stroke() }
   const on = (i: number) => done.has(i) || done.has(i - 1)
   // A part run is ringed and named where it stopped, with the rest of the line trailing off
-  const stops = d.entry?.done.length === 1 ? [...d.entry.done[0]] : [0, at.length - 1], ends = stops.map(i => P(route[at[i]]))
+  const stops = d.entry?.done.length === 1 ? [...d.entry.done[0]] : [0, at.length - 1]
+  // A route not finished yet may stop well short of a station: no ring or name there, or both ends would share one spot. Degrees of latitude: about 300 m.
+    .filter(i => Math.hypot(route[at[i]][0] - st[i][0], route[at[i]][1] - st[i][1]) < 300 / 111_320), ends = stops.map(i => P(route[at[i]]))
   at.forEach((j, i) => { if (!dots || !on(i) || i === 0 || i === at.length - 1 || stops.includes(i)) return; const [x, y] = P(route[j]); c.fillStyle = bg; c.beginPath(); c.arc(x, y, lw * 0.27, 0, 7); c.fill() })
   for (const [x, y] of ends) { c.fillStyle = bg; c.lineWidth = 9; c.beginPath(); c.arc(x, y, 19, 0, 7); c.fill(); c.stroke() }
 
@@ -194,10 +196,12 @@ function drawRoute(c: C, d: CardData, done: Set<number>, b: Box, fg: string, bg:
   ends.forEach(([x, y], i) => {
     const label = d.world.station.get(d.run.stations[stops[i]])!.name
     face(c, 600, 32); const w = c.measureText(label).width, h = 34
-    const spots: Pt[] = [[x + 36, y - h / 2], [x - 36 - w, y - h / 2], [x - w / 2, y + 32], [x - w / 2, y - 32 - h], [x - 20, y + 32], [x - w + 20, y + 32], [x - 20, y - 32 - h], [x - w + 20, y - 32 - h]]
+    const spots: Pt[] = [[x + 36, y - h / 2], [x - 36 - w, y - h / 2], [x - w / 2, y + 32], [x - w / 2, y - 32 - h], [x - 20, y + 32], [x - w + 20, y + 32], [x - 20, y - 32 - h], [x - w + 20, y - 32 - h],
+      // Further off, for a route that doubles back beside its end
+      ...[y + 72, y - 72 - h].flatMap((far): Pt[] => [[x - 20, far], [x - w / 2, far], [x - w + 20, far]])]
     let best = spots[0], low = Infinity
     spots.forEach(([lx, ly], k) => {
-      const cx = Math.max(b.x, Math.min(b.x + b.w - w, lx)); let bad = Math.abs(cx - lx) * 3 + k
+      const cx = Math.max(b.x, Math.min(b.x + b.w - w, lx)); let bad = Math.abs(cx - lx) * 3 + k + (k > 7 ? 60 : 0)
       bad += Math.max(0, b.y - ly, ly + h - b.y - b.h) * 5
       for (const [px, py] of screen) if (px > cx - 12 && px < cx + w + 12 && py > ly - 10 && py < ly + h + 10) bad += 20
       for (const [ex, ey] of ends) if (ex > cx - 28 && ex < cx + w + 28 && ey > ly - 28 && ey < ly + h + 28) bad += 1500
