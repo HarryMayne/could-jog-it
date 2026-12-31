@@ -31,6 +31,27 @@
    "The gate from Cloister Road to Gypsy Corner is open from 7am to 7pm."
   ]
  },
+ "central-epping-west-ruislip-direct": {
+  "km": 85.7,
+  "ascent": 311,
+  "title": "Epping Forest to Ruislip",
+  "blurb": "Down through Epping Forest and the Roding valley, across the middle of London by canal, squares and royal parks, then out west along the Grand Union Canal.",
+  "highlights": [
+   "Epping Forest",
+   "Roding Valley Meadows",
+   "Leyton Flats",
+   "Hertford Union Canal",
+   "Lincoln's Inn Fields",
+   "Hyde Park",
+   "Kensington Gardens",
+   "Wormwood Scrubs",
+   "Grand Union Canal"
+  ],
+  "warnings": [
+   "Kensington Gardens open at 06:00 and close at 16:30 in December. Check the hours for other months.",
+   "Theydon Bois to Debden is on field paths that are muddy after rain."
+  ]
+ },
  "central-hainault-woodford": {
   "km": 9.5,
   "ascent": 82,
@@ -247,6 +268,49 @@
   "highlights": [],
   "warnings": [
    "The approach to Heathrow Terminals 2 & 3 is unresolved; this draft route does not reach the terminal station."
+  ]
+ },
+ "elizabeth-reading-abbey-wood": {
+  "km": 112.5,
+  "ascent": 125,
+  "title": "Thames to Thames",
+  "blurb": "The Thames Path out of Reading, bridleways to Maidenhead, canal towpaths through west London and the river again from Limehouse to Thamesmead.",
+  "highlights": [
+   "Sonning Lock",
+   "Maidenhead Bridge",
+   "Slough Arm",
+   "Grand Union Canal",
+   "Hanwell Locks",
+   "Wormwood Scrubs",
+   "Little Venice",
+   "Hyde Park",
+   "Limehouse Basin",
+   "Thames Barrier Park",
+   "Woolwich foot tunnel",
+   "Tripcock Ness"
+  ],
+  "warnings": [
+   "The Woolwich foot tunnel can close at short notice during lift works. The free Woolwich Ferry runs beside it."
+  ]
+ },
+ "elizabeth-shenfield-whitechapel": {
+  "km": 47.0,
+  "ascent": 139,
+  "title": "Essex fields to the Regent's Canal",
+  "blurb": "Out of Essex over fields and through young woodland, then a chain of east London parks and Wanstead Flats to the Olympic Park and the canals.",
+  "highlights": [
+   "Warley Country Park",
+   "Pages Wood",
+   "Raphael Park",
+   "Valentines Park",
+   "Wanstead Park",
+   "Wanstead Flats",
+   "Queen Elizabeth Olympic Park",
+   "Hertford Union Canal",
+   "Regent's Canal"
+  ],
+  "warnings": [
+   "The fields and woods between Brentwood and Harold Wood are muddy after rain."
   ]
  },
  "hammersmith-city-barking-hammersmith": {
