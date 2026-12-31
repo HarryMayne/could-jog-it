@@ -98,8 +98,8 @@ export function cardEntry(run: Run, all: Entry[]): Entry | undefined {
   const guests = es.flatMap(e => e.guests).filter((g, i, a) => a.findIndex(x => x.name.trim().toLowerCase() === g.name.trim().toLowerCase()) === i)
   return { id: last.id, runId: run.id, date: last.date, km: sum('km'), minutes: sum('minutes'), done: [[0, steps]], guests, photos: es.flatMap(e => shots(run, e)).sort((a, b) => a.at - b.at).map(s => s.photo) }
 }
-/** Names from a link: no control characters, one line, short. */
-export const cleanName = (s: string | null) => (s ?? '').replace(/[\p{C}\p{Z}\s]+/gu, ' ').trim().slice(0, 40).trim()
+/** Names from a link: no control characters but the one that joins an emoji together, one line, short. */
+export const cleanName = (s: string | null) => [...(s ?? '').replace(/(?!\u200d)[\p{C}\p{Z}\s]+/gu, ' ').trim()].slice(0, 40).join('').trim()
 export function cleanStretch(run: Run, from: string | null, to: string | null): [number, number] {
   const end = run.stations.length - 1, n = (s: string | null) => s !== null && /^\d{1,3}$/.test(s) && +s <= end ? +s : NaN
   const a = n(from), b = n(to)
@@ -109,8 +109,3 @@ export function cleanStretch(run: Run, from: string | null, to: string | null): 
 export const inApp = () => /; wv\)|FBA[NV]|Instagram/.test(navigator.userAgent) || /iP(hone|ad|od)/.test(navigator.userAgent) && !/Safari\//.test(navigator.userAgent)
 type Words = { title?: string; text?: string; url?: string }
 export const copy = (d: Words): Promise<'copied' | 'failed'> => navigator.clipboard ? navigator.clipboard.writeText([d.text, d.url].filter(Boolean).join(' ')).then(() => 'copied' as const, () => 'failed' as const) : Promise.resolve('failed')
-/** The native share sheet if there is one, otherwise the clipboard. */
-export async function share(data: Words): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
-  if (navigator.share) try { await navigator.share(data); return 'shared' } catch (e) { if ((e as Error).name === 'AbortError') return 'cancelled' }
-  return copy(data)
-}

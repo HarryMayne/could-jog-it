@@ -63,3 +63,7 @@ test('a friend there for all of a part day is not given a stretch of their own',
   expect(allDay(entry([], [[1, 4]]), { from: 2, to: 4 })).toBe(false)
   expect(allDay(entry([], [[4, 1]]), { from: 0, to: 6 })).toBe(true)
 })
+test('an emoji made of parts stays whole in a name', () => {
+  const runner = 'Sam \u{1F3C3}\u200d\u2640\ufe0f'
+  expect(cleanName(runner)).toBe(runner); expect(cleanName('a'.repeat(39) + '\u{1F600}x')).toBe('a'.repeat(39) + '\u{1F600}'); expect(cleanName('a\u202e\nb')).toBe('a b')
+})

@@ -6,7 +6,7 @@
   import { logs } from '../lib/logs.svelte'
   import { progress } from '../lib/progress'
   import DemoBar from '../lib/ui/DemoBar.svelte'
-  import { cleanName, cleanStretch, dayMonth, isWhole, lineName, lineStyle, list, longDate, n1, share, stretch, stretchKm } from '../lib/ui/helpers'
+  import { cleanName, cleanStretch, dayMonth, isWhole, lineName, lineStyle, list, longDate, n1, copy, stretch, stretchKm } from '../lib/ui/helpers'
   import TubeMap from '../lib/map/TubeMap.svelte'
   import { board, reveal, sameName, standing } from '../lib/people'
   import Gpx from '../lib/ui/Gpx.svelte'
@@ -24,7 +24,8 @@
   // Only their stretch is coloured in on the map.
   const p = $derived(progress(world.net, { version: 1, planned: [], entries: run ? [{ id: 'invite', runId: run.id, date: '', done: [bit], guests: [], photos: [] }] : [] }))
   const geo = $derived(run && fetch(`geo/${run.id}.json`).then(r => r.ok ? r.json() : null).catch(() => null) as Promise<{ line: [number, number][] } | null>)
-  const faces = $derived(board(world.log, world.run)), who = $derived([...PEOPLE, ...ran ? ran.guests.map(g => g.name) : invited].filter((n, i, all) => all.findIndex(x => sameName(x, n)) === i).map(n => faces.find(f => sameName(f.name, n)) ?? { name: n, photo: undefined }))
+  const plan = $derived(world.log.planned.find(p => p.runId === id))
+  const faces = $derived(board(world.log, world.run)), who = $derived([...PEOPLE, ...ran ? ran.guests.map(g => g.name) : [...invited, ...plan?.guests ?? []]].filter((n, i, all) => all.findIndex(x => sameName(x, n)) === i).map(n => faces.find(f => sameName(f.name, n)) ?? { name: n, photo: undefined }))
   /** Everything on the card but the map, which takes the height that is left. */
   let head = $state(0), acts = $state(0), foot = $state(0), stage = $state(0)
   let inset = $state<Inset>(), stop = $state<Stop>('half'), note = $state<HTMLElement>()
@@ -35,9 +36,8 @@
   const SAID = 'could-jog-it.accepted'
   let sent = $state<string[]>((() => { try { const a = JSON.parse(localStorage.getItem(SAID)!); return Array.isArray(a) ? a.map(String) : [] } catch { return [] } })()), how = $state<'copied' | 'failed'>()
   async function yes() {
-    const text = reply, r = await share({ text })
-    if (r === 'cancelled') return
-    how = r === 'shared' ? undefined : r
+    const text = reply, r = await copy({ text })
+    how = r
     if (r !== 'failed') sent = [...sent.filter(t => t !== text), text].slice(-20)
     if (r !== 'failed') try { localStorage.setItem(SAID, JSON.stringify(sent)) } catch { /* storage blocked: only until a reload */ }
     await tick(); if (how && note) reveal(note)
@@ -51,7 +51,7 @@
       {#if run && line}
         <article class="on-line" style="{lineStyle(line)};--room:{stage - head - acts - foot}px">
           <header bind:offsetHeight={head}>
-            <h1>{#if ran}{list(PEOPLE)} ran this on {dayMonth(ran.date)}{:else if missed}This run was planned for {dayMonth(missed)}{:else}{names ? `${names}, do` : 'Do'} you accept the challenge?{/if}</h1>
+            <h1>{#if ran}This was run on {dayMonth(ran.date)}{:else if missed}This run was planned for {dayMonth(missed)}{:else}{names ? `${names}, do` : 'Do'} you accept the challenge?{/if}</h1>
             <p><strong>{where}</strong><br />{lineName(line)}, {n1(stretchKm(world, run, ...bit))} km{#if date}<br />{longDate(date)}{:else if late && !ran && !missed}<br />&nbsp;{/if}</p>
           </header>
           <div class="acts" bind:offsetHeight={acts}>
