@@ -1,0 +1,66 @@
+<!doctype html><html><head><base href="/"><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+@font-face{font-family:"Google Sans Flex";src:url('/src/fonts/google-sans-flex.woff2');font-weight:1 1000;font-stretch:25% 151%}
+body{width:600px;overflow-x:clip;font-family:"Google Sans Flex";color:var(--ink);background:var(--bg)}
+#top{padding:30px 32px 0}.row{display:flex;justify-content:space-between;font-weight:600;font-size:20px;padding-bottom:22px}
+.big{font-weight:700;letter-spacing:-.05em;line-height:1;white-space:pre;transform-origin:0 0}
+body{position:relative}#top{position:absolute;inset:0 0 auto;z-index:1}
+#stops{padding:26px 32px 30px}.stop{position:relative;padding-left:64px;min-height:62px}.stop b{display:block;font-weight:700;font-size:60px;letter-spacing:-.045em;line-height:62px}.stop p{font-weight:650;font-size:27px;letter-spacing:-.015em;line-height:1.2;padding:8px 0 40px}
+.stop::before{content:'';position:absolute;left:17px;top:31px;bottom:-31px;width:12px;background:var(--ink)}.stop:last-child::before{display:none}.stop i{position:absolute;left:3px;top:11px;width:40px;height:40px;border-radius:50%;border:9px solid var(--ink);background:var(--bg)}
+#map{position:relative;overflow:hidden}canvas{display:block;width:600px}
+#sum{position:absolute;left:32px;right:32px;bottom:14px;display:flex;align-items:baseline;justify-content:space-between;font-weight:700}
+#km{font-size:112px;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}#sum small{font-size:44px;letter-spacing:-.03em;margin-left:.2em}#sum span{font-size:26px;font-weight:650;letter-spacing:-.01em}
+</style></head><body><div id="top"></div><div id="map"><canvas></canvas><div id="sum"><div><b id="km"></b><small>km</small></div><span id="up"></span></div></div><div id="stops"></div>
+<script type="module">
+// Draws the pictures for tools/email.mjs: #map is the headline and the run, which frame(0 to 1) draws part of, and #stops where it starts and ends.
+import { drawGround, loadGround, viewOf } from '/src/lib/print/ground.ts'
+import { flat, lineTitle, textOn } from '/src/lib/print/shared.ts'
+const q = new URLSearchParams(location.search), get = f => fetch('/' + f).then(r => r.json()), id = q.get('run'), $ = s => document.getElementById(s)
+const [net, routes, geo] = await Promise.all([get('data/network.json'), get('data/routes.json'), get(`geo/${id}.json`)])
+const run = net.runs.find(r => r.id === id), line = net.lines.find(l => l.id === run.line), name = i => net.stations.find(s => s.id === i).name, bg = line.color, ink = textOn(bg), ends = [name(run.from), name(run.to)], { km, ascent } = routes[id]
+document.documentElement.style.cssText = `--bg:${bg};--ink:${ink}`; await Promise.all([600, 700].map(w => document.fonts.load(`${w} 40px "Google Sans Flex"`)))
+const add = (to, cls, s) => { const e = document.createElement('div'); e.className = cls; e.textContent = s; to.append(e); return e }
+const row = add($('top'), 'row', ''); for (const s of [lineTitle(line), `Run ${run.order} of ${net.runs.length}`]) row.append(Object.assign(document.createElement('span'), { textContent: s }))
+// Every line of the headline is as wide as the page, whatever it says, like a letterpress poster. Measured by its ink, not its box.
+const pen = document.createElement('canvas').getContext('2d')
+for (const s of q.get('head').split('|')) {
+  const e = add($('top'), 'big', s); pen.font = '700 200px "Google Sans Flex"'; pen.letterSpacing = '-10px'; const m = pen.measureText(s), size = Math.min(230, 200 * 536 / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight)), k = size / 200
+  const down = /[gjpqy,]/.test(s) ? m.actualBoundingBoxDescent * k : 0, up = m.actualBoundingBoxAscent * k
+  e.style.cssText = `font-size:${size}px;height:${up + down + 16}px;line-height:${up + down}px;margin-left:${m.actualBoundingBoxLeft * k}px`; const base = document.createRange(); base.selectNodeContents(e)
+  // Put the ink's top at the top of the box.
+  e.innerHTML = ''; const svg = `<svg width="536" height="${up + down + 4}" style="display:block;overflow:visible"><text x="0" y="${up}" fill="${ink}" style="font:700 ${size}px 'Google Sans Flex';letter-spacing:${-.05 * size}px"></text></svg>`; e.innerHTML = svg; e.querySelector('text').textContent = s
+}
+const over = $('top').offsetHeight
+for (const [i, n] of ends.entries()) { const e = add($('stops'), 'stop', ''); e.append(document.createElement('i')); const b = document.createElement('b'); b.textContent = n; e.append(b); pen.font = '700 60px "Google Sans Flex"'; pen.letterSpacing = '-2.7px'; b.style.fontSize = Math.min(60, 60 * 470 / pen.measureText(n).width) + 'px'; b.style.whiteSpace = 'nowrap'; if (!i) { const w = document.createElement('p'); w.textContent = q.get('meet') ?? ''; w.style.minHeight = '60px'; e.append(w) } }
+const H = 610 + over, k = 2, c = document.querySelector('canvas'), x = c.getContext('2d'); c.width = 600 * k; c.height = H * k
+const pts = geo.line.map(([a, b]) => flat(a, b)), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), [t, r, b, l] = [over + 40, 62, 160, 62]
+const s = Math.min((600 - l - r) / (x1 - x0), (H - t - b) / (y1 - y0)) * k, ox = (l + (600 - l - r) / 2) * k - s * (x0 + x1) / 2, oy = (t + (H - t - b) / 2) * k - s * (y0 + y1) / 2, view = viewOf(s, ox, oy, c.width, c.height)
+const under = Object.assign(document.createElement('canvas'), { width: c.width, height: c.height }), u = under.getContext('2d'); drawGround(u, await loadGround(view), view, bg, [(over - 60) * k, (H - 120) * k])
+// The edges melt into the email, which is the same colour.
+for (const [a, b2, y, h] of [[0, 70 * k, 0, 70 * k], [c.height, c.height - 70 * k, c.height - 70 * k, 70 * k]]) { const g = u.createLinearGradient(0, a, 0, b2); g.addColorStop(0, bg); g.addColorStop(1, bg + '00'); u.fillStyle = g; u.fillRect(0, y, c.width, h) }
+for (const [a, b2] of [[0, 40 * k], [c.width, c.width - 40 * k]]) { const g = u.createLinearGradient(a, 0, b2, 0); g.addColorStop(0, bg); g.addColorStop(1, bg + '00'); u.fillStyle = g; u.fillRect(Math.min(a, b2), 0, 40 * k, c.height) }
+// Pavement wiggles make a thick line look furry, so keep points some way apart and round the corners.
+const P = []; pts.map(p => [ox + s * p[0], oy + s * p[1]]).forEach((p, i) => { const q = P.at(-1); if (!q || i === pts.length - 1 || Math.hypot(p[0] - q[0], p[1] - q[1]) > 13) P.push(p) })
+const D = [0]; for (let i = 1; i < P.length; i++) D.push(D[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]))
+const long = Math.max(...run.stations.map(() => 0), D.at(-1)), lw = (long > 4200 ? 8 : 11) * k
+const tip = f => { const d = f * D.at(-1); let i = D.findIndex(v => v >= d); if (i < 1) i = 1; const q = (d - D[i - 1]) / (D[i] - D[i - 1] || 1); return [i, [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * q, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * q]] }
+const path = f => { const [n, e] = tip(f), l = [...P.slice(0, n), e]; x.beginPath(); x.moveTo(...l[0]); for (let i = 1; i < l.length - 1; i++) x.quadraticCurveTo(...l[i], (l[i][0] + l[i + 1][0]) / 2, (l[i][1] + l[i + 1][1]) / 2); x.lineTo(...e); return e }
+const dot = (p, r, inner) => { x.beginPath(); x.arc(...p, r, 0, 7); x.fillStyle = inner; x.fill(); x.lineWidth = lw * .58; x.strokeStyle = ink; x.stroke() }
+x.font = `700 ${24 * k}px "Google Sans Flex"`; x.letterSpacing = `${-.5 * k}px`
+// Each name goes on whichever side covers least of the route.
+const spots = ends.map((n, i) => {
+  const p = i ? P.at(-1) : P[0], w = x.measureText(n).width, h = 26 * k, g = lw + 12 * k
+  return [[p[0] + g, p[1]], [p[0] - g - w, p[1]], [p[0] - w / 2, p[1] - g - h / 2], [p[0] - w / 2, p[1] + g + h / 2]].map(([X, Y]) => ({ n, X, Y, bad: P.filter(([a, b]) => a > X - 9 * k && a < X + w + 9 * k && Math.abs(b - Y) < h / 2 + 9 * k).length + (X < 14 * k || X + w > 586 * k ? 1000 : 0) })).sort((a, b) => a.bad - b.bad)[0]
+})
+$('up').textContent = ascent >= 1 ? `${Math.round(ascent)} m elevation` : ''; $('km').style.display = 'inline-block'
+window.frame = f => {
+  x.globalAlpha = 1; x.drawImage(under, 0, 0); x.lineJoin = x.lineCap = 'round'
+  x.strokeStyle = bg; x.lineWidth = lw + 14 * k; path(1); x.stroke()
+  if (f < 1) { x.globalAlpha = .28; x.strokeStyle = ink; x.lineWidth = lw * .5; path(1); x.stroke(); x.globalAlpha = 1 }
+  x.strokeStyle = ink; x.lineWidth = lw; const at = path(f); x.stroke()
+  dot(P[0], lw * 1.1, bg); dot(P.at(-1), lw * 1.1, bg); if (f > 0 && f < 1) { x.beginPath(); x.arc(...at, lw * 1.35, 0, 7); x.fillStyle = ink; x.fill() }
+  x.textBaseline = 'middle'; for (const { n, X, Y } of spots) { x.lineWidth = 9 * k; x.strokeStyle = bg; x.strokeText(n, X, Y); x.fillStyle = ink; x.fillText(n, X, Y) }
+  $('km').textContent = (km * f).toFixed(1)
+}
+frame(1); document.body.dataset.done = 1
+</script></body></html>

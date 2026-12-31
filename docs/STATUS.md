@@ -3,6 +3,7 @@
 31 December 2026, 12:00, by Claude main. This page is the current state; git log is the history.
 
 ## Live
+- Emails about runs: a member can have an email, added or changed on Members. It is locked in the browser (`src/lib/upload/mail.ts`), and only a key kept off this repo opens it. `tools/email.mjs` makes one email for everybody, a poster in the line's colour (`tools/email-art.html`). Start time and meeting place go in the email only. Harry approves each one before it is sent.
 - Home: "0 of 420 stations, 0 of 1,187 km", then one card for the next run: its route, who is coming, See more, Mark as done, Download GPX, Card. Every selfie follows once there are any.
 - Who's coming (`src/lib/ui/Coming.svelte`, `src/lib/upload/coming.svelte.ts`): one row of faces. Add brings in everybody else, a tap ticks them and saves by itself, and there are always the same two buttons, Copy invite and Done. The same piece asks who came, once a run is marked as done.
 - Card (`CardButton.svelte`, `print/card.ts`): pops up over the page, with Copy and Save to Photos. Works for any run, done or not.
