@@ -12,7 +12,7 @@ aldgate 128,56 tower-hill 123,63 monument 118,63 cannon-street 104.4,65.6 mansio
 st-jamess-park 71,75 victoria 65,75 sloane-square 57.5,75 south-kensington 50,75 gloucester-road 45,75 high-street-kensington 38,66 notting-hill-gate 38,58 bayswater 38,47
 royal-oak 32.4,42.2 westbourne-park 29.8,44.8 ladbroke-grove 27.2,47.4 latimer-road 20.6,54 wood-lane 18,61 shepherds-bush-market 18,64.5 goldhawk-road 18,67.5 hammersmith 18,75
 aldgate-east 136,51 whitechapel 142,51 whitechapel#e 142,48.6 stepney-green 151,51 mile-end 160,51 mile-end#m 160,50.223 mile-end#c 160,49.446 bow-road 168,51 bromley-by-bow 178.3,51 west-ham 184,51 west-ham#v 184,50.6115
-plaistow 191.8,51 upton-park 196,51 east-ham 201,51 barking 206,51 upminster 232,27
+plaistow 189.5,51 upton-park 195,51 east-ham 200.5,51 barking 206,51 upminster 232,27
 wimbledon 30,114 earls-court 34,75 west-kensington 26,75 barons-court 22,75 ravenscourt-park 13,75 stamford-brook 8,75 turnham-green 3,75 chiswick-park -6,75 acton-town -13,75
 ealing-common -17,68 ealing-broadway -20,58 gunnersbury -3,81 kew-gardens -11.5,89.5 richmond -15,93 kensington-olympia 30,64 west-brompton 30,82 putney-bridge 30,94 east-putney 30,102
 west-acton -8,58 north-acton 3,58 east-acton 7.5,58 white-city 13,58 shepherds-bush 30,58 holland-park 34,58 queensway 45.5,58 lancaster-gate 51,55.5 marble-arch 58,50
@@ -20,13 +20,13 @@ bond-street 62,50 bond-street#e 62,47.4 oxford-circus 73,50 tottenham-court-road
 bethnal-green 146,44 stratford#c 183.5,32.5 stratford 184,33 stratford#d 184.55,33.55 leyton 186.6,29.4 leytonstone 195,21 woodford 195,5 buckhurst-hill 195,-1 epping 207,-18
 gants-hill 211,21 newbury-park 216.5,16.5 hainault 216.5,7 grange-hill 211.5,2 roding-valley 200.5,2 west-ruislip -37.5,-3 ruislip-gardens -37.5,7 northolt -37.5,16 perivale -21,34 hanger-lane -15,40
 harrow-and-wealdstone 16,-6 kenton 16,-2 south-kenton 16,5.5 willesden-junction 16,20 kensal-green 16,24.55 queens-park 18.5,28 kilburn-park 21.2,30.7 maida-vale 28,33 warwick-avenue 34,33
-edgware-road-bakerloo 46.5,33 marylebone 52,33 regents-park 66.5,43.5 piccadilly-circus 77,60 charing-cross 83,66 waterloo 83,82 lambeth-north 89,90 elephant-and-castle 95,96
+edgware-road-bakerloo 46,33 marylebone 52.5,33 regents-park 66.5,43.5 piccadilly-circus 77,60 charing-cross 83,66 waterloo 83,82 lambeth-north 89,90 elephant-and-castle 95,96
 watford-junction 16,-28 euston 87,32.8 euston#b 91.5,32.8 kilburn-high-road 40,28 south-hampstead 66,28
 harrow-on-the-hill 0,2 rayners-lane -21,2 west-harrow -10,2 ruislip -34.5,2 ickenham -40.5,2 uxbridge -49.5,2 northwick-park 9,2 preston-road 22,2 wembley-park 28,2 moor-park -17.5,-15.5 watford -17.5,-26
 chalfont-and-latimer -30,-28 amersham -38,-28 chesham -35,-33 willesden-green 38.8,12.8 kilburn 42.4,16.4 west-hampstead 46.2747,20.2747 west-hampstead#m 46.549,20 finchley-road 51,25 swiss-cottage 56.1,30.1 st-johns-wood 59.5,33.5 stanmore 28,-16 green-park 65,60
 southwark 94,85 london-bridge 113,78 bermondsey 121,78 canada-water 142,81.5 canary-wharf 162,74 north-greenwich 177,74 canning-town 184,63
-acton-central -1,62 south-acton -1,67 kensal-rise 22.5,20 brondesbury-park 29.5,20 brondesbury 37,20 finchley-road-and-frognal 56,20 hampstead-heath 66,20 gospel-oak 83,12 kentish-town-west 89.5,12 camden-road 98.5,17
-caledonian-road-and-barnsbury 103.5,17 highbury-and-islington 120,17 canonbury 126,17 dalston-kingsland 134,17 hackney-central 154,17 homerton 160,17 hackney-wick 166,17 clapham-junction 55,107 imperial-wharf 37,89
+acton-central -1,64 south-acton -1,69.5 kensal-rise 22.5,20 brondesbury-park 29.5,20 brondesbury 37,20 finchley-road-and-frognal 56,20 hampstead-heath 66,20 gospel-oak 83,12 kentish-town-west 89.5,12 camden-road 98.5,17
+caledonian-road-and-barnsbury 104.5,17 highbury-and-islington 120,17 canonbury 126,17 dalston-kingsland 134,17 hackney-central 153,17 homerton 159.5,17 hackney-wick 166,17 clapham-junction 55,107 imperial-wharf 37,89
 camden-town 87,22 mornington-crescent 87,27.5 warren-street 83,40 goodge-street 83,42.7 leicester-square 83,60 kennington 82.6115,96 nine-elms 59.5,96 battersea-power-station 54,96
 oval 79.5,99.1115 stockwell 73,105.6115 clapham-north 69,109.6115 morden 47,131.6115 angel 105,35.8 old-street 111.5,37.3 borough 104,87 kentish-town 95,8.5 tufnell-park 95,4.5 archway 95,-5 finchley-central 95,-15.5
 mill-hill-east 91,-19.5 high-barnet 95,-29.5 hampstead 72.5,7.5 edgware 49,-16 chalk-farm 83.5,18.5 belsize-park 80,15
@@ -89,7 +89,7 @@ export const LINES = {
   windrush: ['~.5 highbury-and-islington canonbury ~0 dalston-junction haggerston 142,33 hoxton shoreditch-high-street whitechapel#e whitechapel shadwell wapping rotherhithe canada-water surrey-quays new-cross-gate brockley honor-oak-park forest-hill sydenham penge-west anerley norwood-junction west-croydon', 'surrey-quays 145.5,90 new-cross', 'crystal-palace sydenham', 'surrey-quays 121.5,107 queens-road-peckham peckham-rye denmark-hill clapham-high-street wandsworth-road clapham-junction'],
 }
 /** Label sides chosen by eye where the automatic choice is poor. */
-export const SIDES = Object.fromEntries(`hanger-lane e south-kenton w upton-park s euston sw bromley-by-bow s west-ham ne embankment ne all-saints e stratford se temple s devons-road e swiss-cottage e st-johns-wood e kensal-green e willesden-junction sw:-0.1,0.04 canning-town ne heron-quays e south-quay e crossharbour e mudchute e island-gardens e oxford-circus se
+export const SIDES = Object.fromEntries(`ruislip-manor n hanger-lane e south-kenton w upton-park s euston sw bromley-by-bow s west-ham ne embankment ne all-saints e stratford se temple s devons-road e swiss-cottage e st-johns-wood e kensal-green e willesden-junction sw:-0.1,0.04 canning-town ne heron-quays e south-quay e crossharbour e mudchute e island-gardens e oxford-circus se
 `.trim().split(/\s+/).reduce((a, x, i, all) => i % 2 ? [...a, [all[i - 1], x]] : a, []))
 // The Thames: matching reaches, ends pinned at landmarks. Real one from known bridge and bend positions (our own rough trace, lon,lat).
 export const RIVER = {
