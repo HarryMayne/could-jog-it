@@ -19,7 +19,7 @@
   import PersonForm from '../upload/PersonForm.svelte'
   import Unlock from '../upload/Unlock.svelte'
   import Faces from './Faces.svelte'
-  import { isWhole, lineStyle, nextRun, runName, share, shots, stretch } from './helpers'
+  import { isWhole, lineStyle, nextRun, runName, copy, shots, stretch } from './helpers'
   import Snap from './Snap.svelte'
   let { world, progress }: { world: World; progress: Progress } = $props()
   // svelte-ignore state_referenced_locally
@@ -38,7 +38,7 @@
     return l
   })
   const next = $derived(nextRun(world, progress)?.run), todo = $derived(world.net.runs.filter(r => !progress.runsDone.has(r.id)).sort((a, b) => a.order - b.order))
-  let open = $state<string | null>(null), inviting = $state(false), sure = $state(false), runId = $state(''), said = $state(''), told = $state(''), page = $state<HTMLElement>(), sharing = false, at = 0
+  let open = $state<string | null>(null), inviting = $state(false), sure = $state(false), runId = $state(''), said = $state(''), told = $state(''), page = $state<HTMLElement>(), sharing = false, at = 0, fade: ReturnType<typeof setTimeout> | undefined
   const adding = $derived(!!form && !form.who)
   const canInvite = (f: Face) => !f.host && todo.length > 0
   const photo = (x: Did) => shots(x.run, x.entry).filter(s => !s.loose && s.at >= Math.min(x.guest.from, x.guest.to) && s.at <= Math.max(x.guest.from, x.guest.to)).at(-1)?.photo
@@ -54,7 +54,9 @@
     if (sharing || performance.now() - at < 400) return
     sharing = true
     const run = world.run.get(runId)!
-    try { const r = await share(invitation(world, run, [f.name])); if (r === 'shared' || r === 'copied') tickOn(world, run, f.name); said = r === 'copied' ? 'Copied' : r === 'failed' ? 'Could not copy' : '' } finally { sharing = false }
+    const r = await copy(invitation(world, run, [f.name])); sharing = false
+    if (r === 'copied') tickOn(world, run, f.name)
+    said = r === 'copied' ? 'Copied' : 'Could not copy'; clearTimeout(fade); fade = setTimeout(() => said = '', 2500)
   }
   function run(job: Job, way: Gate, work: () => Promise<void>, failed: (error: string) => void) {
     jobs = [...jobs, job]
@@ -111,7 +113,7 @@
     {:else}
       <div class="acts">
         {#if canInvite(f)}
-          <button class="btn full" aria-live="polite" onclick={() => inviting ? send(f) : invite()}>{inviting ? said || 'Share invite' : 'Invite to a run'}</button>
+          <button class="btn full" aria-live="polite" onclick={() => inviting ? send(f) : invite()}>{inviting ? said || 'Copy invite' : 'Invite to a run'}</button>
         {/if}
         {#if inviting}
           <!-- In the place of the row below, so nothing moves. -->

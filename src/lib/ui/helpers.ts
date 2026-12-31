@@ -48,6 +48,8 @@ export const runKm = (w: World, r: Run) => n1(w.routes[r.id]?.km ?? r.straightKm
 /** Indexes into run.stations that have been run to. */
 export const covered = (r: Run, es: Entry[]) => { const s = new Set<number>(); for (const e of es) for (const [a, b] of e.done) for (let i = Math.max(0, Math.min(a, b)); i <= Math.min(r.stations.length - 1, Math.max(a, b)); i++) s.add(i); return s }
 export const isWhole = (r: Run, a: number, b: number) => Math.min(a, b) <= 0 && Math.max(a, b) >= r.stations.length - 1
+/** With us for everything that was run that day. */
+export const allDay = (e: Entry, g: { from: number; to: number }) => e.done.every(([a, b]) => Math.min(g.from, g.to) <= Math.min(a, b) && Math.max(g.from, g.to) >= Math.max(a, b))
 /** Rough route distance of part of a run: the designed route, shared out by straight-line distance. */
 export function stretchKm(w: World, r: Run, a: number, b: number) {
   const len = (i: number) => km(w.station.get(r.stations[i])!, w.station.get(r.stations[i + 1])!)
@@ -70,15 +72,16 @@ export function nextRun(w: World, p: Progress): { run: Run; date?: string } | un
   return run && { run }
 }
 
-/** One photo in viewing order. `at` is an index into run.stations; a loose photo sits half way to the next stop. */
+/** One photo in viewing order. `at` is an index into run.stations; a loose photo sits half way to the next stop, or at the last stop if nobody ran on from there. */
 export interface Shot { photo: Photo; at: number; loose: boolean; entry: Entry; run: Run }
 /** Station photos in running order, with loose ones where they sit in the log: after the last station photo before them. */
 export function shots(run: Run, entry: Entry): Shot[] {
   const seen = new Map<string, number>(), out: Shot[] = []
+  const ran = doneSteps(entry)
   let last = Math.min(...entry.done.map(([a, b]) => Math.min(a, b)), run.stations.length - 1)
   for (const photo of entry.photos) {
     const where = photo.station ? run.stations.flatMap((s, i) => s === photo.station ? [i] : []) : []
-    if (!where.length) { out.push({ photo, at: last + .5, loose: true, entry, run }); continue }
+    if (!where.length) { out.push({ photo, at: ran.has(last) ? last + .5 : last, loose: true, entry, run }); continue }
     const k = seen.get(photo.station!) ?? 0; seen.set(photo.station!, k + 1)
     last = where[Math.min(k, where.length - 1)]
     out.push({ photo, at: last, loose: false, entry, run })
@@ -104,8 +107,10 @@ export function cleanStretch(run: Run, from: string | null, to: string | null): 
 }
 /** Pages opened inside another app, such as Instagram, or from the Home Screen: most of them cannot download a file. */
 export const inApp = () => /; wv\)|FBA[NV]|Instagram/.test(navigator.userAgent) || /iP(hone|ad|od)/.test(navigator.userAgent) && !/Safari\//.test(navigator.userAgent)
+type Words = { title?: string; text?: string; url?: string }
+export const copy = (d: Words): Promise<'copied' | 'failed'> => navigator.clipboard ? navigator.clipboard.writeText([d.text, d.url].filter(Boolean).join(' ')).then(() => 'copied' as const, () => 'failed' as const) : Promise.resolve('failed')
 /** The native share sheet if there is one, otherwise the clipboard. */
-export async function share(data: { title?: string; text?: string; url?: string }): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
+export async function share(data: Words): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
   if (navigator.share) try { await navigator.share(data); return 'shared' } catch (e) { if ((e as Error).name === 'AbortError') return 'cancelled' }
-  try { await navigator.clipboard.writeText([data.text, data.url].filter(Boolean).join(' ')); return 'copied' } catch { return 'failed' }
+  return copy(data)
 }

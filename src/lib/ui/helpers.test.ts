@@ -3,7 +3,7 @@ import net from '../../../public/data/network.json'
 import type { Entry, Network } from '../types'
 import type { World } from '../data'
 import { progress } from '../progress'
-import { cardEntry, cleanName, cleanStretch, covered, dayMonth, markDate, nextRun, plannedDate, shots } from './helpers'
+import { allDay, cardEntry, cleanName, cleanStretch, covered, dayMonth, markDate, nextRun, plannedDate, shots } from './helpers'
 const N = net as unknown as Network
 const vic = N.runs.find(r => r.id === 'victoria-brixton-walthamstow-central')!, circle = N.runs.find(r => r.line === 'circle')!
 const ph = (station?: string) => ({ src: 'x', w: 1, h: 1, station })
@@ -53,4 +53,13 @@ test('a run finished in parts gets one card for all of it', () => {
 test('a card shows the last outing until the run is finished, and skips one with no stretch', () => {
   const a = out('a', '2027-02-01', [[0, 5]]), b = out('b', '2027-03-01', [[7, 9]]), none = out('c', '2027-04-01', []), all = out('d', '2027-05-01', [[0, 15]])
   expect(cardEntry(vic, [])).toBeUndefined(); expect(cardEntry(vic, [none])).toBeUndefined(); expect(cardEntry(vic, [b, a, none])).toBe(b); expect(cardEntry(vic, [a, all, out('e', '2027-06-01', [[0, 2]])])).toBe(all)
+})
+test('a loose photo after the last stop reached stays at that stop', () => {
+  const s = vic.stations
+  expect(shots(vic, entry([ph(s[2]), ph()], [[0, 2]])).map(x => [x.at, x.loose])).toEqual([[2, false], [2, true]])
+})
+test('a friend there for all of a part day is not given a stretch of their own', () => {
+  expect(allDay(entry([], [[1, 4]]), { from: 1, to: 4 })).toBe(true)
+  expect(allDay(entry([], [[1, 4]]), { from: 2, to: 4 })).toBe(false)
+  expect(allDay(entry([], [[4, 1]]), { from: 0, to: 6 })).toBe(true)
 })

@@ -27,7 +27,7 @@ export class RouteView {
   /** The squares of streets here now, the ones used longest ago first. */
   private cells = new Map<string, Streets>(); private going = new Set<string>(); private need: string[] = []; private missed = new Map<string, { n: number; until: number }>()
   private tiles = new Map<string, Tile>(); private spare: HTMLCanvasElement[] = []; private frameNo = 0; private age = 0
-  private css = {} as Record<'page' | 'soft' | 'ink' | 'muted' | 'unrun' | 'river' | 'line' | 'edge' | 'road' | 'path' | 'onLine' | 'focus', string>; private park = ''; private dark = false
+  private css = {} as Record<'page' | 'soft' | 'ink' | 'muted' | 'unrun' | 'river' | 'line' | 'edge' | 'road' | 'path' | 'onLine', string>; private park = ''; private dark = false
   private raf = 0; private last = 0; private dead = false; private off: (() => void)[] = []; private atFit = true
   private fly: { t0: number; ms: number; a: Cam; b: Cam } | null = null; private vel = { x: 0, y: 0 }; private wheel: { z: number; x: number; y: number } | null = null; private busy = 0
   private widths = new Map<string, number>(); private names = new WeakMap<Way, { k: number; s: Name[] }>(); private grid = new Map<string, number[]>(); private cell = 0; private hot: string | null = null
@@ -103,7 +103,7 @@ export class RouteView {
     this.dark = matchMedia('(prefers-color-scheme: dark)').matches
     // Mixed here, not with color-mix(), which iOS 16.0 and 16.1 cannot read.
     const blend = (a: string, b: string, keep: number) => { const [p, q] = [a, b].map(v => read(`var(--${v})`).match(/[\d.]+/g)!.map(Number)); return `rgb(${[0, 1, 2].map(i => Math.round(p[i] * keep + q[i] * (1 - keep))).join()})` }
-    this.css = { page: read('var(--page)'), soft: read('var(--soft)'), ink: read('var(--ink)'), muted: read('var(--muted)'), unrun: read('var(--unrun)'), river: read('var(--river)'), line: read('var(--line)'), onLine: read('var(--on-line)'), focus: read('var(--focus)'), road: this.dark ? blend('unrun', 'soft', .62) : read('var(--page)'), path: blend('muted', 'page', this.dark ? .48 : .6), edge: blend('line', 'ink', this.dark ? .62 : .58) }
+    this.css = { page: read('var(--page)'), soft: read('var(--soft)'), ink: read('var(--ink)'), muted: read('var(--muted)'), unrun: read('var(--unrun)'), river: read('var(--river)'), line: read('var(--line)'), onLine: read('var(--on-line)'), road: this.dark ? blend('unrun', 'soft', .62) : read('var(--page)'), path: blend('muted', 'page', this.dark ? .48 : .6), edge: blend('line', 'ink', this.dark ? .62 : .58) }
     el.style.color = was; el.style.removeProperty('transition'); this.park = this.dark ? '#1c2b22' : '#e2f1dd'   // the main map's parks
   }
   private get level() { return Math.max(0, Math.ceil(this.cam.z - .35)) }
@@ -353,7 +353,7 @@ export class RouteView {
     // Rings first, so no name lands on one that matters more.
     const rings: Box[] = []
     for (const { p, at: [x, y] } of seen) { const q = p.rank < 0 ? r + 1.5 : r; rings.push([x - q, y - q, x + q, y + q]); if (p.rank < 0 || p.id === this.hot || this.cam.z > 12) taken.push([x - q, y - q, x + q, y + q]) }
-    for (const { p, at: [x, y] } of [...seen].reverse()) { const q = p.rank < 0 ? r + 1.5 : r; if (p.id === this.hot) { ctx.beginPath(); ctx.arc(x, y, q + 5, 0, 7); ctx.strokeStyle = this.css.focus; ctx.lineWidth = 3; ctx.stroke() } ctx.beginPath(); ctx.arc(x, y, q, 0, 7); ctx.fillStyle = this.css.page; ctx.fill(); ctx.strokeStyle = this.css.ink; ctx.lineWidth = Math.max(1.6, q * .42); ctx.stroke() }
+    for (const { p, at: [x, y] } of [...seen].reverse()) { const q = p.rank < 0 ? r + 1.5 : r; if (p.id === this.hot) { ctx.beginPath(); ctx.arc(x, y, q + 5, 0, 7); ctx.strokeStyle = this.css.ink; ctx.lineWidth = 3; ctx.stroke() } ctx.beginPath(); ctx.arc(x, y, q, 0, 7); ctx.fillStyle = this.css.page; ctx.fill(); ctx.strokeStyle = this.css.ink; ctx.lineWidth = Math.max(1.6, q * .42); ctx.stroke() }
     const [cw, ch] = this.inset.corner ?? [0, 0], hidden = (b: Box) => (b[0] < 6 || b[2] > w - 6 ? 20 : 0) + (b[2] > w - cw && b[1] < ch ? 20 : 0)
     this.labels = []; const font = `600 ${size}px`, small = '500 13px'
     for (const { p, at: [x, y] } of seen.sort((a, b) => (a.p.id === this.hot ? -2 : a.p.rank) - (b.p.id === this.hot ? -2 : b.p.rank))) {

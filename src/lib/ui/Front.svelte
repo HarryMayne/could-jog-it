@@ -7,10 +7,14 @@
   import { dayMonth, nextRun, shots, stName } from './helpers'
   import NextCard from './NextCard.svelte'
   import Snap from './Snap.svelte'
+  import Viewer from './Viewer.svelte'
   let { world, progress }: { world: World; progress: Progress } = $props()
   const next = $derived(nextRun(world, progress)?.run)
   const done = $derived(world.log.entries.filter(e => world.run.has(e.runId)).sort((a, b) => b.date.localeCompare(a.date)))
   const wall = $derived(done.flatMap(e => shots(world.run.get(e.runId)!, e).reverse()))
+  let open = $state<number | null>(null)
+  /** Twelfths of the width: four in a row, and what is left over goes first and larger, so the wall is always a full block. */
+  const first = $derived([[], wall.length > 1 ? [6, 6, 4, 4, 4] : [12], [6, 6], [4, 4, 4]][wall.length % 4])
   const whole = (km: number) => Math.round(km).toLocaleString('en-GB')
   const latest = (id: string) => done.find(e => e.runId === id)
   // A run just marked as done here stays, with its Undo, until the page is left. So does one with something still to send, and one the other phone marks while it is showing.
@@ -26,9 +30,10 @@
 </script>
 <h1 class="say" tabindex="-1"><b>{progress.stations.size}</b> of {progress.stationsTotal} stations<br /><b>{whole(progress.kmDone)}</b> of {whole(progress.kmTotal)} km</h1>
 {#if card}{#key card.id}<NextCard {world} run={card} done={card.id === held && !!latest(card.id)} fill={!wall.length} />{/key}{/if}
-{#if wall.length}<div class="wall">{#each wall as p (p.entry.id + p.photo.src)}<a href="#/run/{p.run.id}" aria-label="{p.loose ? 'Near ' : ''}{stName(world, p.run.stations[Math.floor(p.at)])}, {dayMonth(p.entry.date)}"><Snap photo={p.photo} alt="" /></a>{/each}</div>{/if}
+{#if wall.length}<div class="wall">{#each wall as p, n (p.entry.id + p.photo.src)}<button onclick={() => open = n} style="grid-column:span {first[n] ?? 3}" aria-label="Open photo: {p.loose ? 'Near ' : ''}{stName(world, p.run.stations[Math.floor(p.at)])}, {dayMonth(p.entry.date)}"><Snap photo={p.photo} alt="" /></button>{/each}</div>{/if}
+{#if open !== null}<Viewer {world} shots={wall} start={open} dated onclose={() => open = null} />{/if}
 <style>
   .say { font-size: clamp(2.1rem, 9.2vw, 2.7rem); line-height: 1.06; font-variant-numeric: tabular-nums }
-  .wall { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-top: 1.2rem; border-radius: 26px; overflow: hidden }
-  .wall a { overflow: hidden } .wall a:focus-visible { outline-offset: -4px } .wall :global(img), .wall :global(.broken) { aspect-ratio: 1; border-radius: 0; transition: scale .5s var(--spring) } .wall a:hover :global(img) { scale: 1.06 }
+  .wall { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin-top: 1.2rem; border-radius: 26px; overflow: hidden }
+  .wall button { min-width: 0; padding: 0; border: 0; background: none; overflow: hidden; cursor: zoom-in } .wall button:focus-visible { outline-offset: -4px } .wall :global(img), .wall :global(.broken) { aspect-ratio: 1; border-radius: 0; transition: scale .5s var(--spring) } .wall button:hover :global(img) { scale: 1.06 }
 </style>

@@ -7,7 +7,7 @@
   // svelte-ignore state_referenced_locally
   let cur = $state(start), aim = start, timer = 0, ready = false
   const s = $derived(shots[cur]), line = $derived(world.line.get(s.run.line)!), last = $derived(s.run.stations.length - 1)
-  const name = (x: Shot) => x.loose ? (Math.ceil(x.at) < x.run.stations.length ? `Between ${stName(world, x.run.stations[Math.floor(x.at)])} and ${stName(world, x.run.stations[Math.ceil(x.at)])}` : `After ${stName(world, x.run.stations[Math.floor(x.at)])}`) : stName(world, x.run.stations[x.at])
+  const name = (x: Shot) => x.loose ? (x.at % 1 ? `Between ${stName(world, x.run.stations[Math.floor(x.at)])} and ${stName(world, x.run.stations[Math.ceil(x.at)])}` : `Near ${stName(world, x.run.stations[x.at])}`) : stName(world, x.run.stations[x.at])
   const withPhoto = $derived(new Set(shots.filter(x => x.entry === s.entry && !x.loose).map(x => x.at)))
   function to(i: number) { aim = Math.max(0, Math.min(shots.length - 1, i)); track.scrollTo({ left: aim * track.clientWidth, behavior: Math.abs(aim - cur) > 3 || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }) }
   function scrolled() { if (!ready) return; cur = Math.max(0, Math.min(shots.length - 1, Math.round(track.scrollLeft / track.clientWidth))); clearTimeout(timer); timer = window.setTimeout(() => aim = cur, 160) }
@@ -15,8 +15,10 @@
   let shut = false
   const close = () => { if (!shut) { shut = true; history.back() } }   // opening added a history step, so the phone's back button closes the photo and not the page
   // With a mouse, a click beside the photo closes it, as beside a card. A finger there is usually swiping.
-  const beside = (e: MouseEvent) => { if (matchMedia('(hover: hover)').matches && !(e.target as Element).closest('.print')) close() }
+  const beside = (e: MouseEvent) => { if (matchMedia('(hover: hover)').matches && !(e.target as Element).closest('.print, .words')) close() }
   let broken = $state<Record<string, boolean>>({})
+  /** How tall each caption is: its photo gives it that much room. */
+  let caps = $state<number[]>([])
   onMount(() => {
     dlg.showModal(); dlg.tabIndex = -1; dlg.focus({ preventScroll: true }) // not its first button: Safari would draw a ring round it
     history.pushState({ viewer: true }, '')
@@ -31,10 +33,10 @@
 <dialog bind:this={dlg} oncancel={e => { e.preventDefault(); close() }} aria-label="Photos" style={lineStyle(line)}>
   <header><p aria-live="polite"><b>{name(s)}</b><span>{dated ? `${lineName(line)}, ${shortDate(s.entry.date)}` : `Photo ${cur + 1} of ${shots.length}`}</span></p><button class="btn plain" onclick={close}>Close</button></header>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-  <div class="track" bind:this={track} onscroll={scrolled} onclick={beside} tabindex="0" role="group" aria-label="Photos in station order">
+  <div class="track" bind:this={track} onscroll={scrolled} onclick={beside} tabindex="0" role="group" aria-label="Photos">
     {#each shots as x, i}
       <figure aria-hidden={i !== cur}>
-        {#if Math.abs(i - cur) < 3}<div class="print" style="--w:{x.photo.w};--h:{x.photo.h}">{#if broken[x.photo.src]}<span class="broken">This photo did not load</span>{:else}<img src={photoUrl(x.photo.src)} width={x.photo.w} height={x.photo.h} alt={name(x)} draggable="false" onerror={() => broken[x.photo.src] = true} />{/if}{#if x.photo.caption}<p>{x.photo.caption}</p>{/if}</div>{/if}
+        {#if Math.abs(i - cur) < 3}<div class="print" style="--w:{x.photo.w};--h:{x.photo.h};--cap:{x.photo.caption ? caps[i] ?? 56 : 0}px">{#if broken[x.photo.src]}<span class="broken">This photo did not load</span>{:else}<img src={photoUrl(x.photo.src)} width={x.photo.w} height={x.photo.h} alt={name(x)} draggable="false" onerror={() => broken[x.photo.src] = true} />{/if}</div>{#if x.photo.caption}<p class="words" bind:offsetHeight={caps[i]}>{x.photo.caption}</p>{/if}{/if}
       </figure>
     {/each}
   </div>
@@ -58,11 +60,11 @@
   header p { margin: 0; display: grid; min-width: 0 } header b { font-size: 1.4rem; line-height: 1.15 }
   .track { display: flex; min-height: 0; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; outline-offset: -4px }
   .track::-webkit-scrollbar { display: none }
-  figure { flex: 0 0 100%; min-width: 0; margin: 0; padding: .5rem 1rem; display: grid; place-items: center; scroll-snap-align: center; scroll-snap-stop: always; container-type: size }
-  .print { width: min(100%, (100cqh - 56px) * var(--w) / var(--h)) }
+  figure { flex: 0 0 100%; min-width: 0; margin: 0; padding: .5rem 1rem; display: grid; grid-auto-rows: max-content; justify-items: center; align-content: center; scroll-snap-align: center; scroll-snap-stop: always; container-type: size }
+  .print { width: min(100%, (100cqh - var(--cap)) * var(--w) / var(--h)) }
   img { display: block; width: 100%; height: auto; border-radius: 24px }
   .broken { display: grid; place-items: center; aspect-ratio: var(--w) / var(--h); padding: 1rem; border-radius: 24px; background: var(--soft); text-align: center }
-  .print p { margin: 0; text-align: center; padding: 8px 4px 4px }
+  .words { margin: 0; max-width: 40rem; max-height: 45cqh; padding: 8px 4px 4px; overflow: hidden auto; overflow-wrap: anywhere; text-align: center }
   footer { display: flex; align-items: center; gap: 1rem; padding: .7rem 1rem calc(.8rem + env(safe-area-inset-bottom)) }
   footer .btn:disabled { opacity: .35; pointer-events: none }
   .where { flex: 1; min-width: 0; max-width: 900px; margin: 0 auto }

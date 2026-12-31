@@ -61,7 +61,7 @@ export class MapEngine {
   private t = 0; private mo!: Morph; private retitle = false; private titled = false; private pr = { zd: 1, xd0: 0, yd0: 0, zg: 1, xg0: 0, yg0: 0 }; private lz = 1
   private fly: { t0: number; ms: number; a: Cam; b: Cam } | null = null; private vel = { x: 0, y: 0 }; private draw0 = 0; private labelFade = 1
   private raf = 0; private dirty = true; private dead = false; private off: (() => void)[] = []
-  private css = {} as Record<'page' | 'ink' | 'unrun' | 'river' | 'northern' | 'focus', string>; private dark = false; private tint = new Map<string, string>()
+  private css = {} as Record<'page' | 'ink' | 'unrun' | 'river' | 'northern', string>; private dark = false; private tint = new Map<string, string>()
   private widths = new Map<string, number>(); private shown: { id: string; box: Box }[] = []; private shapes = new Map<string, Shape>(); private names = new Map<string, Name>(); private choice: (Cam & { rest: boolean; geo: number }) | null = null; private busy = false; private dt = 16
   private ghost: { c: HTMLCanvasElement; t0: number } | null = null; private before: { cam: Cam; home: 'centre' | 'fit' | 'free'; view: State['view'] } | null = null; private moving = false; private wheelEnd = 0; private wheelTimer = 0
   private ptr = new Map<number, Finger>(); /** The finger the map follows, once it has moved. */ private lead: Finger | null = null; private pinch = false; private trail: { x: number; y: number; t: number }[] = []; private tapped: (Hit & { t: number }) | null = null; private opened = -1e9; private lastTap = { t: 0, x: 0, y: 0 }; private tapTimer = 0
@@ -335,7 +335,7 @@ export class MapEngine {
   private theme() {
     const probe = document.createElement('span'); probe.style.display = 'none'; probe.style.setProperty('forced-color-adjust', 'none'); this.box.append(probe)
     const read = (v: string) => { probe.style.color = `var(--${v})`; return getComputedStyle(probe).color }
-    for (const k of ['page', 'ink', 'unrun', 'river', 'northern', 'focus'] as const) this.css[k] = read(k)
+    for (const k of ['page', 'ink', 'unrun', 'river', 'northern'] as const) this.css[k] = read(k)
     probe.remove(); this.dark = lum(rgb(this.css.page)) < .3; this.tint.clear()
   }
   private color(line: string) {
@@ -500,7 +500,7 @@ export class MapEngine {
     if (anyDot) { ctx.fillStyle = page; ctx.fill(dots) } ctx.globalAlpha = 1; ctx.lineCap = 'round'
     for (const k of [1, 0]) { ctx.strokeStyle = k ? soft : ink; ctx.lineWidth = rim * 1.25; ctx.stroke(link[k]); ctx.lineWidth = r * 2; ctx.stroke(ring[k]); ctx.strokeStyle = page; ctx.lineWidth = r * 2 - rim * 2; ctx.stroke(core[k]) }
     const mark = this.tapped?.station ?? s.selectedStation, q = mark && this.stop.get(mark)
-    if (q) { ctx.beginPath(); for (const g of q.rings) { ctx.moveTo(g[0], g[1]); ctx.lineTo(g[2] + .01, g[3]) } for (const [wide, c] of [[r * 2 + MARK * 2, ink], [r * 2 + 6, this.css.focus], [r * 2 - 2, ink]] as const) { ctx.lineWidth = Math.max(2, wide); ctx.strokeStyle = c; ctx.stroke() } }
+    if (q) { ctx.beginPath(); for (const g of q.rings) { ctx.moveTo(g[0], g[1]); ctx.lineTo(g[2] + .01, g[3]) } for (const [wide, c] of [[r * 2 + MARK * 2, ink], [r * 2 + 6, this.css.page], [r * 2 - 2, ink]] as const) { ctx.lineWidth = Math.max(2, wide); ctx.strokeStyle = c; ctx.stroke() } }
   }
   /** Where a station's rings lie on screen: one, or several joined by a link if it stops at places well apart. */
   private span(q: Stop, W: number) {

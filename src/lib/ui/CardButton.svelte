@@ -76,7 +76,7 @@
   img { display: block; width: 100%; height: auto; -webkit-touch-callout: default }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .75rem }
   .two button { min-height: 52px; padding: 0 .5rem; border: 0; border-radius: 99px; background: light-dark(var(--page), var(--soft)); color: var(--ink); font-weight: 600; line-height: 1.15; cursor: pointer } .two button:disabled { cursor: default; color: var(--muted) }
-  .two button:focus-visible { outline-color: var(--ink); outline-offset: -6px }
+  .two button:focus-visible { outline-offset: -6px }
   /* A phone on its side: the buttons stand beside the picture. */
   @media (max-height: 480px) and (orientation: landscape) {
     dialog[open] { display: grid; grid-template-columns: calc((100dvh - 2rem) * var(--ratio)) 11rem; align-items: center; gap: .75rem; width: fit-content; max-width: calc(100vw - 2rem) }

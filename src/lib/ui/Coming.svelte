@@ -10,7 +10,7 @@
   import { flush, post, waiting, wording } from '../upload/outbox.svelte'
   import PersonForm from '../upload/PersonForm.svelte'
   import Unlock from '../upload/Unlock.svelte'
-  import { share, stName } from './helpers'
+  import { copy, stName } from './helpers'
   import Portrait from './Portrait.svelte'
   /** With an `entry`, who came on it. `parts` offers an invite to only some of the run. `children` are the buttons that make way while people are picked. */
   let { world, run, entry, start = false, parts = false, children }: { world: World; run: Run; entry?: Entry; start?: boolean; parts?: boolean; children?: Snippet } = $props()
@@ -29,7 +29,7 @@
   function open() { first = [...names]; asked = []; said = ''; part = false; from = 0; to = run.stations.length - 1; picking = true }
   async function add() { gate.warm(); open(); await tick(); if (box) reveal(box) }
   function toggle(n: string) { const on = !has(names, n); said = ''; asked = on ? [...asked, n] : asked.filter(x => !sameName(x, n)); tap(run.id, entry?.id, n, on, saves, { day: plan?.date, done: entry?.done }); clearTimeout(soon); if (saves) soon = setTimeout(flush, 600) }
-  let soon: ReturnType<typeof setTimeout> | undefined
+  let soon: ReturnType<typeof setTimeout> | undefined, told: ReturnType<typeof setTimeout> | undefined
   $effect(() => { if (post.shut && picking && unsaved(key)) untrack(() => gate.ready(() => { flush() })) })
   function added(n: string) { extra = [...extra, n]; closed(); if (!has(names, n)) toggle(n) }
   /** A form or a row of buttons that goes leaves a keyboard on the button that brought it. */
@@ -37,8 +37,8 @@
   /** Anyone just added is who the invite is for. */
   async function invite() {
     if (saves) flush()
-    const who = asked.length ? asked : names, r = await share(part ? invitation(world, run, who, from, to) : invitation(world, run, who))
-    said = r === 'copied' ? 'Copied' : r === 'failed' ? 'Could not copy' : ''
+    const who = asked.length ? asked : names, r = await copy(part ? invitation(world, run, who, from, to) : invitation(world, run, who))
+    said = r === 'copied' ? 'Copied' : 'Could not copy'; clearTimeout(told); told = setTimeout(() => said = '', 2500)
   }
   async function done() {
     if (failed[run.id]) { delete failed[run.id]; await flush(); if (failed[run.id] || gate.view !== 'open') return }
@@ -59,7 +59,7 @@
   {:else if adding}<PersonForm {world} onsaved={added} onoff={added} onclose={closed} />
   {:else if picking}
     <div class="acts">
-      {#if !entry}<button type="button" class="btn" aria-live="polite" onclick={invite}>{said || 'Share invite'}</button>{/if}
+      {#if !entry}<button type="button" class="btn" aria-live="polite" onclick={invite}>{said || 'Copy invite'}</button>{/if}
       <button type="button" class={["btn", !entry && "plain"]} onclick={done}>{failed[run.id] ? 'Try again' : 'Done'}</button>
       {#if parts && !entry && run.stations.length > 2}
         {#if part}{#snippet stops(not: number)}{#each run.stations as id, i}<option value={i} disabled={i === not}>{stName(world, id)}</option>{/each}{/snippet}
@@ -73,7 +73,7 @@
 </section>
 {#if !picking}{@render children?.()}{/if}
 <style>
-  section { display: grid; gap: 1.1rem; min-width: 0 } h3 { margin: 0 0 -.4rem; font-size: 1.1rem; font-weight: 620 } p { font-weight: 500 }
+  section { display: flex; flex-direction: column; gap: 1.1rem; min-width: 0 } h3 { margin: 0 0 -.4rem; font-size: 1.1rem; font-weight: 620 } p { font-weight: 500 }
   .people { display: grid; grid-template-columns: repeat(auto-fill, 60px); gap: .8rem 1rem }
   .tile { display: grid; align-content: start; justify-items: center; gap: .35rem; width: 60px; padding: 0; border: 0; border-radius: 18px; background: none; color: inherit; line-height: 1.2; text-align: center } button.tile { cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
   .tile b { max-width: 74px; overflow: hidden; text-overflow: ellipsis; font-size: 1rem; font-weight: 500; white-space: nowrap }
@@ -82,8 +82,8 @@
   i { position: absolute; right: -4px; bottom: -2px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px var(--page); animation: pop .3s var(--spring) } @keyframes pop { from { scale: 0 } }
   svg { width: 16px; fill: none; stroke: var(--page); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round } .going svg { animation: going .6s ease-in-out infinite alternate } @keyframes going { to { opacity: .2 } }
   .acts { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem } .acts > .btn { min-width: 0; padding-inline: .3rem } .acts > :last-child:nth-child(odd) { grid-column: 1 / -1 }
-  /* Always in reach, however many faces there are. On a phone held sideways it would cover half of them. */
-  @media (min-height: 450px) { .acts { position: sticky; bottom: 0; z-index: 1; margin-block: -.6rem; padding-block: .6rem; background: var(--page); box-shadow: 0 0 0 1px var(--page) } }
+  /* Always in reach, however many faces there are, but never over the heading and the first row: a sticky box stops its margin at the top of its section. On a phone held sideways it would cover half of them. */
+  @media (min-height: 450px) { .acts { position: sticky; bottom: 0; z-index: 1; margin-block: -.6rem; padding-block: .6rem; background: var(--page); box-shadow: 0 0 0 1px var(--page) } @supports selector(:has(+ a)) { .people:has(+ .acts) { margin-bottom: -8rem } .people + .acts { margin-top: 7.4rem } } }
   .part { display: grid; grid-template-columns: 1fr 1fr; gap: 3px }
   select { width: 100%; min-width: 0; min-height: 48px; padding: 0 1.1rem; border: 0; border-right: .8rem solid transparent; border-radius: 24px 6px 6px 24px; background: var(--soft); color: var(--ink); font-size: 1.0625rem; text-overflow: ellipsis } select + select { border-radius: 6px 24px 24px 6px }
 </style>
