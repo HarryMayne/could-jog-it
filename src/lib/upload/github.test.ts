@@ -238,3 +238,33 @@ test('trouble reading the log is never taken for an empty log', async () => {
   }
   gh.before = (_, p) => p === '/graphql' ? reply(502, 'x') : p.startsWith('/contents') ? reply(500, 'x') : undefined; const n = gh.main; await expect(plan(repoFor(gh), '2027-01-10')).rejects.toThrow(); expect(gh.main).toBe(n)
 })
+
+// A run taken back while the other phone still had photos for it
+const late = async (gh: FakeGitHub, anew: boolean, e: DraftEntry, base: Entry, progress: Progress = { blobs: {} }) => saveEntry(repoFor(gh), { entry: e, base, runs, progress, anew, message: 'm', bytes: k => new TextEncoder().encode(k) })
+test('3: photos for a run that was undone are saved when asked for, with the plan used up and everybody on it', async () => {
+  const gh = start(JSON.stringify({ version: 1, entries: [], planned: [{ runId: RUN, date: '2027-01-02', guests: ['Dom'] }] })); await save(gh, entry('a', { guests: [{ name: 'Dom', from: 0, to: 1 }] })); const base = clean(gh, 'a')
+  await repoFor(gh).commit({ message: 'm', plan: r => setPlan(removeEntry(r, 'a').log, RUN, '2027-01-02', ['Dom', 'Zoe']) })
+  const e = { ...base, photos: [photo('p1'), photo('p2')] }; await expect(late(gh, false, e, base)).rejects.toBeInstanceOf(EntryGone)
+  const progress: Progress = { blobs: {} }; await late(gh, true, e, base, progress); await late(gh, true, e, base, { blobs: progress.blobs }); await late(gh, true, e, base, progress)     // and again, as if the answer had been lost
+  const [now, more] = cleanLog(gh.log(), net).entries; expect(more).toBeUndefined(); expect(now.id).not.toBe('a'); expect(progress.attempt!.entry!.id).toBe(now.id)
+  expect(now.photos.map(p => text(gh.read(p.src)))).toEqual(['p1', 'p2']); expect(now.guests.map(g => g.name).sort()).toEqual(['Dom', 'Zoe']); expect(now.plan).toEqual({ date: '2027-01-02', guests: ['Dom', 'Zoe'] }); expect(gh.log().planned).toEqual([])
+})
+test('3: undone and marked again under another name: the photos join it', async () => {
+  const gh = start(); await save(gh, entry('a')); const base = clean(gh, 'a'); await repoFor(gh).commit({ message: 'm', plan: r => removeEntry(r, 'a') }); await save(gh, entry('b', { guests: [{ name: 'Sam', from: 0, to: 1 }] }))
+  await late(gh, false, { ...base, photos: [photo('p1')] }, base); expect(gh.log().entries).toHaveLength(1); expect(clean(gh, 'b')).toMatchObject({ guests: [{ name: 'Sam' }], photos: [{ src: 'photos/b/1.jpg' }] })
+})
+test('3: saved, then deleted by the other phone before we heard: the photos are still ours to save', async () => {
+  const gh = start(), progress: Progress = { blobs: {} }; await save(gh, entry('a')); const base = clean(gh, 'a'), e = { ...base, photos: [photo('p1')] }
+  await late(gh, true, e, base, progress); await late(gh, true, e, base, progress); expect(clean(gh, 'a').photos).toHaveLength(1); await repoFor(gh).commit({ message: 'm', plan: r => removeEntry(r, 'a') }); await late(gh, true, e, base, progress)
+  expect(gh.log().entries).toHaveLength(1); expect(text(gh.read(gh.log().entries[0].photos[0].src))).toBe('p1')
+})
+test('the answer was lost, and the save had taken in what the other phone added: trying again takes nothing of theirs away', async () => {
+  const gh = start(), progress: Progress = { blobs: {} }; await save(gh, entry('a')); const base = clean(gh, 'a')
+  await save(gh, { ...base, km: 6, guests: [{ name: 'Zoe', from: 0, to: 1 }], photos: [photo('theirs')] }, base); const e = { ...base, photos: [photo('mine')] }
+  await save(gh, e, base, progress); await save(gh, e, base, progress)
+  expect(clean(gh, 'a')).toMatchObject({ km: 6, guests: [{ name: 'Zoe' }] }); expect(clean(gh, 'a').photos.map(p => text(gh.read(p.src))).sort()).toEqual(['mine', 'theirs'])
+})
+test('a run deleted and marked again never uses a photo’s name twice', async () => {
+  const gh = start(), del = () => repoFor(gh).commit({ message: 'm', plan: r => removeEntry(r, 'a') }); await save(gh, entry('a', { photos: [photo('1'), photo('2')] })); await del(); await save(gh, entry('a')); await del(); await save(gh, entry('a')); const base = clean(gh, 'a')
+  await save(gh, { ...base, photos: [photo('3')] }, base); expect(clean(gh, 'a').photos.map(p => p.src)).toEqual(['photos/a/3.jpg'])
+})

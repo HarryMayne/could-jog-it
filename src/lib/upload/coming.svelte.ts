@@ -1,67 +1,77 @@
 // Who is coming on a planned run, or came on one that is done. A tap shows at once; outbox.svelte.ts sends it.
 import { isDemo } from '../data'
 import { sameName } from '../people'
-import type { Guest, Log, Run } from '../types'
+import type { Log, Run } from '../types'
 import type { PhotoRepo } from './github'
-import type { Change, RawLog } from './log'
-import { setPlan } from './log'
+import { setPlan, standIn, tapEntry, tapped, withTaps, type Change, type RawLog, type Taps as Names } from './log'
+export { whole } from './log'
 
+/** Where a tap belongs, in case the run has moved on by the time it is sent: the day it was planned for, or the stretch that was run. */
+export interface Spot { day?: string; done?: [number, number][] }
 /** Taps not saved yet: a name and whether they are in. Without `saves` there is nothing to save them on, and they are only for an invite. */
-interface Taps { run: string; entry?: string; saves: boolean; names: Record<string, boolean> }
+interface Taps extends Spot { run: string; entry?: string; saves: boolean; names: Names }
 const KEY = 'could-jog-it.taps'
 /** By run or entry id. */
 const taps = $state<Record<string, Taps | undefined>>({})
 /** Why GitHub refused, by run. */
 export const failed = $state<Record<string, string | undefined>>({})
+/** Taps this phone would not store: they are only here while the page is open. */
+export const loose = $state({ taps: false })
 const stored = (): Record<string, Taps> => { try { const x = JSON.parse(localStorage.getItem(KEY)!); return x && typeof x === 'object' ? x : {} } catch { return {} } }
 /** They survive the page closing. */
 function put(key: string, t?: Taps) {
   if (t) taps[key] = t; else delete taps[key]
   if (isDemo()) return
   const l = stored(); if (t?.saves) l[key] = t; else delete l[key]
-  try { if (Object.keys(l).length) localStorage.setItem(KEY, JSON.stringify(l)); else localStorage.removeItem(KEY) } catch { /* private window */ }
+  try { if (Object.keys(l).length) localStorage.setItem(KEY, JSON.stringify(l)); else localStorage.removeItem(KEY) } catch { /* private window, or full */ }
+  const now = stored(); loose.taps = Object.entries(taps).some(([k, t]) => t?.saves && JSON.stringify(now[k]?.names) !== JSON.stringify(t.names))
 }
 export function load(runs: Map<string, Run>) { for (const [k, t] of Object.entries(stored())) if (runs.has(t?.run) && t.names && typeof t.names === 'object') taps[k] = t }
 
 const has = (l: string[], n: string) => l.some(x => sameName(x, n))
-/** From end to end of what was run, unless the form says otherwise later. */
-export const whole = (names: string[], parts: [number, number][]): Guest[] => names.map(name => ({ name, from: Math.min(...parts.flat()), to: Math.max(...parts.flat()) }))
+/** What has been tapped for a run or an entry and not saved yet. */
+export const tapsFor = (key: string): Names => ({ ...taps[key]?.names })
 /** These names, with the taps that are not saved yet. */
-export function merged(key: string, names: string[]) {
-  const t = Object.entries(taps[key]?.names ?? {})
-  return [...names.filter(n => !t.some(([x, on]) => !on && sameName(x, n))), ...t.filter(([x, on]) => on && !has(names, x)).map(([x]) => x)]
-}
+export const merged = (key: string, names: string[]) => withTaps(names, taps[key]?.names)
 export const unsaved = (key: string, name?: string) => Object.keys(taps[key]?.names ?? {}).some(n => !name || sameName(n, name))
 export function forgetTaps(key: string) { put(key) }
 /** The next taps to send, leaving out these runs. */
 export function pending(not?: Set<string>) { const f = Object.entries(taps).find(([, t]) => t?.saves && !not?.has(t.run)); return f && { key: f[0], run: f[1]!.run } }
+/** Taps that were on their way with something that is not being sent after all. */
+export function giveBack(run: string, names: Names, saves: boolean, day?: string) { put(run, Object.keys(names).length ? { run, saves, names, day } : undefined) }
 /** Turn `was` into `now`, as if each change had been tapped. */
-export function setTaps(run: string, was: string[], now: string[], saves: boolean) {
-  const names = Object.fromEntries([...now.filter(n => !has(was, n)).map(n => [n, true]), ...was.filter(n => !has(now, n)).map(n => [n, false])])
-  put(run, Object.keys(names).length ? { run, saves, names } : undefined)
+export function setTaps(run: string, was: string[], now: string[], saves: boolean, day?: string) {
+  giveBack(run, Object.fromEntries([...now.filter(n => !has(was, n)).map(n => [n, true]), ...was.filter(n => !has(now, n)).map(n => [n, false])]), saves, day)
 }
-export function tap(run: string, entry: string | undefined, name: string, on: boolean, saves: boolean) {
+export function tap(run: string, entry: string | undefined, name: string, on: boolean, saves: boolean, spot: Spot = {}) {
   const key = entry ?? run
-  put(key, { run, entry, saves, names: { ...taps[key]?.names, [name]: on } }); delete failed[run]
+  put(key, { run, entry, saves, day: spot.day ?? taps[key]?.day, done: spot.done ?? taps[key]?.done, names: { ...taps[key]?.names, [name]: on } }); delete failed[run]
 }
 
-const guests = (key: string, e: { guests: Guest[]; done: [number, number][] }) => { const names = merged(key, e.guests.map(g => g.name)); return [...e.guests.filter(g => has(names, g.name)), ...whole(names.filter(n => !e.guests.some(g => sameName(g.name, n))), e.done)] }
-/** If the run or its plan has gone by now, nothing changes: whoever moved it took the names along. */
-function write(raw: RawLog, run: string, entry?: string): Change {
-  const same = { log: raw, files: [], remove: [] }
-  if (entry) return raw.entries.some(e => e?.id === entry) ? { ...same, log: { ...raw, entries: raw.entries.map(e => e?.id === entry ? { ...e, guests: guests(entry, { guests: Array.isArray(e.guests) ? e.guests : [], done: e.done }) } : e) } } : same
-  const plan = raw.planned.find(p => p?.runId === run)
-  return plan ? setPlan(raw, run, plan.date, merged(run, Array.isArray(plan.guests) ? plan.guests : [])) : same
+/** Where taps go now. The other phone may have marked the run, taken it back, or marked it as something else since they were made. */
+function home<E extends { id: string; runId: string; date: string; done: any; plan?: any }>(log: { entries: E[]; planned: any[] }, t: Taps): { entry: E } | { plan: any } | undefined {
+  const same = t.entry && (log.entries.find(e => e?.id === t.entry) ?? standIn(log.entries, t.run, t.done)); if (same) return { entry: same }
+  const plan = log.planned.find(p => p?.runId === t.run); if (plan) return { plan }
+  const ran = t.entry ? undefined : standIn(log.entries.filter(e => !t.day || e?.date >= t.day || e?.plan?.date === t.day), t.run); return ran && { entry: ran }
+}
+function write(raw: RawLog, t: Taps): Change {
+  const at = home(raw, t)
+  if (!at) return { log: raw, files: [], remove: [] }
+  return 'entry' in at ? tapped(raw, at.entry.id, t.names) : setPlan(raw, t.run, at.plan.date, withTaps(Array.isArray(at.plan.guests) ? at.plan.guests : [], t.names))
 }
 /** The log with the taps laid over it, for everything else that shows or uses the names. */
 export function lay(log: Log): Log {
-  if (!Object.keys(taps).length) return log
-  return { ...log, entries: log.entries.map(e => taps[e.id] ? { ...e, guests: guests(e.id, e) } : e), planned: log.planned.map(p => taps[p.runId]?.saves ? { ...p, guests: merged(p.runId, p.guests ?? []) } : p) }
+  for (const t of Object.values(taps)) {
+    const at = t?.saves && home(log, t); if (!at) continue
+    if ('entry' in at) log = { ...log, entries: log.entries.map(e => e === at.entry ? tapEntry(e, t.names) : e) }
+    else log = { ...log, planned: log.planned.map(p => p === at.plan ? { ...p, guests: withTaps(p.guests ?? [], t.names) } : p) }
+  }
+  return log
 }
 /** Taps made while these are on their way stay for the next time. */
 export async function sendTaps(repo: PhotoRepo, key: string): Promise<RawLog> {
-  const t = taps[key]!, sent = { ...t.names }
-  const raw = await repo.commit({ message: `Who ${t.entry ? 'came on' : 'is coming to'} ${t.run}`, plan: r => write(r, t.run, t.entry) })
+  const t = $state.snapshot(taps[key]!) as Taps, sent = t.names
+  const raw = await repo.commit({ message: `Who ${t.entry ? 'came on' : 'is coming to'} ${t.run}`, plan: r => write(r, t) })
   const now = taps[key], rest = Object.fromEntries(Object.entries(now?.names ?? {}).filter(([n, on]) => sent[n] !== on))
   put(key, now && Object.keys(rest).length ? { ...now, names: rest } : undefined)
   return raw

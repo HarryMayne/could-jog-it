@@ -21,6 +21,8 @@ export interface Entry {
   done: [number, number][]    // stretches run, inclusive indexes into run.stations
   guests: Guest[]; note?: string
   photos: Photo[]
+  /** The plan it used up, which taking the run back puts back. Older entries may not have it. */
+  plan?: { date: string; guests?: string[] }
 }
 /** `guests`: the names of who is coming, besides Harry and Hal. */
 export interface Planned { runId: string; date: string; guests?: string[] }

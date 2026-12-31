@@ -52,6 +52,7 @@ export function cleanEntry(x: any, runs: Map<string, Run>): Entry | null {
   if (km) e.km = km
   if (minutes) e.minutes = minutes
   if (note) e.note = note
+  if (isDate(x.plan?.date)) e.plan = { date: x.plan.date, ...names(x.plan.guests) }
   return e
 }
 const FACE = /^(people\/[A-Za-z0-9][A-Za-z0-9_-]{0,150}\.jpg|demo\/[\w./-]+|data:image\/(jpeg|png|webp|svg\+xml)[;,].*)$/s
@@ -89,7 +90,7 @@ export function parseRaw(text: string | null): RawLog {
   let x: any
   try { x = JSON.parse(text) } catch { x = null }
   // Never write over a log we do not understand: that is how runs get lost.
-  if (!x || typeof x !== 'object' || x.version !== 1 || !Array.isArray(x.entries)) throw new Error('log.json in the photo repo is damaged, so nothing was changed. It needs fixing on GitHub first.')
+  if (!x || typeof x !== 'object' || x.version !== 1 || !Array.isArray(x.entries)) throw new Error('The list of runs is damaged, so nothing was changed. Harry needs to mend it first.')
   return { ...x, planned: list(x.planned) }
 }
 
@@ -105,6 +106,47 @@ const pick = <T>(base: T, mine: T, theirs: T) => same(base, mine) ? theirs : min
 const count = (n: unknown) => Number.isInteger(n) && n as number > 0 && n as number < 90_000 ? n as number : 0
 const fileNo = (src: string) => count(+(/\/(\d+)\.jpg$/.exec(src)?.[1] ?? 0))
 
+const has = (l: string[], n: string) => l.some(x => sameName(x, n))
+/** From end to end of what was run, unless the form says otherwise later. */
+export const whole = (names: string[], parts: [number, number][]): Guest[] => names.map(name => ({ name, from: Math.min(...parts.flat()), to: Math.max(...parts.flat()) }))
+/** Names tapped on or off. */
+export type Taps = Record<string, boolean>
+export function withTaps(names: string[], taps: Taps = {}) {
+  const t = Object.entries(taps)
+  return [...names.filter(n => !t.some(([x, on]) => !on && sameName(x, n))), ...t.filter(([x, on]) => on && !has(names, x)).map(([x]) => x)]
+}
+const called = (guests: unknown): string[] => list(guests).map(g => typeof g === 'string' ? g : g?.name).filter(n => typeof n === 'string')
+/** The entry with these taps on who came. */
+export function tapEntry<E extends { guests?: any; done?: any }>(e: E, taps?: Taps): E {
+  const was = called(e.guests), now = withTaps(was, taps), parts = list(e.done).filter(Array.isArray)
+  return now.length === was.length && now.every((n, i) => n === was[i]) || !parts.length ? e : { ...e, guests: [...list(e.guests).filter(g => has(now, String(g?.name ?? ''))), ...whole(now.filter(n => !has(was, n)), parts as [number, number][])] }
+}
+export const tapped = (raw: RawLog, id: string, taps?: Taps): Change => ({ log: { ...raw, entries: raw.entries.map(e => e?.id === id ? tapEntry(e, taps) : e) }, files: [], remove: [] })
+
+const steps = (done: unknown) => new Set(list(done).flatMap(p => Array.isArray(p) && p.every(Number.isInteger) ? Array.from({ length: Math.min(1000, Math.abs(p[1] - p[0])) }, (_, i) => Math.min(p[0], p[1]) + i) : []))
+/** Whether these entries have all of a stretch between them. */
+export const covers = (entries: any[], runId: string, done: [number, number][]) => { const got = steps(entries.flatMap(e => e?.runId === runId ? list(e.done) : [])); return [...steps(done)].every(i => got.has(i)) }
+/** The entry that now stands for a stretch that was logged as another: the one with most of it, and the latest of those. Without `done`, the latest. */
+export function standIn<E extends { runId: string; date: string; done: any }>(entries: E[], runId: string, done?: [number, number][]): E | undefined {
+  const want = steps(done), much = (e: E) => [...steps(e.done)].filter(i => want.has(i)).length
+  return entries.filter(e => e?.runId === runId && isDate(e.date) && (!done || much(e))).sort((a, b) => much(b) - much(a) || b.date.localeCompare(a.date))[0]
+}
+/** Something in it that a tap on Undo must not take away. */
+export const worth = (e: any) => !!(e?.photos?.length || e?.note || e?.km || e?.minutes)
+/** What is planned once a run is taken back: its day, whoever was coming, and anybody added since. `who` came on it. */
+export function planBack(planned: any[], runId: string, plan: Entry['plan'], who: string[], day = plan?.date): any[] {
+  const there = planned.find(p => p?.runId === runId), before = called(plan?.guests), join = (l: string[]) => [...l, ...who.filter(n => !has(l, n) && (!there || !plan || !has(before, n)))]
+  if (there && !plan || !there && !day) return planned
+  const guests = join(there ? called(there.guests) : before), now = { ...there, runId, date: there?.date ?? day, ...(guests.length && { guests }) }
+  return there ? same(there.guests ?? [], guests) ? planned : planned.map(p => p === there ? now : p) : [...planned, now]
+}
+/** Take a run off the log and put its plan back. `known` is the run as this phone has it: the log may already have lost it. */
+export function takeBack(raw: RawLog, known: Entry, who: string[], day: string | undefined, runs: Map<string, Run>): Change {
+  const c = removeEntry(raw, known.id), e = cleanEntry(raw.entries.find(e => e?.id === known.id), runs), saw = called(known.guests)
+  const all = [...who, ...called(e?.guests).filter(n => !has(saw, n) && !has(who, n))]
+  return { ...c, log: { ...c.log, planned: planBack(raw.planned, known.runId, e?.plan ?? known.plan, all, e?.plan?.date ?? known.plan?.date ?? day) } }
+}
+
 export function putEntry(raw: RawLog, mine: DraftEntry, base: Entry | null, runs: Map<string, Run>): Change {
   const at = raw.entries.findIndex(e => e?.id === mine.id)
   if (base && at < 0) throw new EntryGone()
@@ -117,7 +159,7 @@ export function putEntry(raw: RawLog, mine: DraftEntry, base: Entry | null, runs
 
   const bPhotos = new Map((was?.photos ?? []).map(p => [p.src, p])), tPhotos = new Map(now.photos.map(p => [p.src, p]))
   // A number is never used twice, or phones would go on showing the old photo for the new one.
-  let n = Math.max(count(raw.entries[at]?.lastPhoto), ...[...bPhotos.keys(), ...tPhotos.keys()].map(fileNo))
+  let n = Math.max(count(raw.entries[at]?.lastPhoto), gone(raw, mine.id), ...[...bPhotos.keys(), ...tPhotos.keys()].map(fileNo))
   const files: Change['files'] = [], photos: Photo[] = [], kept = new Set<string>()
   for (const p of mine.photos) {
     let q: Photo
@@ -138,13 +180,15 @@ export function putEntry(raw: RawLog, mine: DraftEntry, base: Entry | null, runs
     if (bPhotos.has(t.src)) { if (t.src.startsWith(`photos/${mine.id}/`)) remove.push(t.src) }   // I removed it
     else photos.push(t)                                                                          // they added it
   }
-  const has = (a: Guest[], g: Guest) => a.some(h => same(h, g))
+  const isIn = (a: Guest[], g: Guest) => a.some(h => same(h, g))
   const bg = was?.guests ?? [], tg = now.guests
-  const stay = mine.guests.filter(g => !has(bg, g) || has(tg, g)), guests = [...stay, ...tg.filter(g => !has(bg, g) && !stay.some(m => sameGuest(m, g)))]
+  const stay = mine.guests.filter(g => !isIn(bg, g) || isIn(tg, g)), guests = [...stay, ...tg.filter(g => !isIn(bg, g) && !stay.some(m => sameGuest(m, g)))]
+  const due = base ? undefined : raw.planned.find(p => p?.runId === mine.runId && isDate(p.date)), plan = raw.entries[at]?.plan ?? (due ? { date: due.date, ...(called(due.guests).length && { guests: called(due.guests) }) } : mine.plan)
   const entry = {
     ...(at < 0 ? {} : raw.entries[at]), id: mine.id, runId: mine.runId,
     date: pick(was?.date, mine.date, now.date), km: pick(was?.km, mine.km, now.km), minutes: pick(was?.minutes, mine.minutes, now.minutes),
     done: pick(was?.done, mine.done, now.done), guests, note: pick(was?.note, mine.note, now.note), photos,
+    ...(plan && { plan }),
     ...Math.max(0, ...photos.map(p => fileNo(p.src))) < n && { lastPhoto: n },
   }
   const entries = [...raw.entries]
@@ -153,10 +197,15 @@ export function putEntry(raw: RawLog, mine: DraftEntry, base: Entry | null, runs
   const planned = base ? raw.planned : raw.planned.filter(p => !(p?.runId === entry.runId && isDate(p.date) && p.date <= entry.date))
   return { log: { ...raw, entries, planned }, files, remove, entry }
 }
-export const removeEntry = (raw: RawLog, id: string): Change => ({
-  log: { ...raw, entries: raw.entries.filter(e => e?.id !== id) }, files: [],
-  remove: ID.test(id) ? [`photos/${id}/`] : [],
-})
+/** The last photo number of a run that was deleted. Marked again, it can get the same id, and would get the same file names. */
+const gone = (raw: RawLog, id: string) => { const l = raw.lastPhotos; return l && typeof l === 'object' && Object.hasOwn(l, id) ? count((l as Record<string, unknown>)[id]) : 0 }
+export function removeEntry(raw: RawLog, id: string): Change {
+  const e = raw.entries.find(e => e?.id === id), n = Math.max(count(e?.lastPhoto), gone(raw, id), ...list(e?.photos).map(p => fileNo(String(p?.src))))
+  return {
+    log: { ...raw, entries: raw.entries.filter(e => e?.id !== id), ...(e && n && { lastPhotos: { ...raw.lastPhotos as object, [id]: n } }) }, files: [],
+    remove: ID.test(id) ? [`photos/${id}/`] : [],
+  }
+}
 /** Leave `guests` out to keep whoever was already coming. */
 export function setPlan(raw: RawLog, runId: string, date: string | null, guests?: string[]): Change {
   const who = guests ?? raw.planned.find(p => p?.runId === runId)?.guests

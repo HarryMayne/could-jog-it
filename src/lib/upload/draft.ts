@@ -1,3 +1,6 @@
+import type { Progress } from './github'
+import type { DraftEntry, RawLog } from './log'
+import type { Entry } from '../types'
 // What is in the form, kept on this phone until it is saved. Photo bytes sit in their own store so that
 // typing a caption does not rewrite every photo.
 const open = () => new Promise<IDBDatabase>((yes, no) => {
@@ -21,8 +24,25 @@ export const savePhoto = (id: string, key: string, bytes: Uint8Array<ArrayBuffer
 export const loadPhoto = (id: string, key: string) => tx<Uint8Array<ArrayBuffer>>('readonly', (_, p) => p.get([id, key]))
 export const dropPhoto = (id: string, key: string) => tx('readwrite', (_, p) => { p.delete([id, key]) })
 export const dropDraft = (id: string) => tx('readwrite', (d, p) => { d.delete(id); p.delete(range(id)) })
+/** As it is kept. `ready` is what Save was pressed on, for as long as nothing has been changed since: it can be sent without the form. */
+export interface Kept { form: { id: string; runId: string; date: string; parts: { from: number; to: number }[]; photos: { key?: string; hash?: string }[] }; base: Entry | null; progress: Progress; ready?: DraftEntry }
+/** What everybody else needs to know of a form not finished. `entry` is the run as it was when the form was opened. */
+export interface Left { run: string; photos: number; ready: boolean; entry?: Entry }
+/** Photos this phone has already sent, by entry, so that the same one is not added twice. */
+const SENT = 'could-jog-it.sent'
+const sentAll = (): Record<string, [string, string][]> => { try { return JSON.parse(localStorage.getItem(SENT)!) ?? {} } catch { return {} } }
+export const sentTo = (id: string) => sentAll()[id] ?? []
+export function remember(id: string, raw: RawLog, had: Set<string | undefined>, hashes: string[]) {
+  // Ours are the new ones, in the order they were in the form.
+  const ours = (raw.entries.find(e => e?.id === id)?.photos ?? []).map((p: any) => p?.src).filter((s: string) => !had.has(s)), all = sentAll()
+  all[id] = [...all[id] ?? [], ...hashes.map((h, i): [string, string] => [h, ours[i]]).filter(x => x[1])]
+  try { localStorage.setItem(SENT, JSON.stringify(Object.fromEntries(Object.entries(all).slice(-20)))) } catch { /* private window */ }
+}
 /** Every form that was left unfinished, with how many photos in it have not been sent. */
-export async function listDrafts(): Promise<{ id: string; photos: number }[]> {
+export async function listDrafts(): Promise<(Left & { id: string })[]> {
   const ids = await tx<IDBValidKey[]>('readonly', d => d.getAllKeys()) ?? [], all = await tx<any[]>('readonly', d => d.getAll()) ?? []
-  return ids.map((id, i) => ({ id: String(id), photos: (all[i]?.form?.photos ?? []).filter((p: any) => p?.key).length }))
+  return ids.map((id, i) => {
+    const d = all[i] as Kept | undefined, f = d?.form
+    return { id: String(id), run: String(f?.runId ?? ''), photos: (f?.photos ?? []).filter(p => p?.key).length, ready: !!d?.ready, entry: d?.base ?? (f && { id: String(id), runId: f.runId, date: f.date, done: (f.parts ?? []).map((p): [number, number] => [p.from, p.to]), guests: [], photos: [] }) }
+  })
 }

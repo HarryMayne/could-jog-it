@@ -7,7 +7,7 @@
   import type { Entry, Run } from '../types'
   import { failed, forgetTaps, merged, tap, unsaved } from '../upload/coming.svelte'
   import { Gate } from '../upload/gate.svelte'
-  import { flush, post, waiting } from '../upload/outbox.svelte'
+  import { flush, post, waiting, wording } from '../upload/outbox.svelte'
   import PersonForm from '../upload/PersonForm.svelte'
   import Unlock from '../upload/Unlock.svelte'
   import { share, stName } from './helpers'
@@ -28,7 +28,7 @@
   const all = $derived([...first, ...[...faces.filter(f => !f.host).map(f => f.name), ...extra, ...names].filter(n => !has(first, n))].filter((n, i, l) => l.findIndex(x => sameName(x, n)) === i).map(face))
   function open() { first = [...names]; asked = []; said = ''; part = false; from = 0; to = run.stations.length - 1; picking = true }
   async function add() { gate.warm(); open(); await tick(); if (box) reveal(box) }
-  function toggle(n: string) { const on = !has(names, n); said = ''; asked = on ? [...asked, n] : asked.filter(x => !sameName(x, n)); tap(run.id, entry?.id, n, on, saves); clearTimeout(soon); if (saves) soon = setTimeout(flush, 600) }
+  function toggle(n: string) { const on = !has(names, n); said = ''; asked = on ? [...asked, n] : asked.filter(x => !sameName(x, n)); tap(run.id, entry?.id, n, on, saves, { day: plan?.date, done: entry?.done }); clearTimeout(soon); if (saves) soon = setTimeout(flush, 600) }
   let soon: ReturnType<typeof setTimeout> | undefined
   $effect(() => { if (post.shut && picking && unsaved(key)) untrack(() => gate.ready(() => { flush() })) })
   function added(n: string) { extra = [...extra, n]; closed(); if (!has(names, n)) toggle(n) }
@@ -70,7 +70,7 @@
     </div>
     {#if failed[run.id] || gate.error}<p role="alert">{failed[run.id] || gate.error}</p>{:else if gate.view === 'off'}<p role="status">Uploads are not set up yet.</p>{/if}
   {/if}
-  {#if post.late && saves && unsaved(key) && !waiting(run.id) && !failed[run.id]}<p role="status">It will be sent when there is signal.</p>{/if}
+  {#if post.late && saves && unsaved(key) && !waiting(run.id) && !failed[run.id]}<p role="status">{wording()}</p>{/if}
 </section>
 {#if !picking}{@render children?.()}{/if}
 <style>

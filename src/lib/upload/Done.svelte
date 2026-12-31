@@ -1,6 +1,5 @@
 <script module lang="ts">
-  // Kept while the page is open, so closing a run and coming back cannot start a second save on top of the first.
-  const trouble = $state<Record<string, string>>({}), working = $state<Record<string, { what: 'edit' | 'photos'; text: string } | undefined>>({})
+  const trouble = $state<Record<string, string>>({})
 </script>
 <script lang="ts">
   // Inside an open run: mark it as done in one tap, add its photos, say who came, undo that, edit it, or set the date it is planned for.
@@ -15,7 +14,7 @@
   import { Gate } from './gate.svelte'
   import { cleanLog } from './log'
   import { say } from './names'
-  import { drafts, flush, forgetRun, just, laid, mark, plain, post, undo, waiting } from './outbox.svelte'
+  import { drafts, flush, forgetRun, just, laid, mark, photoWords, plain, post, told, undo, waiting, wording, working } from './outbox.svelte'
   import Plans from './Plans.svelte'
   import RunForm from './RunForm.svelte'
   import Unlock, { seen } from './Unlock.svelte'
@@ -38,8 +37,9 @@
   // Marked by mistake: it can be taken back later too, until it has something in it worth keeping.
   const bare = (e?: Entry) => !!e && !e.photos.length && !e.note && !e.km && !e.minutes && drafts[e.id] === undefined
   const slip = $derived(fresh && !just[id]!.quiet && bare(fresh) ? fresh : mine.length === 1 && !entry && bare(mine[0]) ? mine[0] : undefined)
-  /** Photos chosen and not sent yet. */
-  const unsent = $derived(editable.findLast(e => drafts[e.id])), count = $derived(unsent ? drafts[unsent.id]! : 0)
+  /** Photos chosen and not sent yet, or anything left in a form for a run that is not there any more: the other phone took it back. */
+  const orphan = $derived(entry ? undefined : Object.keys(drafts).find(k => drafts[k]?.run === id && !mine.some(e => e.id === k)))
+  const unsent = $derived(editable.findLast(e => drafts[e.id]?.photos)?.id ?? orphan), form = $derived(unsent ? drafts[unsent] : undefined)
 
   const ready = (what: 'edit' | 'photos' | 'date', then: () => void) => { if (busy) return; pressed = what; delete trouble[id]; return gate.ready(then) }
   /** The button just pressed may be gone: keep the keyboard in this run. */
@@ -53,12 +53,12 @@
     return out
   }
   // Both show at once and send themselves. Only a password, or nowhere to send to, needs anything more.
-  function marked() { hold(box); delete trouble[id]; mark(world, run, left()); land() }
-  function takeBack() { hold(box); delete trouble[id]; if (slip) undo(slip); land() }
+  function marked() { hold(box); delete trouble[id]; delete told[id]; mark(world, run, left()); land() }
+  function takeBack() { hold(box); delete trouble[id]; delete told[id]; if (slip) undo(slip); land() }
   $effect(() => { if (post.shut && waiting(id) && view === 'idle') untrack(() => gate.ready(() => { flush() }).then(() => { if (gate.view === 'off') forgetRun(id) })) })
   /** Changes merge with whatever is there by then, so the copy already on this phone will do. */
   async function edit(which: string, add: File[] = []) {
-    let e = plain(which)
+    let e = plain(which) ?? drafts[which]?.entry
     if (gate.demo) {
       working[id] = { what: add.length ? 'photos' : 'edit', text: 'Loading' }
       try { await flush(); await gate.ready(() => {}); e = laid(cleanLog(await gate.repo!.readLog(), world.net)).entries.find(x => x.id === which) } catch (x) { trouble[id] = say(x) } finally { delete working[id] }
@@ -74,7 +74,7 @@
   }
   const shortDay = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
   const which = (e: Entry) => editable.length < 2 ? '' : editable.filter(x => x.date === e.date).length > 1 ? ` part ${editable.indexOf(e) + 1}` : ` ${shortDay(e.date)}`
-  onMount(() => { gate.warm(); const e = unsent ?? last; if (editing && e) open(e.id) })
+  onMount(() => { gate.warm(); const e = unsent ?? last?.id; if (editing && e) open(e); return () => { delete told[id] } })
 </script>
 {#snippet photos(e: Entry, quiet: boolean)}<label class={["btn", "pick", quiet && 'plain', busy && 'wait', busy && (working[id]?.what ?? pressed) === 'photos' && 'going']}><input class="sr" type="file" accept="image/*" multiple disabled={!!busy} onchange={x => pick(x, e.id)} />{label('photos', 'Add photos')}</label>{/snippet}
 {#snippet edits(l: Entry[])}{#each l as e (e.id)}<button class="btn plain" disabled={!!busy} onclick={() => open(e.id)}>{label('edit', drafts[e.id] !== undefined ? 'Carry on' : 'Edit')}{which(e)}</button>{/each}{/snippet}
@@ -86,12 +86,12 @@
     {#if view === 'edit' && base}
       {#key base.id}<RunForm {world} repo={gate.repo} begin={then => gate.ready(then)} waiting={gate.busy} off={gate.error || (gate.view === 'off' ? 'Uploads are not set up yet.' : '')} entry={base} {files} came={unsaved(base.id) ? merged(base.id, base.guests.map(g => g.name)) : undefined} demo={gate.demo} demoUrl={s => gate.fake?.dataUrl(s) ?? null}
         onbusy={text => { if (text) working[id] = { what: 'photos', text }; else delete working[id] }} onlost={why => trouble[id] = why}
-        onsaved={r => { show(r); forgetTaps(base!.id); just[id] = { id: base!.id, quiet: true } }} onproblem={problem} onclose={close} />{/key}
+        onsaved={(r, at) => { show(r); forgetTaps(base!.id); delete failed[id]; just[id] = { id: at, quiet: true } }} onproblem={problem} onclose={close} />{/key}
     {:else if view === 'date'}<Plans repo={gate.repo} begin={then => gate.ready(then)} waiting={gate.busy} off={gate.error} {run} was={plan ?? ''} onsaved={show} onproblem={problem} onclose={close} />
     {:else}
       <!-- The main button is always the first, so it stays where it is when a run is marked as done. -->
       <div class="acts">
-        {#if unsent}<button class="btn" disabled={!!busy} onclick={() => open(unsent.id)}>{busy || 'Carry on'}</button>
+        {#if unsent}<button class="btn" disabled={!!busy} onclick={() => open(unsent)}>{busy || 'Carry on'}</button>
         {:else if fresh}{@render photos(fresh, false)}{/if}
         {#if fresh && slip}<button class="btn plain" onclick={takeBack}>Undo</button>{:else if fresh && more && !unsent}{@render edits([fresh])}{/if}
         {#if more}<a class={["btn", (unsent || fresh) && 'plain']} href={more}>See more</a>{/if}
@@ -101,12 +101,13 @@
         {#if slip && !fresh}<button class="btn plain" disabled={!!busy} onclick={takeBack}>Undo</button>{/if}
         {#if gpx && !fresh && (!done || slip)}<a class="btn plain" href="gpx/{id}.gpx" download="could-jog-it-{id}.gpx">Download GPX</a>{/if}
         {#if card}<CardButton {world} {run} />{/if}
-        {@render edits(editable.filter(e => e !== unsent && (!more || drafts[e.id] !== undefined && e !== fresh)))}
+        {@render edits(editable.filter(e => e.id !== unsent && (!more || drafts[e.id] !== undefined && e !== fresh)))}
       </div>
       {#if trouble[id] || failed[id] || gate.error}<p class="problem" role="alert" {@attach seen}>{trouble[id] || failed[id] || gate.error}</p>
       {:else if gate.view === 'off'}<p class="off" role="status" {@attach seen}>Uploads are not set up yet.</p>
-      {:else if count}<p class="off" role="status">{count === 1 ? '1 photo is' : `${count} photos are`} waiting.</p>
-      {:else if post.late && waiting(id)}<p class="off" role="status">It will be sent when there is signal.</p>{/if}
+      {:else if told[id]}<p class="off" role="status" {@attach seen}>{told[id]}</p>
+      {:else if post.late && waiting(id)}<p class="off" role="status">{wording()}</p>
+      {:else if form?.photos && !busy && photoWords(form)}<p class="off" role="status">{photoWords(form)}</p>{/if}
       {#if asks && fresh && !just[id]?.quiet}<div class="came"><Coming {world} {run} entry={fresh} start /></div>{/if}
       <p class="sr" role="status">{busy || (fresh ? 'Marked as done' : '')}</p>
     {/if}

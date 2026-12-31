@@ -11,7 +11,7 @@
   const been = $derived(covered(run, entries)), n = $derived(run.stations.length), part = $derived(s === 'part' ? [...run.stations.keys()].slice(1).filter(i => been.has(i) && been.has(i - 1)).length / (n - 1) : 0)
   const pics = $derived(photos ? spread(entries.flatMap(e => shots(run, e)), 8) : [])
   const date = $derived(s === 'done' ? entries.at(-1)!.date : plannedDate(world, run.id)), next = $derived(nextRun(world, progress)?.run.id === run.id)
-  const when = $derived(next ? `Next run${date ? `, ${dayMonth(date)}` : ''}` : !date ? '' : s === 'done' ? `Run on ${dayMonth(date)}` : `Planned for ${dayMonth(date)}`)
+  const when = $derived(next ? `Next run${date ? `, ${dayMonth(date)}` : ''}` : !date ? '' : s === 'done' ? `Done, ${dayMonth(date)}` : `Planned for ${dayMonth(date)}`)
   // What is inside stays until the fold has shut, or the list would jump by its height.
   let inside = $state(false)
   $effect.pre(() => { if (open) { inside = true; return } const t = setTimeout(() => inside = false, 420); return () => clearTimeout(t) })

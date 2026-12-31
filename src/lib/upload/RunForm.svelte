@@ -2,12 +2,12 @@
   import { onDestroy, onMount, tick, untrack } from 'svelte'
   import { photoUrl, type World } from '../data'
   import type { Entry } from '../types'
-  import { saveEntry, UploadError, type PhotoRepo, type Progress } from './github'
-  import { cleanText, EntryGone, isDate, newEntryId, removeEntry, setPlan, type DraftPhoto, type RawLog } from './log'
-  import { prepare, type Exif } from './photos'
+  import { saveEntry, UploadError, wentTo, type PhotoRepo, type Progress } from './github'
+  import { cleanText, EntryGone, isDate, newEntryId, takeBack, type DraftEntry, type DraftPhoto, type RawLog } from './log'
+  import { prepare, Unread, type Exif } from './photos'
   import { suggest, type Why } from './suggest'
   import * as store from './draft'
-  import { dayOf, drafts, settle, spend } from './outbox.svelte'
+  import { dayOf, drafts, flush, forms, settle, spend } from './outbox.svelte'
   import { board, sameName } from '../people'
   import Faces from '../ui/Faces.svelte'
   import PersonForm from './PersonForm.svelte'
@@ -19,12 +19,12 @@
     parts: { from: number; to: number }[]; guests: { name: string; whole: boolean; from: number; to: number }[]
     note: string; photos: Item[]
   }
-  interface Draft { form: Form; base: Entry | null; progress: Progress }
+  interface Draft extends store.Kept { form: Form }
   let { world, repo, begin, waiting, off, entry, files, came, demo, demoUrl, onbusy, onlost, onsaved, onproblem, onclose }: {
     world: World; repo?: PhotoRepo; /** Gets the repo, asking for the password if it has to, then carries on. */ begin: (then: () => void) => void; waiting: string; off: string
     entry: Entry; /** Photos chosen before the form opened. */ files: File[]; /** Who came, if that was changed before the form opened. */ came?: string[]; demo: boolean; demoUrl: (src: string) => string | null
     /** What is still going on, even once this has closed, and why it failed if nobody was here to see. */ onbusy: (text: string) => void; onlost: (why: string) => void
-    onsaved: (r: RawLog) => void; onproblem: (e: unknown) => void; onclose: () => void
+    /** `at` is the run it is on now. */ onsaved: (r: RawLog, at: string) => void; onproblem: (e: unknown) => void; onclose: () => void
   } = $props()
 
   function blank(e: Entry): Form {
@@ -67,13 +67,18 @@
   /** New photos are kept on this phone when the form closes. */
   const stays = $derived(!demo && keeps && news > 0)
   let timer: ReturnType<typeof setTimeout> | undefined
-  function keep() {
+  /** What Save was pressed on, and the form as it was then. */
+  let pressed: { entry: DraftEntry; form: string } | undefined
+  /** Puts the form away on this phone. False if it would not go. */
+  async function keep(): Promise<boolean> {
     clearTimeout(timer); timer = undefined
-    if (demo || closed || !ready) return
+    if (demo || closed || !ready) return keeps
     const form = $state.snapshot(f)
-    if (JSON.stringify(form) === start) return
-    drafts[draftId] = news
-    store.saveDraft(draftId, { form, base, progress: structuredClone(progress) } satisfies Draft).catch(() => { keeps = false })
+    const now = JSON.stringify(form); if (now === start) return keeps
+    const send = pressed?.form === now ? pressed.entry : undefined
+    drafts[draftId] = { run: f.runId, photos: news, ready: !!send, entry: base ?? entry }
+    try { await store.saveDraft(draftId, { form, base, progress: structuredClone(progress), ready: send } satisfies Draft) } catch { keeps = false }
+    return keeps
   }
   $effect(() => { $state.snapshot(f); if (ready) { clearTimeout(timer); timer = setTimeout(keep, 400) } })
   onMount(async () => {
@@ -85,7 +90,9 @@
           if (p.key) { const b = await store.loadPhoto(draftId, p.key); if (!b) continue; hold(p.key, b) }
           photos.push(p)
         }
-        base = d.base; progress = d.progress; f = { ...d.form, photos }; restored = true; drafts[draftId] = photos.filter(p => p.key).length
+        base = d.base; progress = d.progress; f = { ...d.form, photos }; restored = true
+        if (d.ready && photos.length === d.form.photos.length) pressed = { entry: d.ready, form: JSON.stringify($state.snapshot(f)) }
+        drafts[draftId] = { run: f.runId, photos: photos.filter(p => p.key).length, ready: !!pressed, entry: base ?? entry }
       }
     } catch { keeps = false }
     if (came && !restored) {
@@ -102,27 +109,23 @@
   async function top() { await tick(); box?.closest('.mark')?.scrollIntoView({ block: 'start' }) }
   const hidden = () => { if (document.hidden) keep() }
   const leaving = (e: BeforeUnloadEvent) => { keep(); if (saving || reading || (demo ? false : !keeps && f.photos.some(p => p.key))) e.preventDefault() }
-  onDestroy(() => { dead = true; keep(); Object.values(urls).forEach(u => URL.revokeObjectURL(u)) })
+  // Nothing is sent from outside while a form is open.
+  forms.add(draftId)
+  /** Saving or reading. Not state: as a component goes, Svelte gives state as it was before the last change. */
+  let busy = 0
+  function leave() { if (busy) return; forms.delete(draftId); flush() }
+  onDestroy(() => { dead = true; keep(); leave(); Object.values(urls).forEach(u => URL.revokeObjectURL(u)) })
   function hold(key: string, b: Uint8Array<ArrayBuffer>) { bytes.set(key, b); urls[key] = URL.createObjectURL(new Blob([b], { type: 'image/jpeg' })) }
   const sum = async (b: Uint8Array<ArrayBuffer>) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('')
   /** Photos this phone has already sent to a run, and that are still there, so that the same one is not added twice. */
-  const SENT = 'could-jog-it.sent'
-  const sentAll = (): Record<string, [string, string][]> => { try { return JSON.parse(localStorage.getItem(SENT)!) ?? {} } catch { return {} } }
-  const sentHere = (id: string) => (sentAll()[id] ?? []).filter(([, src]) => f.photos.some(p => p.src === src)).map(([h]) => h)
-  function remember(id: string, raw: RawLog, had: Set<string | undefined>, hashes: string[]) {
-    if (demo) return
-    // Ours are the new ones, in the order they were in the form.
-    const ours = (raw.entries.find(e => e?.id === id)?.photos ?? []).map((p: any) => p?.src).filter((s: string) => !had.has(s)), all = sentAll()
-    all[id] = [...all[id] ?? [], ...hashes.map((h, i): [string, string] => [h, ours[i]]).filter(x => x[1])]
-    try { localStorage.setItem(SENT, JSON.stringify(Object.fromEntries(Object.entries(all).slice(-20)))) } catch { /* private window */ }
-  }
+  const sentHere = (id: string) => store.sentTo(id).filter(([, src]) => f.photos.some(p => p.src === src)).map(([h]) => h)
   async function discard() { closed = true; clearTimeout(timer); delete drafts[draftId]; if (!demo) await store.dropDraft(draftId).catch(() => {}) }
-  async function startAgain() { if (news && !fromNew) { fromNew = true; return }; fromNew = false; await discard(); base = entry; progress = { blobs: {} }; bytes.clear(); f = blank(entry); restored = false; error = ''; gone = false; closed = false }
+  async function startAgain() { if (news && !fromNew) { fromNew = true; return }; fromNew = false; await discard(); base = entry; progress = { blobs: {} }; pressed = undefined; bytes.clear(); f = blank(entry); restored = false; error = ''; gone = false; closed = false }
 
   // Photos
   async function add(files: File[]) {
     if (reading || !files.length) return
-    bad = []
+    bad = []; busy++
     const tell = onbusy, got: Item[] = [], had = new Set(f.photos.map(p => p.file)), same = new Set([...f.photos.flatMap(p => p.hash ?? []), ...sentHere(draftId)])
     for (const [i, file] of files.entries()) {
       tell(reading = `Reading ${i + 1} of ${files.length}`)
@@ -134,18 +137,18 @@
         if (same.has(hash)) continue
         same.add(hash)
         hold(key, p.bytes)
-        if (!demo) store.savePhoto(draftId, key, p.bytes).catch(() => { keeps = false })
+        if (!demo) await store.savePhoto(draftId, key, p.bytes).catch(() => { keeps = false })
         const item: Item = { key, w: p.w, h: p.h, station: '', caption: '', auto: true, exif: p.exif, file: tag, hash }
         // Straight into the form, so a phone that gives up half way keeps the ones it has read.
-        got.push(item); f.photos.push(item); place(); if (dead) keep(); else if (f.photos.length === 1) top()
-      } catch (x) { bad.push(say(x)) }
+        got.push(item); f.photos.push(item); place(); keep(); if (!dead && f.photos.length === 1) top()
+      } catch (x) { bad.push(x instanceof Unread ? x.hint : say(x)) }
     }
     if (got.length && got.every(p => p.exif.time !== undefined)) {
       const at = new Map(got.map(p => [p.key, p.exif.time!]))
       f.photos = [...f.photos.filter(p => !at.has(p.key)), ...f.photos.filter(p => at.has(p.key)).sort((a, b) => at.get(a.key)! - at.get(b.key)!)]
       place()
     }
-    reading = ''; tell(''); if (dead) keep()
+    busy--; reading = ''; tell(''); if (dead) { keep(); leave() }
   }
   /** Suggest again for every new photo nobody has placed by hand, but never swap a station for nothing. The hand-placed ones act as fixed points. */
   function place() {
@@ -198,27 +201,33 @@
       const x = { w: p.w, h: p.h, station: p.station || undefined, caption: cleanText(p.caption, 200) || undefined, by: p.by }
       return p.key ? { ...x, key: p.key } : { ...x, src: p.src! }
     })
-    saving = photos.some(p => p.key) ? 'Sending' : 'Saving'; tell(saving); sent = 0; total = 0; gone = false
-    keep()
+    saving = photos.some(p => p.key) ? 'Sending' : 'Saving'; tell(saving); sent = 0; total = 0; gone = false; busy++
+    const ready: DraftEntry = {
+      id: s.id, runId: s.runId, date: s.date, km: number(s.km) || undefined, minutes, done: $state.snapshot(done) as [number, number][],
+      guests: s.guests.map(g => ({ name: cleanText(g.name, 40), from: g.whole ? lo : Math.min(g.from, g.to), to: g.whole ? hi : Math.max(g.from, g.to) })),
+      note: cleanText(s.note, 2000) || undefined, photos,
+    }
+    pressed = { entry: ready, form: JSON.stringify(s) }; keep()
     const had = new Set(photos.map(p => p.src)), hashes = s.photos.flatMap(p => p.key ? [p.hash ?? ''] : [])
     base?.photos.forEach(p => had.add(p.src))
     try {
       await settle(s.runId)
       const raw = await saveEntry(repo, {
-        entry: {
-          id: s.id, runId: s.runId, date: s.date, km: number(s.km) || undefined, minutes, done: $state.snapshot(done) as [number, number][],
-          guests: s.guests.map(g => ({ name: cleanText(g.name, 40), from: g.whole ? lo : Math.min(g.from, g.to), to: g.whole ? hi : Math.max(g.from, g.to) })),
-          note: cleanText(s.note, 2000) || undefined, photos,
-        },
+        entry: ready, anew: true,     // photos are worth a run, even one that was taken back
         base, runs: world.run, progress, bytes: k => bytes.get(k)!, message: `${base ? 'Edit' : 'Add'} ${s.id}`,
         onprogress: (n, of) => { sent = n; total = of; saving = n < of ? `Sending ${n + 1} of ${of}` : 'Saving'; tell(saving); keep() },
       })
-      remember(s.id, raw, had, hashes); await discard(); saved(raw); if (!dead) onclose()
+      const now = wentTo(raw, ready, progress); if (!demo) store.remember(now, raw, had, hashes)
+      await discard(); saved(raw, now); if (!dead) onclose()
     } catch (x) {
       gone = x instanceof EntryGone; error = say(x)
-      if (x instanceof UploadError && x.kind === 'offline') error = demo || !keeps ? 'No signal. Keep this page open and try again.' : 'No signal. It is all kept on this phone.'
-      keep(); if (dead) lost(error); failed(x)
-    } finally { saving = ''; tell('') }
+      if (gone) pressed = undefined
+      const off = x instanceof UploadError && x.kind === 'offline', safe = await keep() && !demo
+      if (off && !safe) error = 'No signal. Keep this page open and try again.'
+      // Kept, and sent by itself like a mark: there is nothing more to do here.
+      if (safe && !gone && (off || x instanceof UploadError && x.wait)) { error = ''; if (!dead) onclose(); return }
+      if (dead) lost(error); failed(x)
+    } finally { busy--; saving = ''; tell(''); if (dead) leave() }
   }
   /** The run was deleted under us: carry on as a new one. Its old photos went with it. */
   function asNew() { if (saving) return; base = null; progress = { blobs: progress.blobs }; f.photos = f.photos.filter(p => p.key); f.id = newEntryId(f.date, f.runId); gone = false; save() }
@@ -227,10 +236,18 @@
   async function erase() {
     if (!base || !repo || saving) return
     const tell = onbusy, saved = onsaved, lost = onlost, failed = onproblem
-    tell(saving = 'Deleting'); error = ''
-    try { const id = base.id, run = base.runId, day = dayOf(id), who = base.guests.map(g => g.name); await settle(run); const raw = await repo.commit({ message: `Delete ${id}`, plan: r => { const c = removeEntry(r, id); return day && day >= today() && !r.planned.some(p => p?.runId === run) ? { ...c, log: setPlan(c.log, run, day, who).log } : c } }); spend(id); await discard(); saved(raw); if (!dead) onclose() }
-    catch (x) { error = say(x); if (dead) lost(error); failed(x) } finally { saving = ''; tell('') }
+    tell(saving = 'Deleting'); error = ''; busy++
+    try {
+      const was = base, id = was.id; await settle(was.runId)
+      const raw = await repo.commit({ message: `Delete ${id}`, plan: r => {
+        if (r.entries.find(e => e?.id === id)?.photos?.some((p: any) => !was.photos.some(x => x.src === p?.src))) throw new Error('Photos have been added to this run since you opened it, so nothing was deleted.')
+        return takeBack(r, was, was.guests.map(g => g.name), dayOf(id), world.run)
+      } })
+      spend(id); await discard(); saved(raw, id); if (!dead) onclose()
+    }
+    catch (x) { error = say(x); if (dead) lost(error); failed(x) } finally { busy--; saving = ''; tell(''); if (dead) leave() }
   }
+  const unread = $derived(bad.length ? [bad.length === 1 ? 'One photo could not be opened.' : `${bad.length} photos could not be opened.`, ...new Set(bad.filter(Boolean))].join(' ') : '')
 </script>
 <svelte:window onbeforeunload={leaving} />
 <svelte:document onvisibilitychange={hidden} />
@@ -245,7 +262,7 @@
 {#if ready}
   <form bind:this={box} onsubmit={save}>
     {#if restored}<div class="notice" role="status"><span>Your unsaved draft</span><button type="button" class="btn plain" onclick={startAgain}>{fromNew ? `Lose ${news === 1 ? 'the photo' : `${news} photos`}?` : 'Start again'}</button></div>{/if}
-    {#if !keeps}<p class="notice">This browser cannot keep a draft.</p>{/if}
+    {#if !keeps && news}<p class="notice">Keep this page open until {news === 1 ? 'it is' : 'they are'} sent.</p>{/if}
     <fieldset disabled={!!saving}>
       {#if f.photos.length}
         <ol class="photos">
@@ -294,7 +311,7 @@
       <p>Copies stay in the photo repo’s history.</p>
       <div class="end">{#if error || off}<p class="problem" role="alert">{error || off}</p>{/if}<div class="acts"><button type="button" class="btn stop" disabled={!!saving} onclick={remove}>{saving || 'Delete'}</button><button type="button" class="btn plain" disabled={!!saving} onclick={() => asking = false}>Keep</button></div></div>
     {:else if !adding}<div class="end">
-      {#if error || off || bad.length}<p class="problem" role="alert">{error || off || (bad.length === 1 ? bad[0] : `${bad.length} photos could not be opened.`)}</p>{/if}
+      {#if error || off || bad.length}<p class="problem" role="alert">{error || off || unread}</p>{/if}
       {#if saving && total}<progress max={total} value={sent} aria-label="Photos sent"></progress>{/if}
       <div class="acts">
       {#if gone}<button type="button" class="btn" onclick={asNew}>Save it as a new run</button>

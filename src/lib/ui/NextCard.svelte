@@ -26,7 +26,7 @@
 </script>
 <article class="on-line" bind:this={card} style="{lineStyle(line)};--room:{room}px">
   <header bind:this={head}>
-    <p>{done ? 'Done' : date ? `Next run, ${dayMonth(date)}` : 'Next run'}</p>
+    <p>{done && entry ? `Done, ${dayMonth(entry.date)}` : date ? `Next run, ${dayMonth(date)}` : 'Next run'}</p>
     <h2>{runName(world, run)}</h2>
     <p>{lineName(line)}, {runKm(world, run)} km</p>
   </header>

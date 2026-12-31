@@ -7,6 +7,9 @@ import { say } from './names'
 import { currentToken, enter, forget, loadVault } from './session'
 import type { Vault } from './vault'
 
+/** `lost`: the last thing asked of GitHub went unanswered. */
+export const signal = $state({ lost: false })
+
 export class Gate {
   view = $state<'open' | 'locked' | 'off'>('open'); busy = $state(''); notice = $state(''); error = $state('')
   vault = $state.raw<Vault>(); repo = $state.raw<PhotoRepo>(); fake = $state.raw<FakeGitHub>()
@@ -16,7 +19,7 @@ export class Gate {
   private world: World
   constructor(world: World) { this.world = world }
 
-  private real(token: string) { const r = new PhotoRepo(token); r.saved = (path, b) => { keepPhoto(path, new Uint8Array(b)) }; return r }
+  private real(token: string) { const r = new PhotoRepo(token); r.heard = yes => { signal.lost = !yes }; r.saved = (path, b) => { keepPhoto(path, new Uint8Array(b)) }; return r }
 
   /** Call when a form opens: gets the slow part of ready() out of the way. Says nothing, whatever happens, and can be called any number of times. */
   warm() { if (!this.demo) enter().then(({ token }) => { if (token) return this.real(token).warm() }).catch(() => {}) }

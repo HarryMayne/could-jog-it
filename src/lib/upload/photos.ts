@@ -66,7 +66,9 @@ export function stripMetadata(b: Uint8Array): Uint8Array<ArrayBuffer> {
 /** A square of the picture, in its own pixels. */
 export interface Crop { x: number; y: number; side: number }
 const FACE_SIDE = 600
-class Full extends Error { constructor(name: string) { super(`${name} could not be read. The phone may be short of memory: close some tabs and try again.`) } }
+/** `hint` says why, and what to do about it. */
+export class Unread extends Error { hint: string; constructor(hint = '') { super(`That photo could not be opened.${hint && ' ' + hint}`); this.hint = hint } }
+class Full extends Unread { constructor() { super('The phone may be short of memory: close some tabs and try again.') } }
 export async function prepare(file: Blob & { name?: string }, crop?: Crop): Promise<Prepared> {
   // A photo is still a photo if its time and place cannot be read.
   const exif = await origin(file).catch(() => ({}))
@@ -80,14 +82,12 @@ async function origin(file: Blob): Promise<Exif> {
   return head[0] === 0xff && head[1] === 0xd8 || file.size > 60e6 ? readExif(head) : readExif(new Uint8Array(await file.arrayBuffer()))
 }
 async function draw(file: Blob & { name?: string }, crop?: Crop) {
-  const name = cleanText(file.name ?? '', 60) || 'One photo', url = URL.createObjectURL(file), img = new Image(), c = document.createElement('canvas')
+  const url = URL.createObjectURL(file), img = new Image(), c = document.createElement('canvas')
   try {
     const loaded = new Promise<void>((yes, no) => { img.onload = () => yes(); img.onerror = () => no(new Error()) })
     img.src = url
     try { await loaded } catch {
-      throw new Error(/hei[cf]/i.test(file.type + (file.name ?? ''))
-        ? `${name} is an Apple HEIC photo and this browser cannot open those. Add it from the iPhone it was taken on, or save it as a JPEG first.`
-        : `${name} could not be opened as a photo.`)
+      throw new Unread(/hei[cf]/i.test(file.type + (file.name ?? '')) ? 'This browser cannot open HEIC photos. Add them from the iPhone they were taken on, or save them as JPEGs first.' : '')
     }
     await img.decode().catch(() => {})   // refused for some very big photos that still draw
     // Browsers turn the picture the right way up from its EXIF, in both these sizes and drawImage.
@@ -95,14 +95,14 @@ async function draw(file: Blob & { name?: string }, crop?: Crop) {
     const w = crop ? Math.max(1, Math.round(Math.min(FACE_SIDE, crop.side))) : Math.max(1, Math.round(W * k)), h = crop ? w : Math.max(1, Math.round(H * k))
     c.width = w; c.height = h
     const x = c.getContext('2d')
-    if (!x) throw new Full(name)
+    if (!x) throw new Full()
     x.imageSmoothingQuality = 'high'
     if (crop) x.drawImage(img, crop.x, crop.y, crop.side, crop.side, 0, 0, w, h); else x.drawImage(img, 0, 0, w, h)
     // Out of memory, an iPhone draws nothing and says nothing. Photos are solid, so a clear canvas means that.
-    if (!/png|webp|gif|svg|avif/.test(file.type) && [.1, .5, .9].every(a => [.1, .5, .9].every(b => x.getImageData(Math.floor(w * a), Math.floor(h * b), 1, 1).data[3] === 0))) throw new Full(name)
+    if (!/png|webp|gif|svg|avif/.test(file.type) && [.1, .5, .9].every(a => [.1, .5, .9].every(b => x.getImageData(Math.floor(w * a), Math.floor(h * b), 1, 1).data[3] === 0))) throw new Full()
     x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h)
     const blob = await new Promise<Blob | null>(r => c.toBlob(r, 'image/jpeg', QUALITY))
-    if (!blob) throw new Full(name)
+    if (!blob) throw new Full()
     const bytes = stripMetadata(new Uint8Array(await blob.arrayBuffer()))
     if (metadataBlocks(bytes).length) throw new Error('A photo still had metadata in it, so it was not added.')
     return { bytes, w, h }

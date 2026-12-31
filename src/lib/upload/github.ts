@@ -1,6 +1,7 @@
 // Writes to the photo repo as one commit per save, through GitHub's Git data API.
 import { SITE } from '../config'
-import { parseRaw, putEntry, revOf, type Change, type DraftEntry, type RawLog } from './log'
+import { covers, EntryGone, newEntryId, parseRaw, putEntry, revOf, standIn, whole, type Change, type DraftEntry, type RawLog } from './log'
+import { sameName } from '../people'
 import type { Entry, Run } from '../types'
 import { toBase64 } from './vault'
 
@@ -9,7 +10,9 @@ export type Fetch = (url: string, init?: RequestInit) => Promise<Response>
 export interface Progress { blobs: Record<string, string>; attempt?: { sha: string; entry?: Entry; files: Change['files'] } }
 export class UploadError extends Error {
   kind: 'offline' | 'token' | 'other'
-  constructor(message: string, kind: 'offline' | 'token' | 'other' = 'other') { super(message); this.kind = kind }
+  /** Seconds until GitHub will listen again, if it said. */
+  wait?: number
+  constructor(message: string, kind: 'offline' | 'token' | 'other' = 'other', wait?: number) { super(message); this.kind = kind; this.wait = wait }
 }
 /** The branch as last seen: enough to save on top of, because GitHub refuses if it has moved. `files` gives the id of what is in each. */
 interface Seen { parent: string; baseTree: string; before: string | null; files: Map<string, string>; at: number }
@@ -39,6 +42,8 @@ const who = () => { const us = { name: SITE.name, email: 'uploads@could-jog-it.i
 export class PhotoRepo {
   /** Told about each photo once it is on the branch, so this device can show it before the public copy does. */
   saved?: (path: string, bytes: Uint8Array) => void
+  /** Told after every try whether there was any answer. */
+  heard?: (yes: boolean) => void
   private base = `https://api.github.com/repos/${SITE.owner}/${SITE.dataRepo}`
   private token: string; private fetch: Fetch; private wait: (ms: number) => Promise<void>; private device: Device
   constructor(token: string, fetcher: Fetch = plain, wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms)), device: Device = fetcher === plain ? ours : { tail: Promise.resolve() }) {
@@ -53,8 +58,9 @@ export class PhotoRepo {
           headers: { Authorization: `Bearer ${this.token}`, Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
           body: body === undefined ? undefined : JSON.stringify(body),
         })
-        if (r.ok) return raw ? await r.text() : await r.json()
+        if (r.ok) { const x = raw ? await r.text() : await r.json(); this.heard?.(true); return x }
       } catch {
+        this.heard?.(false)
         if (go < 3) { await this.wait(1500 * 2 ** go); continue }
         throw new UploadError('No signal, or GitHub is not answering.', 'offline')
       }
@@ -62,13 +68,14 @@ export class PhotoRepo {
       const limited = r.status === 429 || (r.status === 403 && /rate limit|abuse/i.test(said))
       // GitHub says when to come back. A short wait is worth sitting through; a long one is not.
       const until = Number(r.headers.get('retry-after')) || (r.headers.get('x-ratelimit-remaining') === '0' ? Number(r.headers.get('x-ratelimit-reset')) - Date.now() / 1000 : 0)
-      if (limited && until > 60) throw new UploadError(`GitHub says there have been too many uploads. Try again in ${Math.ceil(until / 60)} minutes.`)
+      if (limited && until > 60) throw new UploadError(`GitHub needs a rest. Try again in ${Math.ceil(until / 60)} minutes.`, 'other', until)
       if ((r.status >= 500 || limited) && go < 3) { await this.wait((until > 0 ? until : 2 * 2 ** go) * 1000); continue }
-      if (limited) throw new UploadError('GitHub says there have been too many uploads. Wait a few minutes and try again.')
-      if (r.status === 401) throw new UploadError('The upload key has expired or been cancelled. Harry needs to make a new one: see docs/uploads.md.', 'token')
-      if (r.status === 403 && path !== '/graphql') throw new UploadError('The upload key is not allowed to change the photo repo. See docs/uploads.md.', 'token')
+      if (limited) throw new UploadError('GitHub needs a rest. Try again in 5 minutes.', 'other', 300)
+      if (r.status === 401) throw new UploadError('The upload key has stopped working. Harry needs to make a new one.', 'token')
+      if (r.status === 403 && path !== '/graphql') throw new UploadError('The upload key is not allowed to save. Harry needs to make a new one.', 'token')
       if (r.status >= 500) throw new UploadError('GitHub is not answering. Try again soon.', 'offline')
-      throw new HttpError(r.status, `GitHub refused (${r.status}${said ? `: ${said.slice(0, 120)}` : ''}).`)
+      console.warn('GitHub refused', method, path, r.status, said.slice(0, 120))
+      throw new HttpError(r.status, 'GitHub would not save it. Try again.')
     }
   }
   /** The newest commit, or null when the repo has nothing in it yet. */
@@ -77,7 +84,7 @@ export class PhotoRepo {
       if (!(e instanceof HttpError)) throw e
       if (e.status === 409) return null
       if (e.status === 404) {
-        await this.call('GET', '').catch(() => { throw new UploadError('The photo repo could not be found. See docs/uploads.md.', 'token') })
+        await this.call('GET', '').catch(() => { throw new UploadError('The place photos are kept could not be found. Harry needs to look at it.', 'token') })
         return null
       }
       throw e
@@ -168,7 +175,7 @@ export class PhotoRepo {
       if (go > 1) await this.wait(150 * go + Math.random() * 300)
       let now = this.held()
       if (!now) { now = await this.look() ?? undefined; looked = true }
-      if (!now) throw new UploadError('The photo repo has no main branch. See docs/uploads.md.')
+      if (!now) throw new UploadError('The place photos are kept is not ready. Harry needs to look at it.')
       const { parent, before, baseTree, files } = now, again = () => { this.device.seen = undefined; looked = true }
       let raw: RawLog, change: Change
       // From memory, a run may only seem to be gone, or a change to be made already. Look before saying so.
@@ -208,9 +215,9 @@ export class PhotoRepo {
     throw new UploadError('Other people keep saving at the same moment. Try again.')
   }
 }
-/** Save one run. If an earlier try got through without us hearing, this carries on from it instead of adding everything again. */
+/** Save one run. If it has been taken back or deleted since, it joins whatever stands for it now, or with `anew` its new photos start it again. `progress.attempt.entry` says where it went. If an earlier try got through without us hearing, this carries on from it instead of adding everything again. */
 export async function saveEntry(repo: PhotoRepo, o: {
-  entry: DraftEntry; base: Entry | null; runs: Map<string, Run>; progress: Progress; message: string
+  entry: DraftEntry; base: Entry | null; runs: Map<string, Run>; progress: Progress; message: string; anew?: boolean
   bytes: (key: string) => Uint8Array; onprogress?: (done: number, total: number) => void
 }): Promise<RawLog> {
   let { entry, base } = o
@@ -218,13 +225,16 @@ export async function saveEntry(repo: PhotoRepo, o: {
   if (p.attempt) {
     if (await repo.landed(p.attempt.sha)) {
       const at = new Map(p.attempt.files.map(f => [f.key, f.path]))
-      base = p.attempt.entry ?? base
+      // It went in with whatever the other phone had saved by then. That is not ours, so leaving it out of the form does not take it away.
+      const was = base, a = p.attempt.entry, mine = new Set([...was?.photos.map(x => x.src) ?? [], ...entry.photos.map(x => x.src), ...at.values()]), knew = [...was?.guests ?? [], ...entry.guests]
+      if (a) base = { ...a, photos: a.photos.filter(x => mine.has(x.src)), guests: a.guests.filter(g => knew.some(k => sameName(k.name, g.name))) }
+      if (a && was) for (const k of ['date', 'km', 'minutes', 'note', 'done'] as const) if (JSON.stringify(entry[k]) === JSON.stringify(was[k])) Object.assign(base!, { [k]: entry[k] })
       for (const x of entry.photos) if (x.key !== undefined && at.has(x.key)) repo.saved?.(at.get(x.key)!, o.bytes(x.key))
-      entry = { ...entry, photos: entry.photos.map(({ key, ...x }) => key === undefined ? { ...x, src: x.src! } : at.has(key) ? { ...x, src: at.get(key)! } : { ...x, src: undefined, key }) }
+      entry = { ...entry, id: base?.id ?? entry.id, photos: entry.photos.map(({ key, ...x }) => key === undefined ? { ...x, src: x.src! } : at.has(key) ? { ...x, src: at.get(key)! } : { ...x, src: undefined, key }) }
     } else p.attempt = undefined
   }
   /** Photos of ours already there, from a try we lost track of: the page died, or the save landed late. */
-  const found = (raw: RawLog, files: Map<string, string>): DraftEntry => {
+  const found = (entry: DraftEntry, raw: RawLog, files: Map<string, string>): DraftEntry => {
     const there = raw.entries.find(e => e?.id === entry.id)?.photos, used = new Set(base?.photos.map(x => x.src))
     return { ...entry, photos: entry.photos.map(({ key, ...x }) => {
       if (key === undefined) return { ...x, src: x.src! }
@@ -233,10 +243,24 @@ export async function saveEntry(repo: PhotoRepo, o: {
       used.add(src); repo.saved?.(src, o.bytes(key)); return { ...x, src }
     }) }
   }
+  const plan = (raw: RawLog, files: Map<string, string>): Change => {
+    if (!base || raw.entries.some(e => e?.id === entry.id)) return putEntry(raw, found(entry, raw, files), base, o.runs)
+    const other = covers(raw.entries, entry.runId, entry.done) ? standIn(raw.entries, entry.runId, entry.done) : undefined
+    // What an earlier try got through went with the run, so every photo of ours counts as new again.
+    const ours = o.entry.photos.filter(x => x.key !== undefined)
+    if (other) return putEntry(raw, found({ ...entry, id: other.id, photos: ours }, raw, files), base, o.runs)
+    if (!o.anew || !ours.length) throw new EntryGone()
+    // Its plan is back. Whoever joined it since is coming too.
+    const known = [...entry.guests, ...base.guests].map(g => g.name).concat(base.plan?.guests ?? []), due = raw.planned.find(x => x?.runId === entry.runId)
+    const more = list(due?.guests).filter(n => typeof n === 'string' && !known.some(k => sameName(k, n)))
+    return putEntry(raw, { ...entry, id: newEntryId(entry.date, entry.runId), photos: ours, guests: [...entry.guests, ...whole(more, entry.done)] }, null, o.runs)
+  }
   return repo.commit({
-    message: o.message, progress: p, onprogress: o.onprogress, plan: (raw, files) => putEntry(raw, found(raw, files), base, o.runs),
-    photos: entry.photos.flatMap(x => x.key === undefined ? [] : [{ key: x.key, bytes: () => o.bytes(x.key!) }]),
+    message: o.message, progress: p, onprogress: o.onprogress, plan,
+    photos: o.entry.photos.flatMap(x => x.key === undefined ? [] : [{ key: x.key, bytes: () => o.bytes(x.key!) }]),
   })
 }
+/** Where a run that was just saved ended up. */
+export const wentTo = (raw: RawLog, e: DraftEntry, p: Progress): string => [e.id, p.attempt?.entry?.id].find(id => raw.entries.some(x => x?.id === id)) ?? standIn(raw.entries, e.runId, e.done)?.id ?? e.id
 const list = (x: unknown): any[] => Array.isArray(x) ? x : []
 const write = (l: RawLog) => JSON.stringify(l, null, 1) + '\n'

@@ -28,10 +28,10 @@ afterEach(() => { vi.useRealTimers() })
 const did = (i: number, date: string) => ({ ...entry([], [[0, order[i].stations.length - 1]]), id: date, runId: order[i].id, date }), plan = (i: number, date: string) => ({ runId: order[i].id, date })
 const world = (entries: Entry[], planned: { runId: string; date: string }[]) => ({ net: N, log: { version: 1, entries, planned }, run: new Map(N.runs.map(r => [r.id, r])) }) as unknown as World
 const next = (w: World) => { const n = nextRun(w, progress(N, w.log)); return n && [n.run.order, n.date] }
-test('a run is logged as today, or as yesterday if that was the plan', () => {
+test('a run is logged on its planned day for two weeks after it, and otherwise today', () => {
   expect(markDate(undefined, '2027-03-01')).toBe('2027-03-01'); expect(markDate('2027-03-01', '2027-03-01')).toBe('2027-03-01')
   expect(markDate('2027-02-28', '2027-03-01')).toBe('2027-02-28'); expect(markDate('2026-12-31', '2027-01-01')).toBe('2026-12-31'); expect(markDate('2027-03-28', '2027-03-29')).toBe('2027-03-28')
-  expect(markDate('2027-02-27', '2027-03-01')).toBe('2027-03-01'); expect(markDate('2027-01-16', '2027-03-01')).toBe('2027-03-01'); expect(markDate('2027-03-05', '2027-03-01')).toBe('2027-03-01')
+  expect(markDate('2027-02-15', '2027-03-01')).toBe('2027-02-15'); expect(markDate('2027-02-14', '2027-03-01')).toBe('2027-03-01'); expect(markDate('2027-01-16', '2027-03-01')).toBe('2027-03-01'); expect(markDate('2027-03-05', '2027-03-01')).toBe('2027-03-01')
 })
 test('a planned date shows up to the day itself, then the run is next without one', () => {
   const w = world([did(0, '2027-01-02')], [plan(1, '2027-01-16'), plan(2, '2027-02-06')])

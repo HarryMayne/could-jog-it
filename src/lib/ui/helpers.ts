@@ -58,11 +58,8 @@ export function stretchKm(w: World, r: Run, a: number, b: number) {
 export type Status = 'done' | 'part' | 'planned' | 'todo'
 /** Only while it is still to come: a date that has gone says nothing. */
 export const plannedDate = (w: World, id: string) => w.log.planned.filter(p => p.runId === id && p.date >= today()).map(p => p.date).sort()[0]
-/** The day to log a run on when it is marked as done: today, or its planned day if that was yesterday. */
-export function markDate(plan?: string, now = today()) {
-  const d = new Date(now + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - 1)
-  return plan && plan === d.toISOString().slice(0, 10) ? plan : now
-}
+/** The day to log a run on when it is marked as done: its planned day for two weeks after it, otherwise today. */
+export const markDate = (plan?: string, now = today()) => plan && plan <= now && Date.parse(now) - Date.parse(plan) <= 14 * 864e5 ? plan : now
 export const status = (w: World, p: Progress, id: string): Status => p.runsDone.has(id) ? 'done' : p.runsStarted.has(id) ? 'part' : plannedDate(w, id) ? 'planned' : 'todo'
 /** The next run with a plan, or else the first one nobody has finished. `date` is left out once it has gone. */
 export function nextRun(w: World, p: Progress): { run: Run; date?: string } | undefined {

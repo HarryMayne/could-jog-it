@@ -20,7 +20,8 @@ beforeEach(() => {
     return u.endsWith('vault.json') ? new Response(JSON.stringify(vault)) : u.includes('raw.') ? new Response(JSON.stringify(gh.log())) : gh.fetch(u, i)
   })
 })
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
+// Whatever the last page was still doing, such as opening the vault, ends here, or it would write into the next test.
+afterEach(async () => { gen++; down = true; await new Promise(r => real(r, 300)); vi.useRealTimers(); vi.unstubAllGlobals() })
 /** A phone opening the page. It keeps what was stored, and forgets everything else. */
 async function open(log: Log = gh.log()) {
   vi.resetModules(); gen++      // the page before this one is dead
@@ -68,7 +69,7 @@ test('both phones mark it, one of them with no signal and on another day', async
 test('GitHub refuses: the run stays marked here, and it says why', async () => {
   gh.before = (_, path) => path === '/git/trees' ? new Response('{"message":"no"}', { status: 418 }) : undefined
   const p = await open(); p.mark(p.w, run, all); await p.flush(); expect(p.ids()).toHaveLength(1); expect(store.has('could-jog-it.waiting')).toBe(true)
-  await expect(p.settle(RUN)).rejects.toThrow(/refused/); gh.before = undefined; await p.flush(); expect(gh.log().entries).toHaveLength(1)
+  await expect(p.settle(RUN)).rejects.toThrow("It is kept on this phone and will be tried again."); gh.before = undefined; await p.flush(); expect(gh.log().entries).toHaveLength(1)
 })
 test('ticks survive too, and go with the run if it is marked first', async () => {
   let p = await open(); down = true; p.tap(RUN, undefined, 'Barks', true, true); p.tap(RUN, undefined, 'Dom', false, true); expect(p.w.log.planned[0].guests).toEqual(['Barks'])
@@ -78,4 +79,54 @@ test('ticks survive too, and go with the run if it is marked first', async () =>
 })
 test('rubbish in storage is ignored', async () => {
   for (const bad of ['{', '7', '[1,null,{"kind":"mark"}]', JSON.stringify([{ kind: 'mark', n: 'x', run: 'nowhere', progress: { blobs: {} }, entry: { id: 'a' } }])]) { store.set('could-jog-it.waiting', bad); store.set('could-jog-it.taps', bad); const p = await open(); expect(p.ids()).toEqual([]) }
+})
+
+// Two phones, each with its own storage
+const names = (e: any) => (e?.guests ?? []).map((g: any) => g.name ?? g).sort()
+/** Another phone: what the first one kept is put away, and handed back by the function returned. */
+const swap = () => { const his = store; store = new Map(); return () => { store = his } }
+const two = (guests = ['Dom', 'Griffiths']) => gh.push({ 'log.json': JSON.stringify({ version: 1, rev: 2, entries: [], planned: [{ runId: RUN, date: '2027-01-02', guests }] }) })
+const plan = () => gh.log().planned[0]
+test('1: the other phone takes a mark back: the date and everyone who was coming are as they were', async () => {
+  two(); const a = await open(); a.mark(a.w, run, all); await a.sent(); swap()
+  const b = await open(); b.undo(b.w.log.entries[0]); expect(b.w.log.planned[0]).toMatchObject({ date: '2027-01-02', guests: ['Dom', 'Griffiths'] })
+  await b.sent(); expect(gh.log().entries).toEqual([]); expect(plan()).toEqual({ runId: RUN, date: '2027-01-02', guests: ['Dom', 'Griffiths'] })
+})
+test('1: somebody added after the mark is kept by an undo', async () => {
+  const a = await open(); a.mark(a.w, run, all); await a.sent(); a.tap(RUN, a.w.log.entries[0].id, 'Zoe', true, true); await a.flush(); swap()
+  const b = await open(); b.undo(b.w.log.entries[0]); await b.sent(); expect(names(plan())).toEqual(['Dom', 'Zoe'])
+})
+test('1: an undo never takes away what the other phone wrote about the run', async () => {
+  const a = await open(); a.mark(a.w, run, all); await a.sent(); const log = gh.log(); log.entries[0].note = 'windy'; log.rev++; gh.push({ 'log.json': JSON.stringify(log) })
+  a.undo(a.w.log.entries[0]); await a.sent(); expect(gh.log().entries).toMatchObject([{ note: 'windy' }]); expect(gh.log().planned).toEqual([])
+})
+test('2: ticked with no signal, and the other phone marks the run first', async () => {
+  two(['Griffiths']); let a = await open(); down = true; a.tap(RUN, undefined, 'Dom', true, true, { day: '2027-01-02' }); await a.flush(); const back = swap()
+  down = false; const b = await open(); b.mark(b.w, run, all); await b.sent(); back(); a = await open(); expect(names(a.w.log.entries[0])).toEqual(['Dom', 'Griffiths'])
+  await a.sent(); expect(names(gh.log().entries[0])).toEqual(['Dom', 'Griffiths'])
+})
+test('2: ticked as having come with no signal, and the other phone takes the run back', async () => {
+  let a = await open(); a.mark(a.w, run, all); await a.sent(); down = true; a.tap(RUN, a.w.log.entries[0].id, 'Zoe', true, true); await a.flush(); const back = swap()
+  down = false; const b = await open(); b.undo(b.w.log.entries[0]); await b.sent(); back(); a = await open(); await a.sent(); expect(names(plan())).toEqual(['Dom', 'Zoe'])
+})
+test('2: somebody the other phone added while this one had no signal is on the run it marks', async () => {
+  let a = await open(); down = true; a.mark(a.w, run, all); await a.flush(); const back = swap()
+  down = false; const b = await open(); b.tap(RUN, undefined, 'Zoe', true, true); await b.flush(); back(); a = await open(); await a.sent()
+  expect(names(gh.log().entries[0])).toEqual(['Dom', 'Zoe'])
+})
+test('4: a phone that cannot store a mark says so, and one that can does not', async () => {
+  let p = await open(); down = true; p.mark(p.w, run, all); expect(p.post.unkept).toBe(false)
+  store = new Map(); p = await open(gh.log()); vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => { throw new Error('full') }, removeItem: () => {} })
+  p.mark(p.w, run, all); expect(p.post.unkept).toBe(true); down = false; await p.flush(); expect(p.post.unkept).toBe(false); expect(gh.log().entries).toHaveLength(1)
+})
+test('5: a mark that is not needed any more hands on who came', async () => {
+  gh.push({ 'log.json': JSON.stringify({ version: 1, rev: 3, entries: [], planned: [] }) })     // nothing planned, so each phone uses its own day
+  let b = await open(); down = true; b.tap(RUN, undefined, 'Ann', true, false); b.mark(b.w, run, all); b.tap(RUN, b.w.log.entries[0].id, 'Griffiths', true, true); await b.flush(); const back = swap()
+  down = false; vi.setSystemTime(new Date('2027-01-04T19:00:00')); const a = await open(); a.mark(a.w, run, all); await a.sent(); back(); b = await open(); await b.sent()
+  expect(gh.log().entries).toHaveLength(1); expect(names(gh.log().entries[0])).toEqual(['Ann', 'Griffiths'])
+})
+test('6: somebody taken off stays off when the other phone marks it too, and whom it ticked itself is added', async () => {
+  two(); let b = await open(); down = true; b.tap(RUN, undefined, 'Zoe', true, true); b.mark(b.w, run, all); await b.flush(); const back = swap()
+  down = false; const a = await open(); a.mark(a.w, run, all); await a.sent(); a.tap(RUN, a.w.log.entries[0].id, 'Dom', false, true); await a.flush(); expect(names(gh.log().entries[0])).toEqual(['Griffiths'])
+  back(); b = await open(); await b.sent(); expect(names(gh.log().entries[0])).toEqual(['Griffiths', 'Zoe'])
 })
