@@ -16,6 +16,8 @@
 .field > span { font-weight: 500 }
 .field input, .field select { width: 100%; min-width: 0; min-height: 48px; padding: .3rem .9rem; border: 0; border-radius: 14px; background: var(--soft); color: var(--ink) }
 @media (max-width: 759px) { .wide { padding: .7rem 1.1rem 2rem } }
+/* Windows high contrast paints every background alike, so buttons get an outline and the one that is on is marked. */
+@media (forced-colors: active) { .btn, .two button, .zoom button, .views { border: 1px solid } [aria-current], [aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -2px } }
 /* Under a mouse, everything that can be pressed takes the same faint tint of its own text colour. Pictures, which cannot, darken as much. Never on a touch screen, where a hover would stick. */
 @media (hover: hover) {
   :is(.btn, nav a, .views button, .zoom button, .stops a, .two button):not(:disabled, [aria-current], [aria-pressed=true]):hover { background-image: linear-gradient(var(--hover), var(--hover)) !important; --hover: color-mix(in srgb, currentColor 9%, transparent) }

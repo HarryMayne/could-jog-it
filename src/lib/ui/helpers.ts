@@ -11,8 +11,20 @@ export const lineColor = (l: Line) => l.id === 'northern' ? 'var(--northern)' : 
 const lum = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4).reduce((s, c, i) => s + c * [.2126, .7152, .0722][i], 0)
 /** Text on a line colour: white wherever it reads at our sizes (3 to 1), ink on the pale lines. */
 export const inkOn = (l: Line) => { if (l.id === 'northern') return 'var(--page)'; const L = lum(l.color); return 1.05 / (L + .05) >= 3 ? '#ffffff' : '#121317' }
+/** Two colours mixed as `color-mix(in oklab)` does it, worked out here because iOS 16.0 and 16.1 cannot read that. */
+function mixed(a: string, b: string, keep: number) {
+  const lab = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)
+    const [l, m, s] = [.4122214708 * r + .5363325363 * g + .0514459929 * b, .2119034982 * r + .6806995451 * g + .1073969566 * b, .0883024619 * r + .2817188376 * g + .6299787005 * b].map(Math.cbrt)
+    return [.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .808675766 * s]
+  }
+  const p = lab(a), q = lab(b), [L, A, B] = p.map((v, i) => v * keep + q[i] * (1 - keep))
+  const [l, m, s] = [L + .3963377774 * A + .2158037573 * B, L - .1055613458 * A - .0638541728 * B, L - .0894841775 * A - 1.291485548 * B].map(v => v ** 3)
+  return '#' + [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s]
+    .map(c => Math.round(255 * Math.max(0, Math.min(1, c <= .0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - .055))).toString(16).padStart(2, '0')).join('')
+}
 /** `--tint` is for quiet buttons on the colour, `--press` for the words on the main one. A pale line gets a paler tint: ink over it goes muddy. */
-export const lineStyle = (l: Line) => { const on = inkOn(l), pale = on === '#121317'; return `--line:${lineColor(l)};--on-line:${on};--tint:color-mix(in oklab, ${pale ? '#fff 45%' : `${on} 17%`}, ${lineColor(l)});--press:${pale ? '#fff' : lineColor(l)}` }
+export const lineStyle = (l: Line) => { const on = inkOn(l), pale = on === '#121317'; return `--line:${lineColor(l)};--on-line:${on};--tint:${l.id === 'northern' ? 'var(--northern-tint)' : mixed(on === '#ffffff' ? on : '#ffffff', l.color, pale ? .45 : .17)};--press:${pale ? '#fff' : lineColor(l)}` }
 export const lineName = (l: Line) => /line$/i.test(l.name) || l.mode === 'dlr' ? l.name : `${l.name} line`
 
 const fmt = (o: Intl.DateTimeFormatOptions) => { const f = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...o }); return (d: string) => { const t = new Date(d + 'T00:00:00Z'); return isNaN(+t) ? d : f.format(t) } }
@@ -93,6 +105,8 @@ export function cleanStretch(run: Run, from: string | null, to: string | null): 
   const a = n(from), b = n(to)
   return isNaN(a) || isNaN(b) || a === b ? [0, end] : [Math.min(a, b), Math.max(a, b)]
 }
+/** Pages opened inside another app, such as Instagram, or from the Home Screen: most of them cannot download a file. */
+export const inApp = () => /; wv\)|FBA[NV]|Instagram/.test(navigator.userAgent) || /iP(hone|ad|od)/.test(navigator.userAgent) && !/Safari\//.test(navigator.userAgent)
 /** The native share sheet if there is one, otherwise the clipboard. */
 export async function share(data: { title?: string; text?: string; url?: string }): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
   if (navigator.share) try { await navigator.share(data); return 'shared' } catch (e) { if ((e as Error).name === 'AbortError') return 'cancelled' }

@@ -13,9 +13,9 @@
   import type { Progress } from '../progress'
   import { MapEngine, type State } from './engine'
   type Inset = { top: number; right: number; bottom: number; left: number }
-  let { world, progress, view = $bindable('diagram'), selectedRun = null, selectedStation = null, planned = [], inset, interactive = true, animateRun = null, part = null, onrun, onstation }: {
+  let { world, progress, view = $bindable('diagram'), selectedRun = null, selectedStation = null, planned = [], inset, interactive = true, animateRun = null, part = null, real = true, onrun, onstation }: {
     world: World; progress: Progress; view?: 'diagram' | 'geographic'; selectedRun?: string | null; selectedStation?: string | null; planned?: string[]
-    inset?: Inset; interactive?: boolean; animateRun?: string | null; part?: [number, number] | null; onrun?: (id: string) => void; onstation?: (id: string) => void
+    inset?: Inset; interactive?: boolean; animateRun?: string | null; part?: [number, number] | null; /** Whether the real map can be opened from here. */ real?: boolean; onrun?: (id: string) => void; onstation?: (id: string) => void
   } = $props()
   let box: HTMLDivElement, canvas: HTMLCanvasElement
   let engine = $state.raw<MapEngine>(), failed = $state(false), atFit = $state(false)
@@ -37,7 +37,7 @@
     const e = engine; if (!e) return
     const fetchIt = () => { loadLondon().then(d => { if (engine === e) e.setBackdrop(d) }).catch(() => {}) }
     if (view === 'geographic') { untrack(fetchIt); return }
-    if (!interactive || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return
+    if (!interactive || !real || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return
     const id = setTimeout(fetchIt, 1500); return () => clearTimeout(id)
   })
 

@@ -30,6 +30,8 @@ interface Soft { kind: 'park' | 'boundary' | 'water' | 'river'; thames: boolean;
 interface Geo { features: { properties: { kind: string; width?: number; name?: string }; geometry: { type: string; coordinates: any } }[] }
 
 const DRAW = 2400, MAX_Z = 24
+/** Real London, ready to draw. It is the same for every map, so it is made once. */
+let london: Backdrop | null = null
 /** Touch. A drag starts after SLOP px; a quick press that rolls no further than ROLL is still a tap. A tap waits DOUBLE ms for a second one. A flick dies away over GLIDE ms. */
 const SLOP = 6, ROLL = 14, DOUBLE = 240, GLIDE = 325
 // Sizes in map units, the ones the label solver in tools/schematic works with.
@@ -54,7 +56,7 @@ const FIRST = new Set('oxford-circus kings-cross-st-pancras waterloo bank westmi
 
 export class MapEngine {
   private ctx: CanvasRenderingContext2D; private edges: MapEdge[]; private byRun = new Map<string, { e: MapEdge; back: boolean }[]>(); private stops: Stop[]; private stop = new Map<string, Stop>()
-  private river: { d: Float32Array; g: Float32Array }; private backdrop: Backdrop | null = null; private backdropFade = 0; private bounds: { d: Box; g: Box }; private core: { d: number[]; g: number[] }
+  private river: { d: Float32Array; g: Float32Array }; private backdrop: Backdrop | null = null; private backdropFade = 0; private making: Generator<void, Backdrop> | null = null; private bounds: { d: Box; g: Box }; private core: { d: number[]; g: number[] }
   private cam: Cam = { x: 85, y: 52, z: 5 }; private w = 0; private h = 0; private dpr = 1
   private t = 0; private mo!: Morph; private retitle = false; private titled = false; private pr = { zd: 1, xd0: 0, yd0: 0, zg: 1, xg0: 0, yg0: 0 }; private lz = 1
   private fly: { t0: number; ms: number; a: Cam; b: Cam } | null = null; private vel = { x: 0, y: 0 }; private draw0 = 0; private labelFade = 1
@@ -94,9 +96,23 @@ export class MapEngine {
     this.t = s.view === 'diagram' ? 0 : 1; this.mo = new Morph(Warp.from(this.edges), this.t as View); if (s.animateRun) this.draw0 = performance.now() + 350
     this.theme(); this.listen(); this.resize(); document.fonts?.load(`500 12px ${FONT}`).then(() => { this.widths.clear(); this.shapes.clear(); this.names.clear(); this.choice = null; this.wake() })
   }
-  /** Hand over public/data/london.json once it has loaded. Projected once; after that each frame only strokes ready-made paths. */
+  /** Hand over public/data/london.json once it has loaded. It is made ready a few milliseconds at a time, so a tap never waits for it; after that each frame only strokes ready-made paths. */
   setBackdrop(data: Geo) {
-    if (this.backdrop) return
+    if (this.backdrop || this.making) return
+    const show = (b: Backdrop) => { this.backdrop = b; if (!this.mo.p) this.backdropFade = 1; this.wake() }
+    if (london) { show(london); return }
+    const work = this.making = this.prepare(data)
+    const some = () => {
+      if (this.dead) return
+      // A finger on the map comes first, unless the real map is what they are waiting for.
+      const wanted = this.mo.target === 1, until = performance.now() + (wanted ? 9 : 5)
+      if (wanted || !this.ptr.size) do { const r = work.next(); if (r.done) { this.making = null; show(london = r.value); return } } while (performance.now() < until)
+      setTimeout(some, 4)
+    }
+    some()
+  }
+  /** Pauses often, so the work can be spread out. */
+  private *prepare(data: Geo): Generator<void, Backdrop> {
     const b: Backdrop = { park: new Path2D(), water: new Path2D(), boundary: new Path2D(), rivers: [], soft: [] }, rivers = new Map<number, Path2D>()
     const add = (p: Path2D, c: any, closed: boolean) => {
       if (typeof c[0][0] !== 'number') { for (const q of c) add(p, q, closed); return }
@@ -108,12 +124,20 @@ export class MapEngine {
     for (const { properties: { kind, width, name }, geometry: g } of data.features) {
       const w = width ?? 10, line = !(kind === 'park' || kind === 'water' || kind === 'boundary'), thames = line && w > 100
       if (!line) add(b[kind], g.coordinates, true); else { if (!rivers.has(w)) rivers.set(w, new Path2D()); add(rivers.get(w)!, g.coordinates, false) }
-      const rs = rings(g.coordinates).map(p => { const q = densify(p, thames ? .6 : 3), d = thames ? alongRiver(this.river, q) : Float32Array.from(q, (_, i) => 0); if (!thames) for (let i = 0; i < q.length; i += 2) { const r = warp.at(q[i], q[i + 1], 0, 1.5); d[i] = r.x; d[i + 1] = r.y } return { d, g: Float32Array.from(q) } })
+      const rs: Soft['rings'] = []
+      for (const p of rings(g.coordinates)) {
+        const q = densify(p, thames ? .6 : 3), d = new Float32Array(q.length)
+        for (let i = 0; i < q.length; i += 2) {
+          if (thames) { if (i % 64 === 0) { d.set(alongRiver(this.river, q.slice(i, i + 64)), i); yield } }
+          else { const r = warp.at(q[i], q[i + 1], 0, 1.5); d[i] = r.x; d[i + 1] = r.y; if (i % 16 === 0) yield }
+        }
+        rs.push({ d, g: Float32Array.from(q) })
+      }
       const mid = (a: Float32Array, o: number) => { let v = 0; for (let i = o; i < a.length; i += 2) v += a[i]; return v / (a.length / 2) }
       b.soft.push({ kind: (line ? 'river' : kind) as Soft['kind'], thames, w: w / 1000 * KM, rings: rs, c: [mid(rs[0].d, 0), mid(rs[0].d, 1), mid(rs[0].g, 0), mid(rs[0].g, 1)] })
     }
     b.soft.sort((p, q) => order.indexOf(p.kind) - order.indexOf(q.kind))
-    b.rivers = [...rivers].map(([w, p]) => ({ w: w / 1000 * KM, p })); this.backdrop = b; if (!this.mo.p) this.backdropFade = 1; this.wake()
+    b.rivers = [...rivers].map(([w, p]) => ({ w: w / 1000 * KM, p })); return b
   }
   destroy() { this.dead = true; cancelAnimationFrame(this.raf); clearTimeout(this.tapTimer); clearTimeout(this.wheelTimer); this.off.forEach(f => f()) }
 
@@ -309,7 +333,7 @@ export class MapEngine {
 
   // ---- drawing
   private theme() {
-    const probe = document.createElement('span'); probe.style.display = 'none'; this.box.append(probe)
+    const probe = document.createElement('span'); probe.style.display = 'none'; probe.style.setProperty('forced-color-adjust', 'none'); this.box.append(probe)
     const read = (v: string) => { probe.style.color = `var(--${v})`; return getComputedStyle(probe).color }
     for (const k of ['page', 'ink', 'unrun', 'river', 'northern', 'focus'] as const) this.css[k] = read(k)
     probe.remove(); this.dark = lum(rgb(this.css.page)) < .3; this.tint.clear()

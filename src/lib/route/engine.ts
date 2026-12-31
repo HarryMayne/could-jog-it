@@ -99,8 +99,11 @@ export class RouteView {
     const el = this.canvas, was = el.style.color, read = (v: string) => { el.style.color = v; return getComputedStyle(el).color }
     // The site's reduced-motion rule gives everything a very short transition, and mid-transition the old colour is what reads back.
     el.style.setProperty('transition', 'none', 'important')
+    el.style.setProperty('forced-color-adjust', 'none')
     this.dark = matchMedia('(prefers-color-scheme: dark)').matches
-    this.css = { page: read('var(--page)'), soft: read('var(--soft)'), ink: read('var(--ink)'), muted: read('var(--muted)'), unrun: read('var(--unrun)'), river: read('var(--river)'), line: read('var(--line)'), onLine: read('var(--on-line)'), focus: read('var(--focus)'), road: read(this.dark ? 'color-mix(in srgb, var(--unrun) 62%, var(--soft))' : 'var(--page)'), path: read(`color-mix(in srgb, var(--muted) ${this.dark ? 48 : 60}%, var(--page))`), edge: read(`color-mix(in srgb, var(--line) ${this.dark ? 62 : 58}%, var(--ink))`) }
+    // Mixed here, not with color-mix(), which iOS 16.0 and 16.1 cannot read.
+    const blend = (a: string, b: string, keep: number) => { const [p, q] = [a, b].map(v => read(`var(--${v})`).match(/[\d.]+/g)!.map(Number)); return `rgb(${[0, 1, 2].map(i => Math.round(p[i] * keep + q[i] * (1 - keep))).join()})` }
+    this.css = { page: read('var(--page)'), soft: read('var(--soft)'), ink: read('var(--ink)'), muted: read('var(--muted)'), unrun: read('var(--unrun)'), river: read('var(--river)'), line: read('var(--line)'), onLine: read('var(--on-line)'), focus: read('var(--focus)'), road: this.dark ? blend('unrun', 'soft', .62) : read('var(--page)'), path: blend('muted', 'page', this.dark ? .48 : .6), edge: blend('line', 'ink', this.dark ? .62 : .58) }
     el.style.color = was; el.style.removeProperty('transition'); this.park = this.dark ? '#1c2b22' : '#e2f1dd'   // the main map's parks
   }
   private get level() { return Math.max(0, Math.ceil(this.cam.z - .35)) }

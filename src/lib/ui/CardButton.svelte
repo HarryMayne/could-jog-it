@@ -36,14 +36,17 @@
     return () => { old = true; if (mine) URL.revokeObjectURL(mine) }
   })
 
-  const tell = (what: 'copy' | 'save', text: string) => { said = { [what]: text }; clearTimeout(timer); timer = setTimeout(() => said = {}, 2500) }
+  const tell = (what: 'copy' | 'save', text: string, ms = 2500) => { said = { [what]: text }; clearTimeout(timer); timer = setTimeout(() => said = {}, ms) }
   async function copy() {
     try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob! })]); tell('copy', 'Copied') } catch { tell('copy', 'Could not copy') }
   }
-  /** Only a phone's own menu can put a picture in Photos. A computer gets a file. */
+  /** Only a phone's own menu can put a picture in Photos. Some apps' browsers have no menu, but the picture can be held down. A computer gets a file. */
   async function save() {
     const file = new File([blob!], `could-jog-it-run-${run.order}.png`, { type: 'image/png' })
-    if (phone && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }) } catch (e) { if ((e as Error).name !== 'AbortError') tell('save', 'Could not save') } return }
+    if (phone) {
+      try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return } } catch (e) { if ((e as Error).name === 'AbortError') return }
+      tell('save', 'Hold the picture to save it', 8000); return
+    }
     const a = document.createElement('a'); a.href = url; a.download = file.name; a.click(); tell('save', 'Saved')
   }
   /** Out of the run's colours, so the buttons are the same wherever this is opened. */
@@ -69,4 +72,10 @@
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-top: 3px }
   .two button { min-height: 56px; padding: 0 .5rem; border: 0; border-radius: 6px; background: var(--page); color: var(--ink); font-weight: 600; cursor: pointer } .two button:disabled { cursor: default; color: var(--muted) }
   .two button:first-child { border-bottom-left-radius: 28px } .two button:last-child { border-bottom-right-radius: 28px } .two button:focus-visible { outline-offset: -5px }
+  /* A phone on its side: the buttons stand beside the picture. */
+  @media (max-height: 480px) and (orientation: landscape) {
+    dialog[open] { display: grid; grid-template-columns: calc((100dvh - 2rem) * var(--ratio)) 11rem; gap: 3px; width: fit-content; max-width: calc(100vw - 2rem) }
+    .pic { border-radius: 28px 6px 6px 28px } .two { grid-template-columns: 1fr; margin: 0 }
+    .two button:first-child { border-radius: 6px 28px 6px 6px } .two button:last-child { border-radius: 6px 6px 28px 6px }
+  }
 </style>

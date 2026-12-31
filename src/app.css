@@ -12,6 +12,7 @@
   --focus: #ff8a00;
   --river: light-dark(#d8ecf7, #1d3340);
   --northern: light-dark(#000000, #ffffff);                /* the Northern line has to flip in the dark */
+  --northern-tint: light-dark(#0f0f0f, #d2d2d4);           /* its quiet buttons */
   --spring: cubic-bezier(.3, 1.35, .5, 1);
 }
 *, ::before, ::after { box-sizing: border-box }
@@ -24,6 +25,7 @@ button, input, select, textarea { font: inherit; color: inherit }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
 /* How far a phone page runs on below the screen's usable part, behind Safari's toolbar */
 :root { --under: 0px } @media (max-width: 759px) { :root { --under: 120px } }
+canvas { forced-color-adjust: none }                     /* the maps keep their colours in Windows high contrast */
 html:has(.app), html:has(.app) body { height: 100%; overflow: hidden }
 .boot { padding: 2rem }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important } }

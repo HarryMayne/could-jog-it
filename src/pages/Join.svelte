@@ -9,6 +9,7 @@
   import { cleanName, cleanStretch, dayMonth, isWhole, lineName, lineStyle, list, longDate, n1, share, stretch, stretchKm } from '../lib/ui/helpers'
   import TubeMap from '../lib/map/TubeMap.svelte'
   import { board, reveal, sameName, standing } from '../lib/people'
+  import Gpx from '../lib/ui/Gpx.svelte'
   import Portrait from '../lib/ui/Portrait.svelte'
   import RoutePreview from '../lib/ui/RoutePreview.svelte'
   import Sheet, { type Inset, type Stop } from '../lib/ui/Sheet.svelte'
@@ -36,7 +37,8 @@
   async function yes() {
     const text = reply, r = await share({ text })
     if (r === 'cancelled') return
-    how = r === 'shared' ? undefined : r; sent = [...sent.filter(t => t !== text), text].slice(-20)
+    how = r === 'shared' ? undefined : r
+    if (r !== 'failed') sent = [...sent.filter(t => t !== text), text].slice(-20)
     if (r !== 'failed') try { localStorage.setItem(SAID, JSON.stringify(sent)) } catch { /* storage blocked: only until a reload */ }
     await tick(); if (how && note) reveal(note)
   }
@@ -57,15 +59,15 @@
             <a class="btn plain" href="#/runs">See every run</a>
           </div>
           <div class="foot" bind:offsetHeight={foot}>
-            <div class="note" role="status" bind:this={note}>{#if !ran && !missed && how && sent.includes(reply)}{#if how === 'copied'}<p>Paste it in a message to Harry or Hal.</p>{:else}<p>Copy this and send it to Harry or Hal.</p><p class="reply">{reply}</p>{/if}{/if}</div>
+            <div class="note" role="status" bind:this={note}>{#if !ran && !missed && how && (how === 'failed' || sent.includes(reply))}{#if how === 'copied'}<p>Paste it in a message to Harry or Hal.</p>{:else}<p>Copy this and send it to Harry or Hal.</p><p class="reply">{reply}</p>{/if}{/if}</div>
             <div class="people">{#each who as f (f.name)}<span><Portrait name={f.name} photo={f.photo} /><b>{f.name}</b></span>{/each}</div>
             <p>Harry and Hal are running every Tube, DLR, Overground and Elizabeth line, with a selfie at every station.</p>
           </div>
-          {#await geo then g}{#if g}<div class="route"><RoutePreview {world} {run} route={g.line} part={bit} bare /><a class="btn plain" href="gpx/{run.id}.gpx" download="could-jog-it-{run.id}.gpx">Download {isWhole(run, ...bit) ? '' : 'whole '}GPX</a></div>{/if}{/await}
+          {#await geo then g}{#if g}<div class="route"><RoutePreview {world} {run} route={g.line} part={bit} bare /><Gpx id={run.id} whole={!isWhole(run, ...bit)} /></div>{/if}{/await}
         </article>
       {:else}<h1 class="lost">This link does not match a run</h1><a class="btn" href="#/">See the map</a>{/if}
     </div></Sheet>
-    <div class="map"><TubeMap {world} progress={p} selectedRun={run?.id ?? null} part={bit} {inset} /></div>
+    <div class="map"><TubeMap {world} progress={p} selectedRun={run?.id ?? null} part={bit} real={false} {inset} /></div>
   </div></div>
 <style>
   .app { position: absolute; inset: 0 0 auto; height: calc(100dvh + var(--under)); padding-bottom: var(--under); display: flex; flex-direction: column; overflow: clip; touch-action: pan-x pan-y } .stage { position: relative; flex: 1; min-height: 0 } .map { position: absolute; inset: 0; z-index: 0; overflow: clip }
@@ -73,7 +75,7 @@
   article { border-radius: 28px; overflow: clip; background: var(--line); color: var(--on-line) }
   h1 { font-size: clamp(2.2rem, 9.6vw, 2.9rem); line-height: 1; letter-spacing: -.035em; font-weight: 680; overflow-wrap: break-word } .lost { margin: .6rem 0 1.4rem }
   header { padding: 1.4rem 1.4rem 1.1rem } header p { margin-top: .9rem; font-size: 1.125rem; font-weight: 500; line-height: 1.4 } strong { font-weight: 680 }
-  .route { position: relative } .route > .btn { position: absolute; right: 12px; bottom: 12px; min-height: 44px; background: light-dark(var(--page), var(--soft)); color: var(--ink) }
+  .route { position: relative } .route > :global(.btn) { position: absolute; right: 12px; bottom: 12px; min-height: 44px; background: light-dark(var(--page), var(--soft)); color: var(--ink) }
   .foot { position: relative; display: grid; gap: 1.2rem; padding: 1.4rem; --soft: var(--tint) } .note:empty { position: absolute } .reply { margin-top: .5rem; font-weight: 680 !important; user-select: all; -webkit-user-select: all } .foot p { font-weight: 500; line-height: 1.4 }
   .people { display: flex; flex-wrap: wrap; gap: .7rem 1rem } .people > span { display: grid; justify-items: center; gap: .35rem; width: 60px; line-height: 1.2 } .people b { max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500 }
   .acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; padding: 0 1.4rem } .acts > .btn { min-height: 52px; padding-inline: .6rem }
