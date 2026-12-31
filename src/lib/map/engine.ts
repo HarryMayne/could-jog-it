@@ -25,9 +25,12 @@ type Mark = [number, number, number]
 /** Whether a name reads as its own station's, and the marks about a station: its own, and those it must be told from. */
 interface Near { (b: Box, q: Stop, just?: boolean, faint?: boolean): boolean; about(q: Stop, r: number): [Mark[], Mark[]] }
 interface Left { cam: Cam; geo: number; w: number; h: number; spots: Map<string, string> }
-interface Spot { /** Looked for all round the mark, when no usual place would do. */ fine?: boolean; side: string; dx: number; dy: number; b: Box; c: number; ok?: boolean; on?: number; just?: boolean }
+interface Spot { /** Looked for all round the mark, when no usual place would do. */ fine?: boolean; side: string; dx: number; dy: number; b: Box; c: number; ok?: boolean; clean?: boolean; on?: number; just?: boolean }
 /** A name on the map. `zoom` is where it was chosen; ds and dg are what is left of a change of size and gap, melting away. */
-interface Name { q: Stop; side: string; solved: boolean; on: boolean; wanted: boolean; alpha: number; zoom: number; ds: number; dg: number; /** Between the two drawings: shown in the one being left, and its size and gap in that one (a) and in the one ahead (b). */ from: boolean; a?: number[]; b?: number[] }
+interface Name { q: Stop; side: string; solved: boolean; on: boolean; wanted: boolean; alpha: number; /** Its letters lie on track, which gives way to them. */ clear: boolean; /** How far it has given way, 0 to 1. */ halo: number; zoom: number; ds: number; dg: number; /** Between the two drawings: shown in the one being left, and its size and gap in that one (a) and in the one ahead (b). */ from: boolean; a?: number[]; b?: number[] }
+
+/** A name ready to draw. */
+interface Text { alpha: number; size: number; f: Shape; v: number[]; still: boolean; halo: number }
 
 /** Real London, already projected to map units. Widths are in map units too. */
 interface Backdrop { park: Path2D; water: Path2D; boundary: Path2D; rivers: { w: number; p: Path2D }[]; soft: Soft[] }
@@ -74,6 +77,8 @@ export class MapEngine {
   private own = false
   /** Where that left the names. Coming back to the same view finds them there; any other view chooses afresh, so it is always the same. */
   private left: Left | null = null
+  /** The names just settled whose letters lie on track. */
+  private crossed = new Set<string>()
   private tried = { key: '', at: new Map<Stop, { x: number; y: number; l: Spot[] }>() }
   private ghost: { c: HTMLCanvasElement; t0: number } | null = null; private before: { cam: Cam; home: 'centre' | 'fit' | 'free'; view: State['view']; left: Left | null } | null = null; private moving = false; private wheelEnd = 0; private wheelTimer = 0
   private ptr = new Map<number, Finger>(); /** The finger the map follows, once it has moved. */ private lead: Finger | null = null; private pinch = false; private trail: { x: number; y: number; t: number }[] = []; private tapped: (Hit & { t: number }) | null = null; private opened = -1e9; private lastTap = { t: 0, x: 0, y: 0 }; private tapTimer = 0
@@ -446,7 +451,7 @@ export class MapEngine {
     const hot = this.tapped; if (hot && now - hot.t > 600) this.tapped = null
     else if (hot) { this.busy = true; if (hot.run && hot.run !== sel) { const es = (this.byRun.get(hot.run) ?? []).map(q => q.e).filter(e => e.w); if (es.length) stroke(es, this.color(es[0].line), W * 1.5, es[0].twin, 3) } }
     if (animating) this.grow(animating, ease(grow), W * (sel === animating ? 1.2 : 1))
-    this.stations(z, W, sel); this.labels(z, W)
+    const names = this.labels(z, W); this.halos(names); this.stations(z, W, sel); this.write(names)
     if (this.ghost) { const k = (now - this.ghost.t0) / 260; if (k >= 1) this.ghost = null; else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1 - clamp(k, 0, 1); ctx.drawImage(this.ghost.c, 0, 0); ctx.globalAlpha = 1; this.busy = true } }
   }
   /** The real map part way to the diagram. Every point moves with the track near it; the Thames is the drawn river unbending, and parks come up as their part of the map arrives. */
@@ -544,6 +549,11 @@ export class MapEngine {
     const z = this.lz, i = Math.min(f.pin, q.at.length - 2), X = q.at[i], Y = q.at[i + 1]
     return f.nudge.map((n, k) => n * z + f.gap[k] * gap + f.size[k] * size + (k < 2 ? X : k === 2 || k > 4 ? Y : 0))
   }
+  /** Where the letters themselves lie: a box for each line of a name. */
+  private ink(q: Stop, side: string, size: number, gap: number): Box[] {
+    const f = this.shape(q.name, side), v = this.put(q, f, size, gap)
+    return f.lines.map((t, i) => { const w = this.width(t) * size, up = size * .74; return [f.align === 'center' ? v[0] - w / 2 : f.align === 'right' ? v[0] - w : v[0], v[5 + i] - up, w, up + size * (/[gjpqy]/.test(t) ? .22 : .02)] })
+  }
   private textSize(z: number) { return clamp(z * TEXT, 10.5, 19) }
   private gap(q: Stop, z: number, W: number, solved: boolean, geo: number) { const g = (q.big ? 1.25 : 1) * z; return solved ? g : Math.max(/* clear of the marker on an open station */ q.id === this.s.selectedStation ? Math.max(1.9, W) + MARK + 3 : 0, q.big ? W * .95 + 3 : (geo ? W * .5 : W * 1.15) + 3, Math.min(g, 20) * (geo ? .9 : 1)) }
   /** How far inside the clear part of the map a box is. Negative if the panel, the screen edge or the buttons would cut it. */
@@ -552,8 +562,8 @@ export class MapEngine {
     return Math.min(d, ...over.map(o => Math.max(o[0] - right, b[0] - o[0] - o[2], o[1] - low, b[1] - o[1] - o[3])))
   }
   /** Draws the names. Which ones, and on which side, is settled in choose(); between choices they only follow their stations, so nothing pops while the map moves. */
-  private labels(z: number, W: number) {
-    this.shown = []; const { ctx, cam, dpr, mo } = this, geo = mo.target, c = this.choice
+  private labels(z: number, W: number): Text[] {
+    const out: Text[] = []; this.shown = []; const { cam, mo } = this, geo = mo.target, c = this.choice
     if (!mo.moving) {
       // arrived: each name carries on from the size and gap it came in with
       if (this.titled) { this.titled = false; for (const n of this.names.values()) { if (n.wanted && n.b) { const f = this.fit(n, z, W, geo); n.ds = n.b[0] - f[0]; n.dg = n.b[1] - f[1] } n.a = n.b = undefined; n.from = false } }
@@ -561,9 +571,8 @@ export class MapEngine {
       const far = !c || c.geo !== geo || (this.moving ? Math.abs(Math.log(z / c.z)) > .3 || Math.abs(cam.x - c.x) * z > this.w * .3 || Math.abs(cam.y - c.y) * z > this.h * .3 : !c.rest || c.x !== cam.x || c.y !== cam.y || c.z !== z)
       if (far) this.choose(z, W, geo)
     }
-    if (this.labelFade <= 0) return
+    if (this.labelFade <= 0) return out
     const melt = Math.exp(-this.dt / 70), step = this.reduced.matches ? 1 : this.dt / 170, full = this.textSize(z)
-    ctx.font = `500 16px ${FONT}`; ctx.textRendering = 'geometricPrecision'; ctx.fillStyle = this.look.text
     for (const [key, n] of this.names) {
       n.ds = Math.abs(n.ds) < .02 ? 0 : n.ds * melt; n.dg = Math.abs(n.dg) < .05 ? 0 : n.dg * melt
       // zooming out, text shrinks with the map until names are chosen again, so they never run into each other
@@ -572,13 +581,21 @@ export class MapEngine {
       const f = this.shape(n.q.name, n.side), v = this.put(n.q, f, size, gap), box = v.slice(1, 5) as Box, room = this.room(box); let goal = n.wanted && room >= 4 ? n.on ? 1 : .5 : 0
       if (this.titled) goal = (room >= 4 ? n.on ? 1 : .5 : 0) * (n.wanted ? n.from ? 1 : ramp(u, .55, 1) : n.from ? 1 - ramp(u, 0, .45) : 0)
       n.alpha = n.alpha < goal ? Math.min(goal, n.alpha + step) : Math.max(goal, n.alpha - step)
-      if (n.alpha !== goal || n.ds || n.dg) this.busy = true
+      const give = Number(n.clear); n.halo = n.halo < give ? Math.min(give, n.halo + step) : Math.max(give, n.halo - step)
+      if (n.alpha !== goal || n.halo !== give || n.ds || n.dg) this.busy = true
       if (!n.wanted && n.alpha === 0 && !(this.titled && n.from)) { this.names.delete(key); continue }
       const alpha = n.alpha * (1 - 2.8 * this.t * (1 - this.t)) * this.labelFade * clamp(1 + room / 12, 0, 1); if (alpha <= 0) continue
       if (n.wanted) this.shown.push({ id: n.q.id, box })
-      ctx.globalAlpha = alpha; ctx.textAlign = f.align; const k = size / 16 * dpr
-      f.lines.forEach((t, i) => { const y = v[5 + i] * dpr; ctx.setTransform(k, 0, 0, k, v[0] * dpr, this.moving || n.ds ? y : Math.round(y)); ctx.fillText(t, 0, 0) })
+      out.push({ alpha, size, f, v, still: !this.moving && !n.ds, halo: n.halo })
     }
+    return out
+  }
+  /** The track stops short of letters that would lie on it, so they read as well on a line that has been run. Under the circles, which stay whole. */
+  private halos(names: Text[]) { const { ctx } = this, on = names.filter(n => n.halo); if (!on.length) return; ctx.strokeStyle = this.css.page; this.each(on, (t, n) => { ctx.lineWidth = HALO * n.halo * 32 / n.size; ctx.strokeText(t, 0, 0) }) }
+  private write(names: Text[]) { this.ctx.fillStyle = this.look.text; this.each(names, t => this.ctx.fillText(t, 0, 0)) }
+  private each(names: Text[], draw: (t: string, n: Text) => void) {
+    const { ctx, dpr } = this; ctx.font = `500 16px ${FONT}`; ctx.textRendering = 'geometricPrecision'
+    for (const n of names) { ctx.globalAlpha = n.alpha; ctx.textAlign = n.f.align; const k = n.size / 16 * dpr; n.f.lines.forEach((t, i) => { const y = n.v[5 + i] * dpr; ctx.setTransform(k, 0, 0, k, n.v[0] * dpr, n.still ? Math.round(y) : y); draw(t, n) }) }
     ctx.globalAlpha = 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   }
   /** Names for the drawing the map has just set off for, chosen with every station where it will come to rest. */
@@ -662,8 +679,8 @@ export class MapEngine {
       if (old) {
         // carry on from the size and gap it has now
         const a = now && this.fit(old, now.z, now.W, now.geo); old.zoom = z; old.solved = !loose
-        if (a) { const b = this.fit(old, now.z, now.W, geo); old.ds += a[0] - b[0]; old.dg += a[1] - b[1] } old.on = !on || on.has(q.id); old.wanted = true
-      } else this.names.set(key, { q, side, solved: !loose, on: !on || on.has(q.id), wanted: true, alpha: first ? 1 : 0, zoom: z, ds: 0, dg: 0, from: false })
+        if (a) { const b = this.fit(old, now.z, now.W, geo); old.ds += a[0] - b[0]; old.dg += a[1] - b[1] } old.on = !on || on.has(q.id); old.wanted = true; old.clear = this.crossed.has(q.id)
+      } else this.names.set(key, { q, side, solved: !loose, on: !on || on.has(q.id), wanted: true, alpha: first ? 1 : 0, clear: this.crossed.has(q.id), halo: first && this.crossed.has(q.id) ? 1 : 0, zoom: z, ds: 0, dg: 0, from: false })
     }
     for (const [k, n] of this.names) if (!next.has(k)) n.wanted = false
     this.lz = lz; this.choice = { ...this.cam, rest: !this.moving, geo }
@@ -673,8 +690,8 @@ export class MapEngine {
   /** A place for each name, in the order given, that touches no track, circle, link or other name. When there is none, a name in the way moves to another of its own places.
    *  `fixed` are stations whose names stay where the diagram has them. */
   private settle(list: Stop[], fixed: Stop[], z: number, W: number, size: number, most: number, held: Map<string, string>, geo: number, near: Near): Map<string, string> {
-    if (!list.length) return new Map()
-    const key = [z, W, size, geo, this.w, this.h].join(), same = this.tried.key === key; if (!same) this.tried = { key, at: new Map() }
+    this.crossed.clear(); if (!list.length) return new Map()
+    const key = [z, W, size, geo, this.w, this.h].join(); if (this.tried.key !== key) this.tried = { key, at: new Map() }
     const C = 24, dots = new Map<number, [number, number, number, string, number][]>(), { w, h } = this, picked = this.s.selectedStation
     const dot = (x: number, y: number, r: number, id: string, kind = 4) => { if (x < -w * .5 || x > w * 1.5 || y < -h * .5 || y > h * 1.5) return; const k = Math.floor(x / C) * 4096 + Math.floor(y / C), c = dots.get(k); if (c) c.push([x, y, r, id, kind]); else dots.set(k, [[x, y, r, id, kind]]) }
     const line = (x0: number, y0: number, x1: number, y1: number, r: number, id = '', kind = 4) => { const m = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 5) || 1; for (let i = 0; i <= m; i++) dot(mix(x0, x1, i / m), mix(y0, y1, i / m), r, id, kind) }
@@ -692,7 +709,7 @@ export class MapEngine {
       for (let x = Math.floor((x0 - reach) / C), cx1 = Math.floor((x1 + reach) / C); x <= cx1; x++) for (let y = Math.floor((y0 - reach) / C); y <= cy1; y++) {
         const cell = dots.get(x * 4096 + y); if (!cell) continue
         for (const [px, py, r, own, kind] of cell) {
-          if (kind <= worst || own === q.id) continue
+          if (kind <= worst || kind === 4 && own === q.id) continue
           const dx = px < x0 ? x0 - px : px > x1 ? px - x1 : 0, dy = py < y0 ? y0 - py : py > y1 ? py - y1 : 0
           if (dx * dx + dy * dy < r * r) { worst = kind === 2 && q.ends.some(o => o.e.line === own) ? Math.max(worst, 1) : kind; if (worst > most) return worst }
         }
@@ -728,32 +745,50 @@ export class MapEngine {
     }
     const put = new Map<string, { q: Stop; b: Box; side: string }>(), wide = Math.max(200, size * 14), still = fixed.filter(q => q.id !== picked).map(q => box(q, q.side[0], this.gap(q, z, W, true, 0)))
     const on = (o: Spot, q: Stop) => o.on ??= touch(o.b, q, geo && sought(q) ? 3 : 0)
+    const clean = (o: Spot, q: Stop) => o.clean ??= touch(o.b, q, 0) === 0
     const just = (o: Spot, q: Stop) => o.just ??= near(o.b, q, true)
-    const good = (o: Spot, q: Stop) => o.ok ??= !still.some(b => meet(o.b, b)) && on(o, q) === 0 && near(o.b, q), fair = (o: Spot, q: Stop) => o.ok || !still.some(b => meet(o.b, b)) && on(o, q) === 0 && just(o, q)
-    /** Everywhere round its mark that the name of one of the best known would read as its own, least track under it first. Many places are tried, so the marks about are gathered once. */
+    const good = (o: Spot, q: Stop) => o.ok ??= !still.some(b => meet(o.b, b)) && clean(o, q) && near(o.b, q), fair = (o: Spot, q: Stop) => o.ok || !still.some(b => meet(o.b, b)) && clean(o, q) && just(o, q)
+    /** Everywhere round its mark that a well known name would read as its own, clear of all track first, then with the least under its letters. Many places are tried, so the track about is painted on a small grid once and added up. */
     const searched = new Map<Stop, Spot[]>(), fine = (q: Stop) => {
       const had = searched.get(q) ?? []; if (searched.has(q) || !q.rings.length || this.room([q.at[0], q.at[1], 0, 0], over) < 0) return had
-      const gap = this.gap(q, z, W, false, geo), r = Math.max(1.9, W) + size * 1.4, step = z < 10 ? 1 : 2, tries: Spot[] = []
+      const away = q.rank >= 30 ? AWAY : 1.4, gap = this.gap(q, z, W, false, geo), r = Math.max(1.9, W) + size * away, step = z < 10 && (!geo || q.rank >= 30) ? 1 : 2, best = new Map<number, Spot>()
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const [a, b, c, d] of q.rings) { x0 = Math.min(x0, a, c); x1 = Math.max(x1, a, c); y0 = Math.min(y0, b, d); y1 = Math.max(y1, b, d) }
-      const [mine, others] = near.about(q, 160), worst = geo ? run ? 2 : 3 : !run && q.rank >= 30 ? 3 : 0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2
+      const [mine, all] = near.about(q, 160), worst = q.rank >= 30 && !run ? 3 : geo ? run ? 2 : 1 : 0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2
+      const others = all.map(m => [Math.hypot(m[0] - cx, m[1] - cy), m] as const).sort((a, b) => a[0] - b[0]).map(m => m[1])   // the nearest rule out most places
       const far = (x: number, y: number, w: number, h: number, l: Mark[], least: number) => { let d = Infinity; for (const m of l) { const dx = m[0] < x ? x - m[0] : m[0] > x + w ? m[0] - x - w : 0, dy = m[1] < y ? y - m[1] : m[1] > y + h ? m[1] - y - h : 0, e = Math.sqrt(dx * dx + dy * dy) - m[2]; if (e < d) { d = e; if (d < least) return d } } return d }
-      for (const max of q.name.includes(' ') ? ['', '5', '99'] : ['']) for (const side of ['e', 'w', 'n']) {
-        const o = box(q, `${side}~0~0~${max}`, gap)
+      const lines = (max: string) => this.shape(q.name, `e~0~0~${max}`).lines.join('|'), forms = (q.name.includes(' ') ? q.rank >= 30 ? ['', '5', '99'] : ['', '5'] : ['']).filter((m, i, all) => all.findIndex(o => lines(o) === lines(m)) === i).flatMap(max => ['e', 'w', 'n'].map(side => ({ side, max, o: box(q, `${side}~0~0~${max}`, gap), ink: this.ink(q, `${side}~0~0~${max}`, size, gap) }))), long = Math.max(...forms.map(f => f.o[2])), tall = Math.max(...forms.map(f => f.o[3]))
+      const left = Math.floor(x0 - r - long) - 2, top = Math.floor(y0 - r - tall) - 4, cols = Math.ceil(x1 + r + long) + 4 - left, rows = Math.ceil(y1 + r + tall) + 6 - top, paint = new Uint8Array(cols * rows), sum = new Float64Array((cols + 1) * (rows + 1))
+      for (let i = Math.floor((left - reach) / C); i <= Math.floor((left + cols + reach) / C); i++) for (let j = Math.floor((top - reach) / C); j <= Math.floor((top + rows + reach) / C); j++) for (const [px, py, pr, own, kind] of dots.get(i * 4096 + j) ?? []) {
+        if (kind === 4 && own === q.id) continue   // Victoria is a line as well
+        const mine = q.ends.some(o => o.e.line === own), v = (kind === 2 && mine ? 1 : kind) > worst ? 5 : kind === 3 ? mine ? 3 : 4 : mine ? 1 : 2
+        for (let y = Math.max(0, Math.ceil(py - pr - top)); y < rows && y <= py + pr - top; y++) { const half = Math.sqrt(Math.max(0, pr * pr - (y + top - py) ** 2)); for (let x = Math.max(0, Math.ceil(px - half - left)); x < cols && x <= px + half - left; x++) if (paint[y * cols + x] < v) paint[y * cols + x] = v }
+      }
+      // its own line before another's, and faint before full colour; the last may not be covered at all
+      const worth = [0, 1, 5, 1.3, 6, 1e6]
+      for (let y = 0; y < rows; y++) for (let x = 0, line = 0; x < cols; x++) { line += worth[paint[y * cols + x]]; sum[(y + 1) * (cols + 1) + x + 1] = sum[y * (cols + 1) + x + 1] + line }
+      for (const [form, { side, max, o, ink }] of forms.entries()) {
+        const extra = max === '99' ? .1 : 0, parts = ink.map(b => [b[0] - o[0] - left, b[1] - o[1] - top, b[2] + 1, b[3] + 1]), row = cols + 1, area = ink.reduce((n, b) => n + b[2] * b[3], 0)
         for (let x = x0 - r - o[2]; x < x1 + r; x += step) {
           const mid = x + o[2] / 2; if ((mid < x0 - o[2] * .3 ? 'w' : mid > x1 + o[2] * .3 ? 'e' : 'n') !== side) continue
           for (let y = y0 - r - o[3]; y < y1 + r; y += step) {
-            const d = Math.max(0, far(x, y, o[2], o[3], mine, 0)); if (d > size * 1.4 || far(x, y, o[2], o[3], others, d + .7) < d + .7) continue
-            tries.push({ side: `${side}~${max}`, dx: (x - o[0]) / size, dy: (y - o[1]) / size, b: [x, y, o[2], o[3]], fine: true, c: Math.hypot(Math.max(x - cx, 0, cx - x - o[2]), Math.max(y - cy, 0, cy - y - o[3])) / size * .1 })
+            const ax = Math.max(x0 - x - o[2], x - x1, 0), ay = Math.max(y0 - y - o[3], y - y1, 0); if (ax * ax + ay * ay > r * r) continue
+            let n = 0
+            for (const b of parts) { const l = Math.floor(x + b[0]), t = Math.floor(y + b[1]) * row, u = Math.min(rows, Math.ceil(y + b[1] + b[3])) * row, e = Math.min(cols, Math.ceil(x + b[0] + b[2])); n += sum[u + e] - sum[t + e] - sum[u + l] + sum[t + l] }
+            if (n >= 1e6) continue
+            const mx = Math.max(x - cx, 0, cx - x - o[2]), my = Math.max(y - cy, 0, cy - y - o[3]); let c = Math.sqrt(mx * mx + my * my) / size * .1 + (n ? .3 + n / area * 2 : 0) + extra
+            const key = (form * 256 + Math.floor((x - left) / 6)) * 256 + Math.floor((y - top) / 6), was = best.get(key); if (was && was.c <= c) continue
+            const d = far(x, y, o[2], o[3], mine, 1.5); if (d < 1.5 || d > size * away || far(x, y, o[2], o[3], others, d + .7) < d + .7) continue
+            const b: Box = [x, y, o[2], o[3]]; if (this.room(b, over) < 4) c += 9; if (was && was.c <= c) continue
+            best.set(key, { side: `${side}~${max}`, dx: (x - o[0]) / size, dy: (y - o[1]) / size, b, fine: true, c })
           }
         }
       }
-      const every = Math.max(1, tries.length / 240), out: Spot[] = []; for (let i = 0; i < tries.length; i += every) { const o = tries[Math.floor(i)]; if (touch(o.b, q, worst) > worst) continue; o.c += bold(o.b) * 3 + under(o.b) + (this.room(o.b, over) < 4 ? 9 : 0); out.push(o) }
-      out.sort((a, b) => a.c - b.c); searched.set(q, out); return out
+      const out = [...best.values()].sort((a, b) => a.c - b.c); searched.set(q, out); return out
     }
     for (const q of list) {
       if (put.size >= most && q.id !== picked) break
       // While the map moves a name keeps its place as long as that is still good.
-      const was = held.get(q.id); if (was) { const b = box(q, was, this.gap(q, z, W, false, geo)); let hit = false; for (const p of put.values()) if (meet(b, p.b)) { hit = true; break } if (!hit && this.room(b, over) >= 4 && !still.some(o => meet(b, o)) && (touch(b, q, 0) === 0 && near(b, q) || (q.rank >= 30 || run?.has(q.id)) && (same || this.moving) && touch(b, q, run ? geo ? 2 : 0 : 3) < (run ? geo ? 3 : 1 : 4) && near(b, q, true))) { put.set(q.id, { q, b, side: was }); continue } }
+      const was = held.get(q.id), may = run ? geo ? 2 : 0 : q.rank >= 30 ? 3 : 1; if (was) { const b = box(q, was, this.gap(q, z, W, false, geo)); let hit = false; for (const p of put.values()) if (meet(b, p.b)) { hit = true; break } if (!hit && this.room(b, over) >= 4 && !still.some(o => meet(b, o)) && (touch(b, q, 0) === 0 && near(b, q) || (q.rank >= 30 || geo && sought(q) || run?.has(q.id)) && touch(b, q, may) <= may && near(b, q, true))) { put.set(q.id, { q, b, side: was }); continue } }
       const all = spots(q), by: { q: Stop; b: Box; side: string }[] = [...put.values()].filter(p => Math.abs(p.b[0] + p.b[2] / 2 - q.at[0]) < wide + p.b[2] && Math.abs(p.b[1] + p.b[3] / 2 - q.at[1]) < wide), at = (b: Box) => by.filter(p => meet(b, p.b))
       const open = (o: Spot) => !by.some(p => meet(o.b, p.b)) && good(o, q); let to = all.find(open)
       if (!to && sought(q)) to = all.find(o => !by.some(p => meet(o.b, p.b)) && fair(o, q))
@@ -765,11 +800,7 @@ export class MapEngine {
         if (block.every(p => { const n = spots(p.q).find(n => n.c < 2 && !taken.some(b => meet(n.b, b)) && (good(n, p.q) || !geo && fair(n, p.q))); if (n) { taken.push(n.b); moves.push({ q: p.q, b: n.b, side: written(n) }) } return !!n })) { for (const m of moves) put.set(m.q.id, m); to = o; break }
       }
       const cut = to && to.c >= 2 ? to : undefined; if (cut) to = undefined   // under a button or off the edge: only if nothing in view will do
-      if (!to && geo && sought(q)) {
-        const top = run ? run.has(q.id) ? 2 : 1 : q.rank >= 30 ? 3 : 1, free = all.filter(o => o.c < 2 && !by.some(p => meet(o.b, p.b)) && !still.some(b => meet(o.b, b)) && on(o, q) <= top && just(o, q)), at = (k: number) => free.find(o => o.on! <= k)
-        to = free.find(o => o.on! <= 1 && near(o.b, q)) ?? at(1) ?? at(2) ?? (top < 3 ? q.id === ends?.[0] || q.id === ends?.at(-1) ? all.find(o => o.c < 2 && on(o, q) <= 2 && !by.some(p => meet(o.b, p.b))) : undefined : free.map(o => [bold(o.b), o] as const).filter(o => o[0] < .2).sort((a, b) => a[0] - b[0])[0]?.[1])
-      }
-      if (!to && (q.rank >= 30 || !geo && ringed(q) || run?.has(q.id)) && !this.moving) {
+      if (!to && (sought(q) || run?.has(q.id)) && !this.moving) {
         const l = fine(q).filter(o => !still.some(b => meet(o.b, b))); to = l.find(o => !by.some(p => meet(o.b, p.b)))
         // or another of the best known makes room, the same way
         if (!to) for (const o of l) {
@@ -778,9 +809,14 @@ export class MapEngine {
           if (block.every(p => { const n = [...spots(p.q), ...fine(p.q)].find(n => n.c < 2 && !taken.some(b => meet(n.b, b)) && !still.some(b => meet(n.b, b)) && (n.fine || fair(n, p.q))); if (n) { taken.push(n.b); moves.push({ q: p.q, b: n.b, side: written(n) }) } return !!n })) { for (const m of moves) put.set(m.q.id, m); to = o; break }
         }
       }
+      if (!to && geo && sought(q)) {
+        const top = run ? run.has(q.id) ? 2 : 1 : q.rank >= 30 ? 3 : 1, free = all.filter(o => o.c < 2 && !by.some(p => meet(o.b, p.b)) && !still.some(b => meet(o.b, b)) && on(o, q) <= top && just(o, q)), at = (k: number) => free.find(o => o.on! <= k)
+        to = free.find(o => o.on! <= 1 && near(o.b, q)) ?? at(1) ?? at(2) ?? (top < 3 ? q.id === ends?.[0] || q.id === ends?.at(-1) ? all.find(o => o.c < 2 && on(o, q) <= 2 && !by.some(p => meet(o.b, p.b))) : undefined : free.map(o => [bold(o.b), o] as const).filter(o => o[0] < .2).sort((a, b) => a[0] - b[0])[0]?.[1])
+      }
       if (!to && run?.has(q.id)) to = all.find(o => o.c < 2 && !by.some(p => meet(o.b, p.b)) && !still.some(b => meet(o.b, b)) && touch(o.b, q, geo ? 2 : 0) <= (geo ? 2 : 0) && near(o.b, q, true, true))
       to ??= cut; if (to) put.set(q.id, { q, b: to.b, side: written(to) })
     }
+    for (const [id, p] of put) if (sought(p.q) && this.ink(p.q, p.side, size, this.gap(p.q, z, W, false, geo)).some(b => touch(b, p.q, 0))) this.crossed.add(id)
     return new Map([...put].map(([id, p]) => [id, p.side]))
   }
   /** Whether a name would read as its own station's: clearly nearer to that mark than to any other, with a name or without one. `just`: nearer at all, and small stops do not count while the map is too small to name them. */
@@ -822,6 +858,10 @@ const LINKED = [['bank', 'monument']], paired = (a: string, b: string) => LINKED
 const ACROSS = [0, .4, .8].flatMap(y => [0, .4, -.4, .8, -.8, 1.2, -1.2, 1.6, -1.6, 2, -2, 2.4, -2.4].map(x => [x, y])), DOWN = [0, .4, .8, 1.2].flatMap(x => [0, .4, -.4, .8, -.8].map(y => [x, y])), CORNER = [0, .4, .8, 1.2, 1.6].flatMap(x => [0, .4, .8, 1.2].map(y => [x, y]))
 const FAR = [...CORNER, ...[1.6, 2, 2.4, 2.8].flatMap(y => [0, .4, .8, 1.2].map(x => [x, y]))]
 const STAY = [[0, 0]], NEAR = [ACROSS, DOWN, CORNER].map(a => a.filter(([x, y]) => Math.abs(x) + Math.abs(y) < 1.3)), CLOSE = NEAR.map(a => a.filter(([x, y]) => Math.abs(x) + Math.abs(y) < .9))
+/** How far from its mark, in text sizes, the name of one of the best known may go to keep off the track. */
+const AWAY = 2
+/** How far the track keeps from letters written across it, in px. */
+const HALO = 2.5
 const BUTTON = 44, CELL = 6, SIDES = ['e', 'w', 'n', 's', 'ne', 'se', 'nw', 'sw']
 /** A ring just long enough to cover every lane given, a plain circle when that is wide enough. */
 function across(pts: number[][], W: number): Seg {
