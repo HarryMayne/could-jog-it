@@ -52,7 +52,7 @@ const refused = (e: unknown) => post.unkept ? wording() : !(e instanceof UploadE
   : e.wait ? `It will be sent in about ${Math.ceil(e.wait / 60)} minutes.` : 'It is kept on this phone. Harry needs to make a new upload key before it can be sent.'
 
 /** Photos that are not on the run yet. Once Save has been pressed they go by themselves. */
-export const photoWords = (d: Left) => { const n = d.photos === 1 ? '1 photo' : `${d.photos} photos`; return !d.ready ? `${n} not saved yet.` : unheard() ? `${n} will be sent when there is signal.` : '' }
+export const photoWords = (d: Left) => { if (!d.photos) return d.ready && unheard() ? 'Your changes will be sent when there is signal.' : ''; const n = d.photos === 1 ? '1 photo' : `${d.photos} photos`; return !d.ready ? `${n} not saved yet.` : unheard() ? `${n} will be sent when there is signal.` : '' }
 
 /** The log with everything that is waiting laid over it. */
 export function laid(log: Log): Log {

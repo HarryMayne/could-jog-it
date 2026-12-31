@@ -50,3 +50,4 @@ Questions:
 - Heathrow: three of the four runs stop short of Terminals 2 & 3, because no way in on foot was found. Does close count?
 - Willesden Green is on our Metropolitan line; TfL's map shows only the Jubilee stopping there. Remove it?
 - What should happen on Home when all 45 are done?
+- On an iPhone, zooming into a photo and then swiping shows the page behind it. The only cure found so far stops photos zooming. Keep the zoom?

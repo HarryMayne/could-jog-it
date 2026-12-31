@@ -59,9 +59,11 @@ export class PhotoRepo {
           body: body === undefined ? undefined : JSON.stringify(body),
         })
         if (r.ok) { const x = raw ? await r.text() : await r.json(); this.heard?.(true); return x }
-      } catch {
+      } catch (e) {
         this.heard?.(false)
-        if (go < 3) { await this.wait(1500 * 2 ** go); continue }
+        // Timed out: that was wait enough. What is kept is sent again by itself, so nobody has to sit through three more.
+        const hung = e instanceof Error && e.name === 'TimeoutError'
+        if (go < 3 && !hung) { await this.wait(1500 * 2 ** go); continue }
         throw new UploadError('No signal, or GitHub is not answering.', 'offline')
       }
       const said = await r.json().then(j => String(j?.message ?? ''), () => '')

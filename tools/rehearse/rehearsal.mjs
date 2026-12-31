@@ -117,6 +117,14 @@ scene('photos-offline', async () => { // photos saved with no signal: what is sa
   await a.tap('Carry on'); await a.settle(1500); await a.tap('Save'); await a.saved(); await stored(hub, a, [1, 4, 5, 6], 'carried on')
 })
 
+scene('hang', async () => { // station Wi-Fi: every request goes out and nothing ever comes back
+  const hub = fresh(['Dom']), a = await phone('harry', hub, NOON); let go = () => {}
+  await a.tap('Mark as done'); await a.quiet(); await a.pick(pics.n(1, 2)); await a.settle(5000)
+  a.hold = { when: () => true, until: new Promise(r => { go = r }) }; await a.tap('Save'); await a.settle(2500); await a.shot('hang/1-sending')
+  await a.btn('Close').tap({ timeout: 3000 }); ok(await a.page.locator('form .pickfile').waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false), 'the form can be closed while nothing answers'); await a.settle(); await a.shot('hang/2-closed'); note(await a.text())
+  a.hold = null; go(); ok(await a.formsGone(40000), 'and the photos go once it answers'); await a.settle(); await stored(hub, a, [1, 2], 'closed while it hung'); ok(entry(hub).length === 1, 'the run is there once', entry(hub))
+})
+
 scene('thirty', async () => { // thirty at once, the phone locks half way, the page is thrown away, and it is opened again
   const hub = fresh(['Dom']), a = await phone('harry', hub, NOON); let n = 0
   await a.tap('Mark as done'); await a.quiet(); const t0 = Date.now(); await a.pick(pics.range(1, 30)); await a.settle(1000); await a.shot('thirty/1-reading'); await a.page.waitForFunction(() => [...document.querySelectorAll('.end button')].some(x => x.innerText === 'Save'), null, { timeout: 120000 }); note('read in', Date.now() - t0, 'ms'); await a.shot('thirty/2-read')

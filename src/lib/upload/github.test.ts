@@ -283,3 +283,9 @@ test('words typed on two phones are both kept, even when the answer to the first
 test('emoji in a name or a note stay whole', () => {
   const runner = 'Sam \u{1F3C3}\u200d\u2640\ufe0f'; expect(cleanText(runner, 40)).toBe(runner); expect(cleanText('a'.repeat(39) + '\u{1F600}x', 40)).toBe('a'.repeat(39) + '\u{1F600}'); expect(cleanText('a\u202eb\ud800', 40)).toBe('ab')
 })
+test('signal that never answers is given up after one go, and sent once later', async () => {
+  const gh = start(), progress: any = { blobs: {} }; let n = 0
+  gh.before = () => { n++; throw new DOMException('The operation timed out.', 'TimeoutError') }
+  await expect(save(gh, entry('a', { note: 'one' }), null, progress)).rejects.toMatchObject({ kind: 'offline' }); expect(n).toBe(1)
+  gh.before = undefined; await save(gh, entry('a', { note: 'one' }), null, progress); expect(gh.log().entries.filter((e: any) => e.id === 'a')).toHaveLength(1)
+})

@@ -39,7 +39,7 @@
   const slip = $derived(fresh && !just[id]!.quiet && bare(fresh) ? fresh : mine.length === 1 && !entry && bare(mine[0]) ? mine[0] : undefined)
   /** Photos chosen and not sent yet, or anything left in a form for a run that is not there any more: the other phone took it back. */
   const orphan = $derived(entry ? undefined : Object.keys(drafts).find(k => drafts[k]?.run === id && !mine.some(e => e.id === k)))
-  const unsent = $derived(editable.findLast(e => drafts[e.id]?.photos)?.id ?? orphan), form = $derived(unsent ? drafts[unsent] : undefined)
+  const unsent = $derived(editable.findLast(e => drafts[e.id]?.photos)?.id ?? orphan), form = $derived(unsent ? drafts[unsent] : editable.map(e => drafts[e.id]).find(d => d?.ready))
 
   const ready = (what: 'edit' | 'photos' | 'date', then: () => void) => { if (busy) return; pressed = what; delete trouble[id]; return gate.ready(then) }
   /** The button just pressed may be gone: keep the keyboard in this run. */
@@ -115,7 +115,7 @@
       {:else if gate.view === 'off'}<p class="off" role="status" {@attach seen}>Uploads are not set up yet.</p>
       {:else if told[id]}<p class="off" role="status" {@attach seen}>{told[id]}</p>
       {:else if post.late && waiting(id)}<p class="off" role="status">{wording()}</p>
-      {:else if form?.photos && !busy && photoWords(form)}<p class="off" role="status">{photoWords(form)}</p>{/if}
+      {:else if form && !busy && photoWords(form)}<p class="off" role="status">{photoWords(form)}</p>{/if}
       {#if asks && fresh && !just[id]?.quiet}<div class="came"><Coming {world} {run} entry={fresh} start /></div>{/if}
       <p class="sr" role="status">{busy || (fresh ? 'Marked as done' : '')}</p>
     {/if}

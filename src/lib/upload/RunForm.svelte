@@ -222,7 +222,7 @@
   }
   /** The run was deleted under us: carry on as a new one. Its old photos went with it. */
   function asNew() { if (saving) return; base = null; progress = { blobs: progress.blobs }; f.photos = f.photos.filter(p => p.key); f.id = newEntryId(f.date, f.runId); gone = false; save() }
-  async function cancel() { if (stays) { keep(); onclose(); return } if (!sure && JSON.stringify($state.snapshot(f)) !== start) { sure = true; return } await discard(); onclose() }
+  async function cancel() { if (stays || saving) { keep(); onclose(); return } if (!sure && JSON.stringify($state.snapshot(f)) !== start) { sure = true; return } await discard(); onclose() }
   const remove = () => { if (!saving && !waiting) begin(erase) }
   async function erase() {
     if (!base || !repo || saving) return
@@ -308,7 +308,7 @@
       <div class="acts">
       {#if gone}<button type="button" class="btn" onclick={asNew}>Save it as a new run</button>
       {:else}<button type="button" class="btn" onclick={save} disabled={!!saving || !!reading || !!waiting}>{saving || reading || waiting || 'Save'}</button>{/if}
-      <button type="button" class={["btn", "plain", sure && "danger"]} disabled={!!saving} onclick={cancel}>{stays ? 'Close' : sure ? 'Lose changes?' : 'Cancel'}</button></div></div>{/if}
+      <button type="button" class={["btn", "plain", sure && "danger"]} disabled={!!saving && (demo || !keeps)} onclick={cancel}>{stays || saving ? 'Close' : sure ? 'Lose changes?' : 'Cancel'}</button></div></div>{/if}
   </form>
 {:else}<p role="status">Loading</p>{/if}
 
