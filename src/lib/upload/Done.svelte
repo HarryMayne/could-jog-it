@@ -34,7 +34,7 @@
   import RunForm from './RunForm.svelte'
   import Unlock, { seen } from './Unlock.svelte'
   /** `entry` is the one Edit opens; leave it out and there is an Edit for each. `editing` starts with the form open. `onclose` runs when a form is saved, deleted or cancelled. */
-  let { world, run, entry, editing = false, more, card, gpx = false, asks = true, onclose }: { /** With a Download GPX button. */ gpx?: boolean; /** Ask who came, once it is marked. */ asks?: boolean; /** In a list: a link to its share image. */ card?: string; world: World; run: Run; /** In a list: only the main buttons, with a link to the rest. */ more?: string; entry?: Entry; editing?: boolean; onclose?: () => void } = $props()
+  let { world, run, entry, editing = false, more, card, gpx = false, asks = true, onclose }: { /** With a Download GPX button. */ gpx?: boolean; /** Ask who came, once it is marked. */ asks?: boolean; /** In a list: a link to its card. */ card?: string; world: World; run: Run; /** In a list: only the main buttons, with a link to the rest. */ more?: string; entry?: Entry; editing?: boolean; onclose?: () => void } = $props()
 
   // Every page makes a new one of these for each run, and a save can finish after this has gone.
   // svelte-ignore state_referenced_locally
@@ -148,7 +148,7 @@
   onMount(() => { const e = editable.at(-1); if (editing && e) ready('edit', () => edit(e.id)) })
 </script>
 {#snippet photos(e: Entry, quiet: boolean)}<label class={["btn", "pick", quiet && 'plain', busy && 'wait', busy && (working[id]?.what ?? pressed) === 'photos' && 'going']}><input class="sr" type="file" accept="image/*" multiple disabled={!!busy} onchange={x => pick(x, e.id)} />{label('photos', 'Add photos')}</label>{/snippet}
-{#snippet sharing()}{#if card}<a class="btn plain" href={card}>Share</a>{/if}{/snippet}
+{#snippet sharing()}{#if card}<a class="btn plain" href={card}>Card</a>{/if}{/snippet}
 {#snippet edits(which: Entry[])}{#each which as e (e.id)}<button class="btn plain" disabled={!!busy} onclick={() => ready('edit', () => edit(e.id))}>{drafts.includes(e.id) ? 'Carry on editing' : label('edit', 'Edit')}{editable.length > 1 ? ` ${list(e.done.map(([a, b]) => stretch(world, run, a, b)))}` : ''}</button>{/each}{/snippet}
 <svelte:window onbeforeunload={e => { if (working[id] && working[id]!.text !== 'Loading') e.preventDefault() }} />
 <div class="mark" bind:this={box}>
