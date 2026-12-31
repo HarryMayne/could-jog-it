@@ -37,6 +37,8 @@ for l,pos,routes,E in out:
     L.append({'id':l,'name':COL[l][0],'color':COL[l][1],'mode':MODE(l),'edges':sorted(map(list,ed))})
 for s in st.values():
     p=s.pop('p'); s['lat']=round(sum(a for a,_ in p)/len(p),6); s['lon']=round(sum(b for _,b in p)/len(p),6)
+# The average of the platforms and entrances lands well off these three. Checked against OpenStreetMap.
+for k,(a,o) in {'custom-house':(51.50964,.0267),'heathrow-terminal-5':(51.47222,-.48773),'blackfriars':(51.51159,-.10377)}.items(): st[k].update(lat=a,lon=o)
 P={k:(v['lat'],v['lon']) for k,v in st.items()}
 # Split by the longest trip a train really makes, then the longest real trip left. The other lines' runs were
 # first found as longest unbroken track; they are real trips already, so they keep their ids and directions.

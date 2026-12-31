@@ -6,7 +6,7 @@ const N = net as unknown as Network
 const e = (runId: string, done: [number, number][]): Entry => ({ id: runId, runId, date: '2027-01-02', done, guests: [], photos: [] })
 const log = (...entries: Entry[]): Log => ({ version: 1, entries, planned: [] })
 test('network', () => { expect(N.runs.length).toBe(45); expect(N.stations.length).toBe(420) })
-test('empty', () => { const p = progress(N, log()); expect(p.kmDone).toBe(0); expect(Math.round(p.kmTotal)).toBe(772) })
+test('empty', () => { const p = progress(N, log()); expect(p.kmDone).toBe(0); expect(Math.round(p.kmTotal)).toBe(770) })
 test('every run done covers everything', () => {
   const p = progress(N, log(...N.runs.map(r => e(r.id, [[0, r.stations.length - 1]]))))
   expect(p.kmDone).toBeCloseTo(p.kmTotal); expect(p.stations.size).toBe(420); expect(p.runsDone.size).toBe(45)

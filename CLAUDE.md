@@ -3,7 +3,7 @@
 Harry and Hal are running every London Tube, DLR, Overground and Elizabeth line, with a selfie at every station. This is the public site: a tube-style map that starts grey and fills in as they run, with photos, guests, GPX routes, invites and share images. Live at https://harrymayne.github.io/could-jog-it/
 
 ## Rules of the challenge
-- 19 lines (each Overground line counts separately). Each line is split by the longest trip a train really makes, then the longest real trip of what is left, and so on: **45 runs**, 772 km station to station in straight lines, 420 stations.
+- 19 lines (each Overground line counts separately). Each line is split by the longest trip a train really makes, then the longest real trip of what is left, and so on: **45 runs**, 770 km station to station in straight lines, 420 stations.
 - Westferry to West India Quay (500 m) would be left over, so Lewisham to Stratford goes there and back. The Circle also passes one stretch twice.
 - A run can take several days, in either direction, and can be done in parts.
 - Shared track is run again for each line, so it fills in one line at a time.
@@ -31,13 +31,13 @@ Vite, Svelte 5 (runes), TypeScript, plain CSS. Hash routes, static build, GitHub
 The real log and photos live in a second repo, `could-jog-it-photos` (`log.json`, `photos/<entry-id>/*.jpg`), read over raw.githubusercontent.com, so uploads need no redeploy and never touch code.
 
 ## Design
-The map is the site. Beside it: one statement ("48 of 420 stations"), the next run on its line's colour, then a wall of every selfie. A run opens as a coloured block with its photos in station order, and the map follows as you scroll.
+The map is the site. Beside it, one fixed sidebar with three tabs that never move. Home: one statement ("48 of 420 stations"), one card for the next run, then a wall of every selfie. Runs: every run in order, opening in place. Guests: the board of people. The map goes to an open run and comes back when it closes; scrolling the sidebar never moves it.
 - Tokens are in `src/app.css`. Use them; add no new colours except line colours, which mean only that line. `lineStyle` and `textOn` pick white or ink for text on a line colour.
 - Google Sans Flex (`src/fonts`, a subset with its licence) for everything. Hierarchy comes from size and weight.
 - Unrun track is the line's colour at 34%. Full colour is earned by running it.
 - No boxes in boxes. A card holds text and buttons directly: never a panel, tray or framed form inside another card.
 - One plain statement per screen. No taglines, subtitles, captions that explain the page, grey asides, quotes or slogans.
-- No all-caps labels, middle dots, arrows, emoji, borders, gradients or shadows on the page itself. Pill buttons, one primary. Joined blocks: large outer corners, small inner ones, 3px gaps.
+- No all-caps labels, middle dots, arrows, emoji, borders, gradients or shadows on the page itself. Pill buttons, one primary. Joined blocks read as one rectangle: rounded outside, square inside, 3px gaps, and still so when one is open.
 - Station names never touch each other or a track they do not belong to.
 - Phone first: people use this mid-run, one-handed. Tap targets 44px. Light and dark both. Keyboard and reduced motion work.
 - Copy: British English, plain, short. No em dashes. "Overground", "Elizabeth line".

@@ -311,8 +311,8 @@
     "circle",
     "district"
    ],
-   "lat": 51.509613,
-   "lon": -0.104166
+   "lat": 51.51159,
+   "lon": -0.10377
   },
   {
    "id": "blackhorse-road",
@@ -856,8 +856,8 @@
     "dlr",
     "elizabeth"
    ],
-   "lat": 51.514236,
-   "lon": 0.027058
+   "lat": 51.50964,
+   "lon": 0.0267
   },
   {
    "id": "cutty-sark",
@@ -1595,8 +1595,8 @@
     "elizabeth",
     "piccadilly"
    ],
-   "lat": 51.470053,
-   "lon": -0.490575
+   "lat": 51.47222,
+   "lon": -0.48773
   },
   {
    "id": "heathrow-terminals-2-and-3",
@@ -6667,7 +6667,7 @@
     "gallions-reach",
     "beckton"
    ],
-   "straightKm": 6.0,
+   "straightKm": 5.5,
    "order": 17,
    "stage": "short"
   },
@@ -6765,7 +6765,7 @@
     "heathrow-terminals-2-and-3",
     "hayes-and-harlington"
    ],
-   "straightKm": 6.7,
+   "straightKm": 6.5,
    "order": 22,
    "stage": "short"
   },
@@ -6970,7 +6970,7 @@
     "paddington",
     "edgware-road"
    ],
-   "straightKm": 26.0,
+   "straightKm": 25.9,
    "order": 29,
    "stage": "half"
   },
@@ -7064,7 +7064,7 @@
     "heathrow-terminals-2-and-3",
     "heathrow-terminal-5"
    ],
-   "straightKm": 16.2,
+   "straightKm": 16.0,
    "order": 32,
    "stage": "half"
   },
@@ -7505,7 +7505,7 @@
     "woolwich",
     "abbey-wood"
    ],
-   "straightKm": 79.3,
+   "straightKm": 78.8,
    "order": 45,
    "stage": "long"
   }
