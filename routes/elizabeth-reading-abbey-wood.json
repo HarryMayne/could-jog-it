@@ -1,86 +1,529 @@
-{"title": "Thames to Thames", "blurb": "The Thames Path out of Reading, bridleways to Maidenhead, canal towpaths through west London and the river again from Limehouse to Thamesmead.", "highlights": ["Sonning Lock", "Maidenhead Bridge", "Slough Arm", "Grand Union Canal", "Hanwell Locks", "Wormwood Scrubs", "Little Venice", "Hyde Park", "Limehouse Basin", "Thames Barrier Park", "Woolwich foot tunnel", "Tripcock Ness"], "warnings": ["The Woolwich foot tunnel can close at short notice during lift works. The free Woolwich Ferry runs beside it."],
-"points":[
-["s", "reading", 51.458786, -0.971863],
-["v", 51.4612, -0.96, "King's Meadow"],
-["v", 51.459, -0.949, "Kennet Mouth"],
-["v", 51.474356, -0.914876, "Sonning Lock"],
-["v", 51.4775, -0.9015, "Broadmoor Lane"],
-["v", 51.479, -0.8918, "Milestone Avenue"],
-["v", 51.4768, -0.8785, "Charvil Country Park"],
-["s", "twyford", 51.475708, -0.863303],
-["v", 51.4995, -0.8011, "Bridleway north of Waltham St Lawrence"],
-["s", "maidenhead", 51.518951, -0.722285],
-["v", 51.5205, -0.709, "Oldfield Road"],
-["v", 51.524049, -0.700875, "Maidenhead Bridge"],
-["s", "taplow", 51.523654, -0.681392],
-["s", "burnham", 51.523589, -0.646212],
-["v", 51.5136, -0.638, "Cippenham Green"],
-["v", 51.5112, -0.6165, "Cippenham Lane"],
-["v", 51.5148, -0.609, "Salt Hill Park"],
-["s", "slough", 51.512392, -0.591243],
-["v", 51.517429, -0.590018, "Slough Arm"],
-["s", "langley", 51.508062, -0.541756],
-["v", 51.5022, -0.515, "Parlaunt Road"],
-["v", 51.5055, -0.511, "Richings Park"],
-["s", "iver", 51.508503, -0.506726],
-["s", "west-drayton", 51.511038, -0.472949],
-["v", 51.508551, -0.435987, "Grand Union Canal"],
-["s", "hayes-and-harlington", 51.504597, -0.419295],
-["s", "southall", 51.505957, -0.37861],
-["v", 51.5056, -0.35, "Hanwell Locks"],
-["v", 51.5066, -0.3441, "River Brent"],
-["s", "hanwell", 51.511835, -0.338583],
-["v", 51.5137, -0.332, "Milton Road"],
-["v", 51.5165, -0.3257, "Drayton Green"],
-["s", "west-ealing", 51.514, -0.3203],
-["s", "ealing-broadway", 51.514768, -0.302084],
-["v", 51.517, -0.296, "Madeley Road"],
-["v", 51.5175, -0.284, "Queens Drive"],
-["v", 51.5185, -0.276, "Noel Road"],
-["s", "acton-main-line", 51.517068, -0.266556],
-["v", 51.5175, -0.254, "The Fairway"],
-["v", 51.5235, -0.235, "Wormwood Scrubs, east"],
-["v", 51.5263, -0.23, "Grand Union Canal at Kensal Green"],
-["v", 51.521103, -0.183845, "Little Venice"],
-["v", 51.5188, -0.177, "Paddington Basin"],
-["s", "paddington", 51.5178, -0.1768],
-["v", 51.5113, -0.17, "Hyde Park"],
-["v", 51.5122, -0.162, "Hyde Park, north"],
-["v", 51.5133, -0.154, "North Row"],
-["s", "bond-street", 51.513362, -0.148795],
-["v", 51.5141, -0.1442, "Hanover Square"],
-["v", 51.5166, -0.1415, "Margaret Street"],
-["v", 51.5172, -0.1342, "Rathbone Place"],
-["s", "tottenham-court-road", 51.516356, -0.130466],
-["v", 51.5181, -0.127, "Great Russell Street"],
-["v", 51.519, -0.1185, "Red Lion Square"],
-["s", "farringdon", 51.520084, -0.104635],
-["v", 51.5208, -0.0995, "Charterhouse Square"],
-["v", 51.5199, -0.0915, "Silk Street"],
-["v", 51.5175, -0.0866, "Finsbury Circus"],
-["s", "liverpool-street", 51.5179967, -0.082467],
-["v", 51.5195, -0.0752, "Spitalfields"],
-["v", 51.519, -0.068, "Old Montague Street"],
-["s", "whitechapel", 51.5193741, -0.0595884],
-["v", 51.5165, -0.0417, "St Dunstan's"],
-["v", 51.5105, -0.0369, "Limehouse Basin"],
-["v", 51.5057, -0.0287, "Westferry Circus"],
-["s", "canary-wharf", 51.503734, -0.019121],
-["v", 51.5043, -0.012, "Wood Wharf"],
-["v", 51.5067, -0.0082, "Poplar Dock"],
-["v", 51.5099, 0.001, "East India Dock Basin"],
-["v", 51.50772, 0.01858, "Royal Victoria Dock, west"],
-["s", "custom-house", 51.50964, 0.0267],
-["v", 51.5076, 0.0215, "Royal Victoria Dock, north quay"],
-["v", 51.5048, 0.0263, "Britannia Village"],
-["v", 51.5016, 0.0352, "Thames Barrier Park"],
-["v", 51.49434, 0.06295, "Woolwich foot tunnel, south"],
-["s", "woolwich", 51.492168, 0.070593],
-["v", 51.49534, 0.07194, "Royal Arsenal riverside"],
-["v", 51.49929, 0.08267, "Thames Path, Thamesmead"],
-["v", 51.50896, 0.09232, "Tripcock Ness"],
-["v", 51.51115, 0.1184, "Thames Path, Crossness"],
-["v", 51.5045, 0.125, "Crossway Park"],
-["v", 51.5003, 0.1285, "Southmere Lake"],
-["v", 51.494, 0.1281, "Abbey Way"],
-["s", "abbey-wood", 51.491247, 0.121057]]}
+{
+ "title": "Thames to Thames",
+ "blurb": "The Thames Path out of Reading, bridleways to Maidenhead, canal towpaths through west London and the river again from Limehouse to Thamesmead.",
+ "highlights": [
+  "Sonning Lock",
+  "Maidenhead Bridge",
+  "Slough Arm",
+  "Grand Union Canal",
+  "Hanwell Locks",
+  "Wormwood Scrubs",
+  "Little Venice",
+  "Hyde Park",
+  "Limehouse Basin",
+  "Thames Barrier Park",
+  "Woolwich foot tunnel",
+  "Tripcock Ness"
+ ],
+ "warnings": [
+  "The path through the flats at Woolwich (about km 103.7) is private, with a locked gate. Go round by the road.",
+  "Charterhouse Square is only open for part of the day. Go round the outside if it is shut.",
+  "The Woolwich foot tunnel can close at short notice during lift works. The free Woolwich Ferry runs beside it."
+ ],
+ "points": [
+  [
+   "s",
+   "reading",
+   51.458786,
+   -0.971863
+  ],
+  [
+   "v",
+   51.4612,
+   -0.96,
+   "King's Meadow"
+  ],
+  [
+   "v",
+   51.459,
+   -0.949,
+   "Kennet Mouth"
+  ],
+  [
+   "v",
+   51.474356,
+   -0.914876,
+   "Sonning Lock"
+  ],
+  [
+   "v",
+   51.4775,
+   -0.9015,
+   "Broadmoor Lane"
+  ],
+  [
+   "v",
+   51.479,
+   -0.8918,
+   "Milestone Avenue"
+  ],
+  [
+   "v",
+   51.4768,
+   -0.8785,
+   "Charvil Country Park"
+  ],
+  [
+   "s",
+   "twyford",
+   51.475708,
+   -0.863303
+  ],
+  [
+   "v",
+   51.4995,
+   -0.8011,
+   "Bridleway north of Waltham St Lawrence"
+  ],
+  [
+   "s",
+   "maidenhead",
+   51.518951,
+   -0.722285
+  ],
+  [
+   "v",
+   51.5205,
+   -0.709,
+   "Oldfield Road"
+  ],
+  [
+   "v",
+   51.524049,
+   -0.700875,
+   "Maidenhead Bridge"
+  ],
+  [
+   "s",
+   "taplow",
+   51.523654,
+   -0.681392
+  ],
+  [
+   "s",
+   "burnham",
+   51.523589,
+   -0.646212
+  ],
+  [
+   "v",
+   51.5136,
+   -0.638,
+   "Cippenham Green"
+  ],
+  [
+   "v",
+   51.5112,
+   -0.6165,
+   "Cippenham Lane"
+  ],
+  [
+   "v",
+   51.5148,
+   -0.609,
+   "Salt Hill Park"
+  ],
+  [
+   "s",
+   "slough",
+   51.512392,
+   -0.591243
+  ],
+  [
+   "v",
+   51.517429,
+   -0.590018,
+   "Slough Arm"
+  ],
+  [
+   "s",
+   "langley",
+   51.508062,
+   -0.541756
+  ],
+  [
+   "v",
+   51.5022,
+   -0.515,
+   "Parlaunt Road"
+  ],
+  [
+   "v",
+   51.5055,
+   -0.511,
+   "Richings Park"
+  ],
+  [
+   "s",
+   "iver",
+   51.508503,
+   -0.506726
+  ],
+  [
+   "s",
+   "west-drayton",
+   51.511038,
+   -0.472949
+  ],
+  [
+   "v",
+   51.508551,
+   -0.435987,
+   "Grand Union Canal"
+  ],
+  [
+   "s",
+   "hayes-and-harlington",
+   51.504597,
+   -0.419295
+  ],
+  [
+   "s",
+   "southall",
+   51.505957,
+   -0.37861
+  ],
+  [
+   "v",
+   51.5056,
+   -0.35,
+   "Hanwell Locks"
+  ],
+  [
+   "v",
+   51.5066,
+   -0.3441,
+   "River Brent"
+  ],
+  [
+   "s",
+   "hanwell",
+   51.511835,
+   -0.338583
+  ],
+  [
+   "v",
+   51.5137,
+   -0.332,
+   "Milton Road"
+  ],
+  [
+   "v",
+   51.5165,
+   -0.3257,
+   "Drayton Green"
+  ],
+  [
+   "s",
+   "west-ealing",
+   51.514,
+   -0.3203
+  ],
+  [
+   "s",
+   "ealing-broadway",
+   51.514768,
+   -0.302084
+  ],
+  [
+   "v",
+   51.517,
+   -0.296,
+   "Madeley Road"
+  ],
+  [
+   "v",
+   51.5175,
+   -0.284,
+   "Queens Drive"
+  ],
+  [
+   "v",
+   51.5185,
+   -0.276,
+   "Noel Road"
+  ],
+  [
+   "s",
+   "acton-main-line",
+   51.517068,
+   -0.266556
+  ],
+  [
+   "v",
+   51.5175,
+   -0.254,
+   "The Fairway"
+  ],
+  [
+   "v",
+   51.5235,
+   -0.235,
+   "Wormwood Scrubs, east"
+  ],
+  [
+   "v",
+   51.5263,
+   -0.23,
+   "Grand Union Canal at Kensal Green"
+  ],
+  [
+   "v",
+   51.521103,
+   -0.183845,
+   "Little Venice"
+  ],
+  [
+   "v",
+   51.5188,
+   -0.177,
+   "Paddington Basin"
+  ],
+  [
+   "s",
+   "paddington",
+   51.5178,
+   -0.1768
+  ],
+  [
+   "v",
+   51.5113,
+   -0.17,
+   "Hyde Park"
+  ],
+  [
+   "v",
+   51.5122,
+   -0.162,
+   "Hyde Park, north"
+  ],
+  [
+   "v",
+   51.5133,
+   -0.154,
+   "North Row"
+  ],
+  [
+   "s",
+   "bond-street",
+   51.513362,
+   -0.148795
+  ],
+  [
+   "v",
+   51.5141,
+   -0.1442,
+   "Hanover Square"
+  ],
+  [
+   "v",
+   51.5166,
+   -0.1415,
+   "Margaret Street"
+  ],
+  [
+   "v",
+   51.5172,
+   -0.1342,
+   "Rathbone Place"
+  ],
+  [
+   "s",
+   "tottenham-court-road",
+   51.516356,
+   -0.130466
+  ],
+  [
+   "v",
+   51.5181,
+   -0.127,
+   "Great Russell Street"
+  ],
+  [
+   "v",
+   51.519,
+   -0.1185,
+   "Red Lion Square"
+  ],
+  [
+   "s",
+   "farringdon",
+   51.520084,
+   -0.104635
+  ],
+  [
+   "v",
+   51.5208,
+   -0.0995,
+   "Charterhouse Square"
+  ],
+  [
+   "v",
+   51.5199,
+   -0.0915,
+   "Silk Street"
+  ],
+  [
+   "v",
+   51.5175,
+   -0.0866,
+   "Finsbury Circus"
+  ],
+  [
+   "s",
+   "liverpool-street",
+   51.5179967,
+   -0.082467
+  ],
+  [
+   "v",
+   51.5195,
+   -0.0752,
+   "Spitalfields"
+  ],
+  [
+   "v",
+   51.519,
+   -0.068,
+   "Old Montague Street"
+  ],
+  [
+   "s",
+   "whitechapel",
+   51.5193741,
+   -0.0595884
+  ],
+  [
+   "v",
+   51.5165,
+   -0.0417,
+   "St Dunstan's"
+  ],
+  [
+   "v",
+   51.5105,
+   -0.0369,
+   "Limehouse Basin"
+  ],
+  [
+   "v",
+   51.5057,
+   -0.0287,
+   "Westferry Circus"
+  ],
+  [
+   "s",
+   "canary-wharf",
+   51.503734,
+   -0.019121
+  ],
+  [
+   "v",
+   51.5043,
+   -0.012,
+   "Wood Wharf"
+  ],
+  [
+   "v",
+   51.5067,
+   -0.0082,
+   "Poplar Dock"
+  ],
+  [
+   "v",
+   51.5099,
+   0.001,
+   "East India Dock Basin"
+  ],
+  [
+   "v",
+   51.50772,
+   0.01858,
+   "Royal Victoria Dock, west"
+  ],
+  [
+   "s",
+   "custom-house",
+   51.50964,
+   0.0267
+  ],
+  [
+   "v",
+   51.5076,
+   0.0215,
+   "Royal Victoria Dock, north quay"
+  ],
+  [
+   "v",
+   51.5048,
+   0.0263,
+   "Britannia Village"
+  ],
+  [
+   "v",
+   51.5016,
+   0.0352,
+   "Thames Barrier Park"
+  ],
+  [
+   "v",
+   51.49434,
+   0.06295,
+   "Woolwich foot tunnel, south"
+  ],
+  [
+   "s",
+   "woolwich",
+   51.492168,
+   0.070593
+  ],
+  [
+   "v",
+   51.49534,
+   0.07194,
+   "Royal Arsenal riverside"
+  ],
+  [
+   "v",
+   51.49929,
+   0.08267,
+   "Thames Path, Thamesmead"
+  ],
+  [
+   "v",
+   51.50896,
+   0.09232,
+   "Tripcock Ness"
+  ],
+  [
+   "v",
+   51.51115,
+   0.1184,
+   "Thames Path, Crossness"
+  ],
+  [
+   "v",
+   51.5045,
+   0.125,
+   "Crossway Park"
+  ],
+  [
+   "v",
+   51.5003,
+   0.1285,
+   "Southmere Lake"
+  ],
+  [
+   "v",
+   51.494,
+   0.1281,
+   "Abbey Way"
+  ],
+  [
+   "s",
+   "abbey-wood",
+   51.491247,
+   0.121057
+  ]
+ ]
+}

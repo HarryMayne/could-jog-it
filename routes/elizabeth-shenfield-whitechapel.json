@@ -1,44 +1,274 @@
-{"title": "Essex fields to the Regent's Canal", "blurb": "Out of Essex over fields and through young woodland, then a chain of east London parks and Wanstead Flats to the Olympic Park and the canals.", "highlights": ["Warley Country Park", "Pages Wood", "Raphael Park", "Valentines Park", "Wanstead Park", "Wanstead Flats", "Queen Elizabeth Olympic Park", "Hertford Union Canal", "Regent's Canal"], "warnings": ["The fields and woods between Brentwood and Harold Wood are muddy after rain."],
-"points":[
-["s", "shenfield", 51.6308, 0.3292],
-["v", 51.6172, 0.3089, "Shenfield Common"],
-["s", "brentwood", 51.613862, 0.299752],
-["v", 51.6103, 0.2877, "Warley Country Park"],
-["v", 51.6033, 0.2775, "Bridleway from Mascalls Lane"],
-["v", 51.596, 0.2688, "M25 footbridge"],
-["v", 51.5935, 0.2585, "Tyler's Common"],
-["v", 51.5882, 0.2485, "Pages Wood"],
-["v", 51.5888, 0.2369, "Harold Wood Park"],
-["s", "harold-wood", 51.592818, 0.232747],
-["v", 51.5866, 0.2214, "Ardleigh Green Road"],
-["v", 51.5828, 0.215, "Squirrels Heath Lane"],
-["s", "gidea-park", 51.582258, 0.205021],
-["v", 51.5862, 0.1926, "Raphael Park"],
-["v", 51.5805, 0.1918, "Lodge Farm Park"],
-["s", "romford", 51.575257, 0.183504],
-["v", 51.576, 0.1715, "Cottons Park"],
-["v", 51.5741, 0.1553, "London Road"],
-["v", 51.5744, 0.1435, "Whalebone Grove"],
-["v", 51.5742, 0.1326, "St Chad's Park"],
-["s", "chadwell-heath", 51.567322, 0.129724],
-["v", 51.561, 0.1177, "Goodmayes Park"],
-["s", "goodmayes", 51.564705, 0.110324],
-["s", "seven-kings", 51.564026, 0.0971],
-["v", 51.5684, 0.0725, "Valentines Park"],
-["v", 51.5663, 0.069, "Valentines Park lake"],
-["s", "ilford", 51.559118, 0.06968],
-["v", 51.5672, 0.0528, "Roding footbridge"],
-["v", 51.5652, 0.048, "Aldersbrook Exchange Lands"],
-["v", 51.5578, 0.0381, "Alexandra Lake"],
-["s", "manor-park", 51.552537, 0.046608],
-["v", 51.5566, 0.031, "Wanstead Flats"],
-["s", "forest-gate", 51.549671, 0.024125],
-["s", "maryland", 51.546194, 0.005945],
-["s", "stratford", 51.5414329, -0.0027068],
-["v", 51.5405, -0.0126, "Stratford Walk bridge"],
-["v", 51.5408, -0.0243, "Hertford Union Canal, east"],
-["v", 51.5391, -0.028, "Hertford Union Canal"],
-["v", 51.531, -0.0425, "Regent's Canal"],
-["v", 51.5279, -0.0445, "Meath Gardens"],
-["v", 51.5221, -0.0519, "Cleveland Way"],
-["s", "whitechapel", 51.5193741, -0.0595884]]}
+{
+ "title": "Essex fields to the Regent's Canal",
+ "blurb": "Out of Essex over fields and through young woodland, then a chain of east London parks and Wanstead Flats to the Olympic Park and the canals.",
+ "highlights": [
+  "Warley Country Park",
+  "Pages Wood",
+  "Raphael Park",
+  "Valentines Park",
+  "Wanstead Park",
+  "Wanstead Flats",
+  "Queen Elizabeth Olympic Park",
+  "Hertford Union Canal",
+  "Regent's Canal"
+ ],
+ "warnings": [
+  "The gate at Ardleigh Close (about km 13.7) is closed to walkers. Go round by the road.",
+  "The gate into Valentines Park at about km 29.9 may be locked. Use another entrance.",
+  "The fields and woods between Brentwood and Harold Wood are muddy after rain."
+ ],
+ "points": [
+  [
+   "s",
+   "shenfield",
+   51.6308,
+   0.3292
+  ],
+  [
+   "v",
+   51.6172,
+   0.3089,
+   "Shenfield Common"
+  ],
+  [
+   "s",
+   "brentwood",
+   51.613862,
+   0.299752
+  ],
+  [
+   "v",
+   51.6103,
+   0.2877,
+   "Warley Country Park"
+  ],
+  [
+   "v",
+   51.6033,
+   0.2775,
+   "Bridleway from Mascalls Lane"
+  ],
+  [
+   "v",
+   51.596,
+   0.2688,
+   "M25 footbridge"
+  ],
+  [
+   "v",
+   51.5935,
+   0.2585,
+   "Tyler's Common"
+  ],
+  [
+   "v",
+   51.5882,
+   0.2485,
+   "Pages Wood"
+  ],
+  [
+   "v",
+   51.5888,
+   0.2369,
+   "Harold Wood Park"
+  ],
+  [
+   "s",
+   "harold-wood",
+   51.592818,
+   0.232747
+  ],
+  [
+   "v",
+   51.5866,
+   0.2214,
+   "Ardleigh Green Road"
+  ],
+  [
+   "v",
+   51.5828,
+   0.215,
+   "Squirrels Heath Lane"
+  ],
+  [
+   "s",
+   "gidea-park",
+   51.582258,
+   0.205021
+  ],
+  [
+   "v",
+   51.5862,
+   0.1926,
+   "Raphael Park"
+  ],
+  [
+   "v",
+   51.5805,
+   0.1918,
+   "Lodge Farm Park"
+  ],
+  [
+   "s",
+   "romford",
+   51.575257,
+   0.183504
+  ],
+  [
+   "v",
+   51.576,
+   0.1715,
+   "Cottons Park"
+  ],
+  [
+   "v",
+   51.5741,
+   0.1553,
+   "London Road"
+  ],
+  [
+   "v",
+   51.5744,
+   0.1435,
+   "Whalebone Grove"
+  ],
+  [
+   "v",
+   51.5742,
+   0.1326,
+   "St Chad's Park"
+  ],
+  [
+   "s",
+   "chadwell-heath",
+   51.567322,
+   0.129724
+  ],
+  [
+   "v",
+   51.561,
+   0.1177,
+   "Goodmayes Park"
+  ],
+  [
+   "s",
+   "goodmayes",
+   51.564705,
+   0.110324
+  ],
+  [
+   "s",
+   "seven-kings",
+   51.564026,
+   0.0971
+  ],
+  [
+   "v",
+   51.5684,
+   0.0725,
+   "Valentines Park"
+  ],
+  [
+   "v",
+   51.5663,
+   0.069,
+   "Valentines Park lake"
+  ],
+  [
+   "s",
+   "ilford",
+   51.559118,
+   0.06968
+  ],
+  [
+   "v",
+   51.5672,
+   0.0528,
+   "Roding footbridge"
+  ],
+  [
+   "v",
+   51.5652,
+   0.048,
+   "Aldersbrook Exchange Lands"
+  ],
+  [
+   "v",
+   51.5578,
+   0.0381,
+   "Alexandra Lake"
+  ],
+  [
+   "s",
+   "manor-park",
+   51.552537,
+   0.046608
+  ],
+  [
+   "v",
+   51.5566,
+   0.031,
+   "Wanstead Flats"
+  ],
+  [
+   "s",
+   "forest-gate",
+   51.549671,
+   0.024125
+  ],
+  [
+   "s",
+   "maryland",
+   51.546194,
+   0.005945
+  ],
+  [
+   "s",
+   "stratford",
+   51.5414329,
+   -0.0027068
+  ],
+  [
+   "v",
+   51.5405,
+   -0.0126,
+   "Stratford Walk bridge"
+  ],
+  [
+   "v",
+   51.5408,
+   -0.0243,
+   "Hertford Union Canal, east"
+  ],
+  [
+   "v",
+   51.5391,
+   -0.028,
+   "Hertford Union Canal"
+  ],
+  [
+   "v",
+   51.531,
+   -0.0425,
+   "Regent's Canal"
+  ],
+  [
+   "v",
+   51.5279,
+   -0.0445,
+   "Meath Gardens"
+  ],
+  [
+   "v",
+   51.5221,
+   -0.0519,
+   "Cleveland Way"
+  ],
+  [
+   "s",
+   "whitechapel",
+   51.5193741,
+   -0.0595884
+  ]
+ ]
+}

@@ -1,90 +1,551 @@
-{"title": "Epping Forest to Ruislip", "blurb": "Down through Epping Forest and the Roding valley, across the middle of London by canal, squares and royal parks, then out west along the Grand Union Canal.", "highlights": ["Epping Forest", "Roding Valley Meadows", "Leyton Flats", "Hertford Union Canal", "Lincoln's Inn Fields", "Hyde Park", "Kensington Gardens", "Wormwood Scrubs", "Grand Union Canal"], "warnings": ["Kensington Gardens open at 06:00 and close at 16:30 in December. Check the hours for other months.", "Theydon Bois to Debden is on field paths that are muddy after rain."],
-"points":[
-["s", "epping", 51.6937056, 0.1138361],
-["v", 51.688824, 0.094042, "Bell Common"],
-["v", 51.678, 0.085, "Epping Forest"],
-["s", "theydon-bois", 51.671759, 0.103085],
-["s", "debden", 51.645663, 0.083528],
-["v", 51.6393, 0.0718, "Roding Valley Meadows"],
-["v", 51.6383, 0.0681, "Roding Valley Recreation Ground"],
-["s", "loughton", 51.641693, 0.055022],
-["v", 51.6315, 0.0565, "Roding Valley lake"],
-["s", "buckhurst-hill", 51.627111, 0.046121],
-["v", 51.6215, 0.0395, "Lords Bushes"],
-["s", "woodford", 51.608296, 0.033602],
-["v", 51.6015, 0.0341, "St Barnabas Road"],
-["s", "south-woodford", 51.591907, 0.027338],
-["v", 51.5903, 0.0165, "Broadwalk"],
-["v", 51.5885, 0.0118, "Gilbert's Slade"],
-["s", "snaresbrook", 51.580678, 0.02144],
-["v", 51.577, 0.0155, "Leyton Flats"],
-["s", "leytonstone", 51.568322, 0.0085216],
-["v", 51.5595, 0.0045, "Langthorne Park"],
-["v", 51.5565, -0.002, "Langthorne Road"],
-["s", "leyton", 51.5564725, -0.0056656],
-["v", 51.546157, -0.0131, "Queen Elizabeth Olympic Park"],
-["s", "stratford", 51.541533, -0.00318],
-["v", 51.5391, -0.028, "Hertford Union Canal"],
-["v", 51.5345, -0.037, "Victoria Park"],
-["v", 51.5295, -0.0413, "Regent's Canal, Mile End Park"],
-["s", "mile-end", 51.525323, -0.033678],
-["s", "bethnal-green", 51.527325, -0.055739],
-["v", 51.5253, -0.062, "Weavers Fields"],
-["v", 51.523, -0.071, "Allen Gardens"],
-["v", 51.5195, -0.0752, "Spitalfields"],
-["s", "liverpool-street", 51.518047, -0.082713],
-["s", "bank", 51.513432, -0.089382],
-["v", 51.513, -0.0937, "Watling Street"],
-["s", "st-pauls", 51.515028, -0.097683],
-["v", 51.519, -0.101, "Smithfield"],
-["s", "chancery-lane", 51.5182781, -0.111536],
-["v", 51.5162, -0.1165, "Lincoln's Inn Fields"],
-["s", "holborn", 51.5176025, -0.1199771],
-["v", 51.5181, -0.127, "Great Russell Street"],
-["s", "tottenham-court-road", 51.516335, -0.130558],
-["v", 51.5153, -0.1322, "Soho Square"],
-["v", 51.5146, -0.138, "Great Marlborough Street"],
-["s", "oxford-circus", 51.515151, -0.141881],
-["v", 51.5141, -0.1442, "Hanover Square"],
-["s", "bond-street", 51.513362, -0.148795],
-["v", 51.5133, -0.154, "North Row"],
-["s", "marble-arch", 51.513516, -0.158496],
-["v", 51.5122, -0.162, "Hyde Park, north"],
-["v", 51.5113, -0.17, "Hyde Park"],
-["s", "lancaster-gate", 51.5118064, -0.1753671],
-["v", 51.509, -0.18, "Kensington Gardens"],
-["s", "queensway", 51.5103697, -0.1873504],
-["v", 51.5123, -0.1893, "Moscow Road"],
-["v", 51.512, -0.1955, "Pembridge Square"],
-["s", "notting-hill-gate", 51.5091893, -0.1961468],
-["v", 51.5108, -0.203, "Ladbroke Square"],
-["s", "holland-park", 51.5072807, -0.2056211],
-["v", 51.508, -0.2115, "Norland Square"],
-["s", "shepherds-bush", 51.505085, -0.218392],
-["v", 51.5045, -0.2235, "Shepherd's Bush Green"],
-["v", 51.5097, -0.2285, "Hammersmith Park"],
-["s", "white-city", 51.5119523, -0.2246847],
-["v", 51.513, -0.2325, "White City Estate"],
-["v", 51.5172, -0.2379, "Artillery Lane"],
-["v", 51.519, -0.238, "Wormwood Scrubs"],
-["s", "east-acton", 51.516527, -0.247409],
-["v", 51.5175, -0.254, "The Fairway"],
-["s", "north-acton", 51.523211, -0.260676],
-["v", 51.53578, -0.27, "Grand Union Canal, Paddington Arm"],
-["v", 51.53515, -0.277, "Twyford"],
-["v", 51.5324, -0.2876, "Twyford Abbey Road"],
-["s", "hanger-lane", 51.530091, -0.292806],
-["v", 51.52905, -0.295, "Brunswick Road"],
-["v", 51.5285, -0.3188, "Pitshanger Park"],
-["v", 51.5312, -0.3225, "St Mary's, Perivale"],
-["s", "perivale", 51.536732, -0.324246],
-["v", 51.54215, -0.32726, "Grand Union Canal"],
-["s", "greenford", 51.542657, -0.345789],
-["s", "northolt", 51.5481069, -0.3682857],
-["v", 51.5525, -0.3755, "Doncaster Drive"],
-["v", 51.5598, -0.3868, "Jubilee Drive"],
-["s", "south-ruislip", 51.556536, -0.398649],
-["v", 51.5624, -0.4058, "Bridgwater Road fields"],
-["s", "ruislip-gardens", 51.560724, -0.411246],
-["v", 51.569, -0.414, "Cornwall Road"],
-["s", "west-ruislip", 51.569721, -0.437816]]}
+{
+ "title": "Epping Forest to Ruislip",
+ "blurb": "Down through Epping Forest and the Roding valley, across the middle of London by canal, squares and royal parks, then out west along the Grand Union Canal.",
+ "highlights": [
+  "Epping Forest",
+  "Roding Valley Meadows",
+  "Leyton Flats",
+  "Hertford Union Canal",
+  "Lincoln's Inn Fields",
+  "Hyde Park",
+  "Kensington Gardens",
+  "Wormwood Scrubs",
+  "Grand Union Canal"
+ ],
+ "warnings": [
+  "Leave Epping station by the main entrance. The gate at about km 0.1 is private.",
+  "The road at White City at about km 58 is private. Go round by the public road.",
+  "Kensington Gardens open at 06:00 and close at 16:30 in December. Check the hours for other months.",
+  "Theydon Bois to Debden is on field paths that are muddy after rain."
+ ],
+ "points": [
+  [
+   "s",
+   "epping",
+   51.6937056,
+   0.1138361
+  ],
+  [
+   "v",
+   51.688824,
+   0.094042,
+   "Bell Common"
+  ],
+  [
+   "v",
+   51.678,
+   0.085,
+   "Epping Forest"
+  ],
+  [
+   "s",
+   "theydon-bois",
+   51.671759,
+   0.103085
+  ],
+  [
+   "s",
+   "debden",
+   51.645663,
+   0.083528
+  ],
+  [
+   "v",
+   51.6393,
+   0.0718,
+   "Roding Valley Meadows"
+  ],
+  [
+   "v",
+   51.6383,
+   0.0681,
+   "Roding Valley Recreation Ground"
+  ],
+  [
+   "s",
+   "loughton",
+   51.641693,
+   0.055022
+  ],
+  [
+   "v",
+   51.6315,
+   0.0565,
+   "Roding Valley lake"
+  ],
+  [
+   "s",
+   "buckhurst-hill",
+   51.627111,
+   0.046121
+  ],
+  [
+   "v",
+   51.6215,
+   0.0395,
+   "Lords Bushes"
+  ],
+  [
+   "s",
+   "woodford",
+   51.608296,
+   0.033602
+  ],
+  [
+   "v",
+   51.6015,
+   0.0341,
+   "St Barnabas Road"
+  ],
+  [
+   "s",
+   "south-woodford",
+   51.591907,
+   0.027338
+  ],
+  [
+   "v",
+   51.5903,
+   0.0165,
+   "Broadwalk"
+  ],
+  [
+   "v",
+   51.5885,
+   0.0118,
+   "Gilbert's Slade"
+  ],
+  [
+   "s",
+   "snaresbrook",
+   51.580678,
+   0.02144
+  ],
+  [
+   "v",
+   51.577,
+   0.0155,
+   "Leyton Flats"
+  ],
+  [
+   "s",
+   "leytonstone",
+   51.568322,
+   0.0085216
+  ],
+  [
+   "v",
+   51.5595,
+   0.0045,
+   "Langthorne Park"
+  ],
+  [
+   "v",
+   51.5565,
+   -0.002,
+   "Langthorne Road"
+  ],
+  [
+   "s",
+   "leyton",
+   51.5564725,
+   -0.0056656
+  ],
+  [
+   "v",
+   51.546157,
+   -0.0131,
+   "Queen Elizabeth Olympic Park"
+  ],
+  [
+   "s",
+   "stratford",
+   51.541533,
+   -0.00318
+  ],
+  [
+   "v",
+   51.5391,
+   -0.028,
+   "Hertford Union Canal"
+  ],
+  [
+   "v",
+   51.5345,
+   -0.037,
+   "Victoria Park"
+  ],
+  [
+   "v",
+   51.5295,
+   -0.0413,
+   "Regent's Canal, Mile End Park"
+  ],
+  [
+   "s",
+   "mile-end",
+   51.525323,
+   -0.033678
+  ],
+  [
+   "s",
+   "bethnal-green",
+   51.527325,
+   -0.055739
+  ],
+  [
+   "v",
+   51.5253,
+   -0.062,
+   "Weavers Fields"
+  ],
+  [
+   "v",
+   51.523,
+   -0.071,
+   "Allen Gardens"
+  ],
+  [
+   "v",
+   51.5195,
+   -0.0752,
+   "Spitalfields"
+  ],
+  [
+   "s",
+   "liverpool-street",
+   51.518047,
+   -0.082713
+  ],
+  [
+   "s",
+   "bank",
+   51.513432,
+   -0.089382
+  ],
+  [
+   "v",
+   51.513,
+   -0.0937,
+   "Watling Street"
+  ],
+  [
+   "s",
+   "st-pauls",
+   51.515028,
+   -0.097683
+  ],
+  [
+   "v",
+   51.519,
+   -0.101,
+   "Smithfield"
+  ],
+  [
+   "s",
+   "chancery-lane",
+   51.5182781,
+   -0.111536
+  ],
+  [
+   "v",
+   51.5162,
+   -0.1165,
+   "Lincoln's Inn Fields"
+  ],
+  [
+   "s",
+   "holborn",
+   51.5176025,
+   -0.1199771
+  ],
+  [
+   "v",
+   51.5181,
+   -0.127,
+   "Great Russell Street"
+  ],
+  [
+   "s",
+   "tottenham-court-road",
+   51.516335,
+   -0.130558
+  ],
+  [
+   "v",
+   51.5153,
+   -0.1322,
+   "Soho Square"
+  ],
+  [
+   "v",
+   51.5146,
+   -0.138,
+   "Great Marlborough Street"
+  ],
+  [
+   "s",
+   "oxford-circus",
+   51.515151,
+   -0.141881
+  ],
+  [
+   "v",
+   51.5141,
+   -0.1442,
+   "Hanover Square"
+  ],
+  [
+   "s",
+   "bond-street",
+   51.513362,
+   -0.148795
+  ],
+  [
+   "v",
+   51.5133,
+   -0.154,
+   "North Row"
+  ],
+  [
+   "s",
+   "marble-arch",
+   51.513516,
+   -0.158496
+  ],
+  [
+   "v",
+   51.5122,
+   -0.162,
+   "Hyde Park, north"
+  ],
+  [
+   "v",
+   51.5113,
+   -0.17,
+   "Hyde Park"
+  ],
+  [
+   "s",
+   "lancaster-gate",
+   51.5118064,
+   -0.1753671
+  ],
+  [
+   "v",
+   51.509,
+   -0.18,
+   "Kensington Gardens"
+  ],
+  [
+   "s",
+   "queensway",
+   51.5103697,
+   -0.1873504
+  ],
+  [
+   "v",
+   51.5123,
+   -0.1893,
+   "Moscow Road"
+  ],
+  [
+   "v",
+   51.512,
+   -0.1955,
+   "Pembridge Square"
+  ],
+  [
+   "s",
+   "notting-hill-gate",
+   51.5091893,
+   -0.1961468
+  ],
+  [
+   "v",
+   51.5108,
+   -0.203,
+   "Ladbroke Square"
+  ],
+  [
+   "s",
+   "holland-park",
+   51.5072807,
+   -0.2056211
+  ],
+  [
+   "v",
+   51.508,
+   -0.2115,
+   "Norland Square"
+  ],
+  [
+   "s",
+   "shepherds-bush",
+   51.505085,
+   -0.218392
+  ],
+  [
+   "v",
+   51.5045,
+   -0.2235,
+   "Shepherd's Bush Green"
+  ],
+  [
+   "v",
+   51.5097,
+   -0.2285,
+   "Hammersmith Park"
+  ],
+  [
+   "s",
+   "white-city",
+   51.5119523,
+   -0.2246847
+  ],
+  [
+   "v",
+   51.513,
+   -0.2325,
+   "White City Estate"
+  ],
+  [
+   "v",
+   51.5172,
+   -0.2379,
+   "Artillery Lane"
+  ],
+  [
+   "v",
+   51.519,
+   -0.238,
+   "Wormwood Scrubs"
+  ],
+  [
+   "s",
+   "east-acton",
+   51.516527,
+   -0.247409
+  ],
+  [
+   "v",
+   51.5175,
+   -0.254,
+   "The Fairway"
+  ],
+  [
+   "s",
+   "north-acton",
+   51.523211,
+   -0.260676
+  ],
+  [
+   "v",
+   51.53578,
+   -0.27,
+   "Grand Union Canal, Paddington Arm"
+  ],
+  [
+   "v",
+   51.53515,
+   -0.277,
+   "Twyford"
+  ],
+  [
+   "v",
+   51.5324,
+   -0.2876,
+   "Twyford Abbey Road"
+  ],
+  [
+   "s",
+   "hanger-lane",
+   51.530091,
+   -0.292806
+  ],
+  [
+   "v",
+   51.52905,
+   -0.295,
+   "Brunswick Road"
+  ],
+  [
+   "v",
+   51.5285,
+   -0.3188,
+   "Pitshanger Park"
+  ],
+  [
+   "v",
+   51.5312,
+   -0.3225,
+   "St Mary's, Perivale"
+  ],
+  [
+   "s",
+   "perivale",
+   51.536732,
+   -0.324246
+  ],
+  [
+   "v",
+   51.54215,
+   -0.32726,
+   "Grand Union Canal"
+  ],
+  [
+   "s",
+   "greenford",
+   51.542657,
+   -0.345789
+  ],
+  [
+   "s",
+   "northolt",
+   51.5481069,
+   -0.3682857
+  ],
+  [
+   "v",
+   51.5525,
+   -0.3755,
+   "Doncaster Drive"
+  ],
+  [
+   "v",
+   51.5598,
+   -0.3868,
+   "Jubilee Drive"
+  ],
+  [
+   "s",
+   "south-ruislip",
+   51.556536,
+   -0.398649
+  ],
+  [
+   "v",
+   51.5624,
+   -0.4058,
+   "Bridgwater Road fields"
+  ],
+  [
+   "s",
+   "ruislip-gardens",
+   51.560724,
+   -0.411246
+  ],
+  [
+   "v",
+   51.569,
+   -0.414,
+   "Cornwall Road"
+  ],
+  [
+   "s",
+   "west-ruislip",
+   51.569721,
+   -0.437816
+  ]
+ ]
+}
