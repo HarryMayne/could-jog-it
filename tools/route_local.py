@@ -2,9 +2,10 @@
 
     tools/route.sh patch <run-id> [<run-id> ...] --osm <greater-london-latest.osm.pbf>
 
-Each spec can hold "local", a list of mends made to the built line, in order:
+Each spec can hold "local", a list of mends made to the built line, last first:
   {"why": "...", "km": [4.2, 4.5], "from": [lat, lon], "to": [lat, lon], "via": [[lat, lon], ...]}
-"from" and "to" are places on the line; "km" says roughly where, for a line that passes twice. "from" can be "start"
+"from" and "to" are places on the line; "km" says where on the line as
+built, before any mend, for a line that passes twice. "from" can be "start"
 and "to" can be "end": the line then begins or finishes at the place itself, given as "at": [lat, lon];
 with "trim" the line already passes that place and is only cut short.
 The rest of the line is untouched. Heights on a mended stretch run evenly between its two ends.

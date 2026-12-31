@@ -1,7 +1,7 @@
 {"title": "Down the Dollis Brook", "blurb": "Across the golf course on Lovers Walk, then south along the Dollis Brook and under the viaduct the trains use, with Stephens House gardens before the finish.", "highlights": ["Lovers Walk", "Dollis Brook", "Dollis Brook Viaduct", "Windsor Open Space", "Stephens House and Gardens"], "warnings": ["Draft route. Check pedestrian access before running.", "Stephens House gardens open at 08:00 and close at 16:00 in winter (18:00 in summer)."],
 "local":[
 {"why": "Round the locked gate into Stephens House gardens", "km": [4.34, 4.52], "from": [51.596601, -0.195401], "to": [51.59721, -0.193538]},
-{"why": "Finish outside the ticket gates", "km": [5.172, 5.172], "from": [51.600639, -0.192908], "to": "end", "at": [51.600639, -0.192908], "trim": true}],
+{"why": "Finish outside the ticket gates", "km": [5.183, 5.183], "from": [51.600716, -0.192808], "to": "end", "at": [51.600716, -0.192808], "trim": true}],
 "points":[
 ["s", "mill-hill-east", 51.6083, -0.2099],
 ["v", 51.6111, -0.2035, "The Paddocks"],
@@ -14,4 +14,4 @@
 ["v", 51.5963, -0.201, "Cyprus Road"],
 ["v", 51.59705, -0.19388, "Stephens House gardens"],
 ["v", 51.59784, -0.19166, "The Avenue gate"],
-["s", "finchley-central", 51.600639, -0.192908]]}
+["s", "finchley-central", 51.600716, -0.192808]]}

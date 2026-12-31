@@ -1,6 +1,10 @@
 {"title": "Heath, marshes and flats", "blurb": "From Hampstead Heath along an old railway line and the River Lea, across Wanstead Flats and through Barking to the Thames.", "highlights": ["Parliament Hill Fields", "Parkland Walk", "River Lea towpath", "Walthamstow Marshes", "Wanstead Flats"], "warnings": ["The railway bridge on Coppermill Lane (about km 12) has only 1.5 m of headroom.", "There are steps on the footbridge over the River Lea and the one over the North Circular."],
+"local":[
+{"why": "Stop outside Blackhorse Road", "km": [13.955, 14.045], "from": [51.5867, -0.040419], "to": [51.586903, -0.040575]},
+{"why": "Round the gate off Williamson Road", "km": [6.905, 7.03], "from": [51.576688, -0.098038], "to": [51.576681, -0.096481]},
+{"why": "Start outside the ticket gates", "km": [0, 0.03], "from": "start", "to": [51.555035, -0.151035], "at": [51.555125, -0.151063], "trim": true}],
 "points":[
-["s", "gospel-oak", 51.5551, -0.1513],
+["s", "gospel-oak", 51.555125, -0.151063],
 ["v", 51.5588, -0.1535, "Parliament Hill"],
 ["v", 51.56399, -0.14454, "Chester Road"],
 ["v", 51.56298, -0.13371, "St John's Grove"],

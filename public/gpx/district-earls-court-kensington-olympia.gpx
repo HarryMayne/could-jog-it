@@ -2,7 +2,7 @@
 <gpx version="1.1" creator="tube-run-planner" xmlns="http://www.topografix.com/GPX/1/1">
 <metadata><name>Earl's Court to Kensington (Olympia)</name></metadata>
 <wpt lat="51.491950" lon="-0.193150"><name>Earl's Court</name></wpt>
-<wpt lat="51.497988" lon="-0.209635"><name>Kensington (Olympia)</name></wpt>
+<wpt lat="51.497955" lon="-0.209787"><name>Kensington (Olympia)</name></wpt>
 <trk><name>Earl's Court to Kensington (Olympia)</name><type>running</type><trkseg>
 <trkpt lat="51.491969" lon="-0.193271"><ele>7.2</ele></trkpt>
 <trkpt lat="51.492001" lon="-0.193326"><ele>7.2</ele></trkpt>
@@ -154,6 +154,7 @@
 <trkpt lat="51.505138" lon="-0.203319"><ele>32.0</ele></trkpt>
 <trkpt lat="51.505200" lon="-0.203326"><ele>32.0</ele></trkpt>
 <trkpt lat="51.505200" lon="-0.203582"><ele>30.2</ele></trkpt>
+<trkpt lat="51.505200" lon="-0.203582"><ele>30.2</ele></trkpt>
 <trkpt lat="51.505200" lon="-0.203326"><ele>32.0</ele></trkpt>
 <trkpt lat="51.505138" lon="-0.203319"><ele>32.0</ele></trkpt>
 <trkpt lat="51.504286" lon="-0.203361"><ele>30.8</ele></trkpt>
@@ -250,5 +251,7 @@
 <trkpt lat="51.497694" lon="-0.208792"><ele>3.5</ele></trkpt>
 <trkpt lat="51.497880" lon="-0.209046"><ele>3.2</ele></trkpt>
 <trkpt lat="51.498133" lon="-0.209350"><ele>3.2</ele></trkpt>
-<trkpt lat="51.497989" lon="-0.209636"><ele>3.1</ele></trkpt>
+<trkpt lat="51.497933" lon="-0.209747"><ele>3.0</ele></trkpt>
+<trkpt lat="51.497969" lon="-0.209814"><ele>3.0</ele></trkpt>
+<trkpt lat="51.497969" lon="-0.209814"><ele>3.0</ele></trkpt>
 </trkseg></trk></gpx>

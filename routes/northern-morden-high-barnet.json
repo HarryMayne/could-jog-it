@@ -1,4 +1,8 @@
-{"title": "River Wandle to Dollis Brook", "blurb": "Follows the Wandle out of Morden, crosses central London by quiet streets, canal and parks, then climbs through Highgate to the Dollis Brook.", "highlights": ["Morden Hall Park", "Clapham Common", "Regent's Canal", "Waterlow Park", "Highgate Wood"], "warnings": ["Waterlow Park is open 7.30am to dusk.", "Regent's Park opens at 5am and closes earlier in winter, about 4.30pm in midwinter.", "Highgate Wood's closing time changes with the season."],
+{"title": "River Wandle to Dollis Brook", "blurb": "Follows the Wandle out of Morden, crosses central London by quiet streets, canal and parks, then climbs through Highgate to the Dollis Brook.", "highlights": ["Morden Hall Park", "Clapham Common", "Regent's Canal", "Waterlow Park", "Highgate Wood"], "warnings": ["Waterlow Park is open 7.30am to dusk.", "Regent's Park opens at 5am and closes earlier in winter, about 4.30pm in midwinter.", "Highgate Wood's closing time changes with the season.", "Kennington Park is open 07:30 to dusk.", "Bunhill Fields opens at 08:00, or 09:30 at weekends, and closes at 16:00 from October to March and 19:00 from April.", "Grafton Square is open 07:30 to dusk."],
+"local":[
+{"why": "Stop outside Colliers Wood", "km": [4.0, 4.09], "from": [51.418052, -0.178473], "to": [51.418426, -0.177776]},
+{"why": "Stop outside Balham", "km": [9.62, 9.73], "from": [51.442872, -0.153134], "to": [51.443648, -0.152548]},
+{"why": "Past Clapham South on the street, not through the ticket hall", "km": [11.085, 11.145], "from": [51.452653, -0.147702], "to": [51.452994, -0.14766]}],
 "points":[
 ["s", "morden", 51.4022596, -0.1947328],
 ["v", 51.404239, -0.189461, "Morden Hall Park"],

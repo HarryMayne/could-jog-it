@@ -25,7 +25,7 @@
 <wpt lat="51.562600" lon="-0.304400"><name>North Wembley</name></wpt>
 <wpt lat="51.570300" lon="-0.309400"><name>South Kenton</name></wpt>
 <wpt lat="51.581470" lon="-0.317930"><name>Kenton</name></wpt>
-<wpt lat="51.591578" lon="-0.334558"><name>Harrow &amp; Wealdstone</name></wpt>
+<wpt lat="51.591612" lon="-0.334426"><name>Harrow &amp; Wealdstone</name></wpt>
 <trk><name>Elephant &amp; Castle to Harrow &amp; Wealdstone</name><type>running</type><trkseg>
 <trkpt lat="51.494436" lon="-0.098836"><ele>1.0</ele></trkpt>
 <trkpt lat="51.494196" lon="-0.098955"><ele>0.2</ele></trkpt>
@@ -858,29 +858,20 @@
 <trkpt lat="51.522120" lon="-0.181782"><ele>31.2</ele></trkpt>
 <trkpt lat="51.522666" lon="-0.182530"><ele>28.8</ele></trkpt>
 <trkpt lat="51.523208" lon="-0.183308"><ele>25.8</ele></trkpt>
-<trkpt lat="51.523310" lon="-0.183509"><ele>25.2</ele></trkpt>
-<trkpt lat="51.523297" lon="-0.183527"><ele>25.5</ele></trkpt>
-<trkpt lat="51.523306" lon="-0.183560"><ele>25.5</ele></trkpt>
-<trkpt lat="51.523315" lon="-0.183574"><ele>25.5</ele></trkpt>
-<trkpt lat="51.523321" lon="-0.183583"><ele>25.5</ele></trkpt>
-<trkpt lat="51.523346" lon="-0.183622"><ele>25.5</ele></trkpt>
-<trkpt lat="51.523356" lon="-0.183638"><ele>25.5</ele></trkpt>
-<trkpt lat="51.523319" lon="-0.183711"><ele>25.5</ele></trkpt>
-<trkpt lat="51.523356" lon="-0.183638"><ele>25.5</ele></trkpt>
-<trkpt lat="51.523346" lon="-0.183622"><ele>25.5</ele></trkpt>
-<trkpt lat="51.523321" lon="-0.183583"><ele>25.5</ele></trkpt>
-<trkpt lat="51.523315" lon="-0.183574"><ele>25.5</ele></trkpt>
-<trkpt lat="51.523306" lon="-0.183560"><ele>25.5</ele></trkpt>
-<trkpt lat="51.523297" lon="-0.183527"><ele>25.5</ele></trkpt>
-<trkpt lat="51.523310" lon="-0.183509"><ele>25.2</ele></trkpt>
-<trkpt lat="51.523444" lon="-0.183706"><ele>26.0</ele></trkpt>
-<trkpt lat="51.523475" lon="-0.183662"><ele>26.0</ele></trkpt>
-<trkpt lat="51.523486" lon="-0.183675"><ele>26.0</ele></trkpt>
-<trkpt lat="51.523544" lon="-0.183740"><ele>26.0</ele></trkpt>
-<trkpt lat="51.523584" lon="-0.183785"><ele>26.0</ele></trkpt>
-<trkpt lat="51.523600" lon="-0.183804"><ele>26.0</ele></trkpt>
-<trkpt lat="51.523595" lon="-0.183828"><ele>26.0</ele></trkpt>
-<trkpt lat="51.523619" lon="-0.183851"><ele>25.8</ele></trkpt>
+<trkpt lat="51.523310" lon="-0.183509"><ele>25.8</ele></trkpt>
+<trkpt lat="51.523381" lon="-0.183611"><ele>25.7</ele></trkpt>
+<trkpt lat="51.523427" lon="-0.183678"><ele>25.7</ele></trkpt>
+<trkpt lat="51.523444" lon="-0.183706"><ele>25.7</ele></trkpt>
+<trkpt lat="51.523463" lon="-0.183683"><ele>25.7</ele></trkpt>
+<trkpt lat="51.523475" lon="-0.183663"><ele>25.7</ele></trkpt>
+<trkpt lat="51.523486" lon="-0.183675"><ele>25.7</ele></trkpt>
+<trkpt lat="51.523544" lon="-0.183740"><ele>25.7</ele></trkpt>
+<trkpt lat="51.523584" lon="-0.183785"><ele>25.7</ele></trkpt>
+<trkpt lat="51.523600" lon="-0.183804"><ele>25.6</ele></trkpt>
+<trkpt lat="51.523595" lon="-0.183816"><ele>25.6</ele></trkpt>
+<trkpt lat="51.523595" lon="-0.183828"><ele>25.6</ele></trkpt>
+<trkpt lat="51.523619" lon="-0.183851"><ele>25.6</ele></trkpt>
+<trkpt lat="51.523652" lon="-0.183880"><ele>25.6</ele></trkpt>
 <trkpt lat="51.523771" lon="-0.183981"><ele>25.0</ele></trkpt>
 <trkpt lat="51.523906" lon="-0.184049"><ele>25.0</ele></trkpt>
 <trkpt lat="51.524028" lon="-0.184076"><ele>24.8</ele></trkpt>
@@ -1835,5 +1826,6 @@
 <trkpt lat="51.591234" lon="-0.334512"><ele>55.8</ele></trkpt>
 <trkpt lat="51.591549" lon="-0.334685"><ele>55.8</ele></trkpt>
 <trkpt lat="51.591567" lon="-0.334601"><ele>55.5</ele></trkpt>
-<trkpt lat="51.591575" lon="-0.334557"><ele>55.4</ele></trkpt>
+<trkpt lat="51.591596" lon="-0.334446"><ele>55.0</ele></trkpt>
+<trkpt lat="51.591623" lon="-0.334413"><ele>54.8</ele></trkpt>
 </trkseg></trk></gpx>

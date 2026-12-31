@@ -1,4 +1,6 @@
-{"title": "Osterley and the airfield edge", "blurb": "", "highlights": [], "warnings": ["Draft route. Check pedestrian access before running.", "The approach to Heathrow Terminals 2 & 3 is unresolved; this draft route does not reach the terminal station."],
+{"title": "Osterley and the airfield edge", "blurb": "", "highlights": [], "warnings": ["Draft route. Check pedestrian access before running.", "Stops short of Heathrow Terminals 2 & 3, as no way in on foot has been found."],
+"local":[
+{"why": "Round the footway that is shut for building works", "km": [11.1, 11.76], "from": [51.472485, -0.356279], "to": [51.470806, -0.364051], "via": [[51.47365, -0.3586], [51.47238, -0.36171], [51.47279, -0.36428]]}],
 "points":[
 ["s", "acton-town"],
 ["v", 51.50081, -0.28741, "Gunnersbury Park"],

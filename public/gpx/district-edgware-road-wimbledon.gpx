@@ -14,7 +14,7 @@
 <wpt lat="51.459250" lon="-0.210700"><name>East Putney</name></wpt>
 <wpt lat="51.445100" lon="-0.206400"><name>Southfields</name></wpt>
 <wpt lat="51.434530" lon="-0.200200"><name>Wimbledon Park</name></wpt>
-<wpt lat="51.421244" lon="-0.207077"><name>Wimbledon</name></wpt>
+<wpt lat="51.421281" lon="-0.206756"><name>Wimbledon</name></wpt>
 <trk><name>Edgware Road to Wimbledon</name><type>running</type><trkseg>
 <trkpt lat="51.520110" lon="-0.167808"><ele>30.2</ele></trkpt>
 <trkpt lat="51.520006" lon="-0.168270"><ele>29.8</ele></trkpt>
@@ -1017,5 +1017,12 @@
 <trkpt lat="51.421232" lon="-0.207258"><ele>23.0</ele></trkpt>
 <trkpt lat="51.421199" lon="-0.207199"><ele>23.0</ele></trkpt>
 <trkpt lat="51.421186" lon="-0.207171"><ele>23.0</ele></trkpt>
-<trkpt lat="51.421244" lon="-0.207077"><ele>22.8</ele></trkpt>
+<trkpt lat="51.421303" lon="-0.206980"><ele>22.5</ele></trkpt>
+<trkpt lat="51.421274" lon="-0.206829"><ele>21.8</ele></trkpt>
+<trkpt lat="51.421289" lon="-0.206826"><ele>21.5</ele></trkpt>
+<trkpt lat="51.421301" lon="-0.206827"><ele>21.5</ele></trkpt>
+<trkpt lat="51.421319" lon="-0.206902"><ele>22.0</ele></trkpt>
+<trkpt lat="51.421356" lon="-0.206891"><ele>21.8</ele></trkpt>
+<trkpt lat="51.421346" lon="-0.206873"><ele>21.8</ele></trkpt>
+<trkpt lat="51.421280" lon="-0.206758"><ele>21.1</ele></trkpt>
 </trkseg></trk></gpx>

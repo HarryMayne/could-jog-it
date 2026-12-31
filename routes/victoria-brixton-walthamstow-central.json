@@ -3,7 +3,9 @@
 {"why": "Round the outside of Berkeley Square", "km": [8.14, 8.41], "from": [51.508495, -0.145053], "to": [51.510138, -0.145309]},
 {"why": "Round the outside of Lonsdale Square garden", "km": [14.43, 14.58], "from": [51.539064, -0.108089], "to": [51.539995, -0.10831], "via": [[51.53985, -0.10775]]},
 {"why": "Past Victoria station on the street, not through its subway", "km": [5.62, 5.86], "from": [51.495227, -0.142844], "to": [51.496648, -0.144329]},
-{"why": "Past Blackhorse Road station on the street, not through it", "km": [26.05, 26.22], "from": [51.587035, -0.041798], "to": [51.586407, -0.04027]}],
+{"why": "Past Blackhorse Road station on the street, not through it", "km": [26.05, 26.22], "from": [51.587035, -0.041798], "to": [51.586407, -0.04027]},
+{"why": "Past Vauxhall on the crossings, not through the subway", "km": [3.615, 3.76], "from": [51.485874, -0.12349], "to": [51.486361, -0.124703]},
+{"why": "Past Pimlico on the street, not down its steps", "km": [4.47, 4.64], "from": [51.489028, -0.132472], "to": [51.489197, -0.134342]}],
 "points":[
 ["s", "brixton", 51.4627, -0.1148],
 ["v", 51.4675, -0.1152, "Stockwell Park Road"],

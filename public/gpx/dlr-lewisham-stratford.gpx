@@ -21,7 +21,7 @@
 <wpt lat="51.522610" lon="-0.017680"><name>Devons Road</name></wpt>
 <wpt lat="51.527800" lon="-0.020700"><name>Bow Church</name></wpt>
 <wpt lat="51.534200" lon="-0.013200"><name>Pudding Mill Lane</name></wpt>
-<wpt lat="51.542626" lon="-0.004588"><name>Stratford</name></wpt>
+<wpt lat="51.542563" lon="-0.004505"><name>Stratford</name></wpt>
 <trk><name>Lewisham to Stratford</name><type>running</type><trkseg>
 <trkpt lat="51.465177" lon="-0.012986"><ele>8.5</ele></trkpt>
 <trkpt lat="51.465188" lon="-0.012945"><ele>8.5</ele></trkpt>
@@ -1354,5 +1354,8 @@
 <trkpt lat="51.542654" lon="-0.004722"><ele>8.2</ele></trkpt>
 <trkpt lat="51.542653" lon="-0.004685"><ele>8.2</ele></trkpt>
 <trkpt lat="51.542628" lon="-0.004604"><ele>8.5</ele></trkpt>
-<trkpt lat="51.542623" lon="-0.004590"><ele>8.5</ele></trkpt>
+<trkpt lat="51.542606" lon="-0.004536"><ele>8.5</ele></trkpt>
+<trkpt lat="51.542600" lon="-0.004517"><ele>8.5</ele></trkpt>
+<trkpt lat="51.542590" lon="-0.004484"><ele>8.5</ele></trkpt>
+<trkpt lat="51.542564" lon="-0.004508"><ele>8.6</ele></trkpt>
 </trkseg></trk></gpx>

@@ -97,7 +97,7 @@ def patch(a):
         spec, run, pts = load(rid); geo = json.loads((ROOT/f'public/geo/{rid}.json').read_text())
         line = [(float(x), float(y), float(h or 0)) for x, y, h in re.findall(r'<trkpt lat="([^"]+)" lon="([^"]+)">(?:<ele>([^<]+)</ele>)?', (ROOT/f'public/gpx/{rid}.gpx').read_text())]
         was = rl.climb(line)
-        for fix in spec.get('local', []): line = rl.mend(walker, line, fix)
+        for fix in sorted(spec.get('local', []), key=lambda f: -f['km'][1]): line = rl.mend(walker, line, fix)
         finish(rid, spec, run, pts, [(o, l, h) for l, o, h in line], geo['ascent']+round(rl.climb(line)-was))
 def index():
     out = {}

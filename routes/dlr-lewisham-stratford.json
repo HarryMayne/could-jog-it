@@ -1,6 +1,6 @@
 {"title": "Under the river to Stratford", "blurb": "Down the Ravensbourne to Greenwich, under the Thames on foot, then past the docks, the Limehouse Cut and Three Mills to the Olympic Park.", "highlights": ["Brookmill Park", "Old Royal Naval College", "Greenwich Foot Tunnel", "Mudchute Park and Farm", "Three Mills", "Queen Elizabeth Olympic Park"], "warnings": ["Check the Greenwich Foot Tunnel is open on the Royal Greenwich website before setting off.", "The Old Royal Naval College grounds open at 08:00 and close at 23:00.", "The passage through Port East, near West India Quay, closes at night."],
 "local":[
-{"why": "Finish outside the ticket gates", "km": [17.893, 17.893], "from": [51.542626, -0.004588], "to": "end", "at": [51.542626, -0.004588], "trim": true}],
+{"why": "Finish outside the ticket gates", "km": [17.905, 17.905], "from": [51.542563, -0.004505], "to": "end", "at": [51.542563, -0.004505], "trim": true}],
 "points":[
 ["s", "lewisham", 51.4652, -0.013],
 ["s", "elverson-road", 51.469, -0.0165],
@@ -38,4 +38,4 @@
 ["v", 51.53473, -0.0095, "The Greenway"],
 ["s", "pudding-mill-lane", 51.5342, -0.0132],
 ["v", 51.53883, -0.01343, "Queen Elizabeth Olympic Park"],
-["s", "stratford", 51.542626, -0.004588]]}
+["s", "stratford", 51.542563, -0.004505]]}
