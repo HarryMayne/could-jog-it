@@ -1,11 +1,13 @@
 // Draws one run's route over its streets, on a single canvas. The streets are painted once into square
 // tiles, a few per frame, so moving about only ever copies pictures and draws the line and the names.
 import { nearest, spots, track, wx, wy, worldMetres, type LatLon, type Track } from './geo'
-import type { Area, Box, Streets, Way, Wide } from './streets'
+import { CELL, type Area, type Box, type Label, type Main, type Streets, type Way, type Wide } from './streets'
 
 export interface Stop { id: string; name: string; lat: number; lon: number }
 export interface Inset { top: number; right: number; bottom: number; left: number; /** buttons in the top right corner: width and height */ corner?: [number, number] }
-interface Options { route: LatLon[]; stops: Stop[]; km?: number; inset: Inset; still?: boolean; onview?: (v: { fit: boolean; in: boolean; out: boolean }) => void }
+interface Options { route: LatLon[]; stops: Stop[]; km?: number; inset: Inset; still?: boolean; /** Fetches a square of streets. */ cell?: (id: string) => Promise<Streets>; onview?: (v: { fit: boolean; in: boolean; out: boolean }) => void }
+/** `ids` are the squares of streets under it and `had` which of them it shows, a bit each. */
+interface Tile { c: HTMLCanvasElement; used: number; ids: string[]; had: number; age: number; at: number }
 interface Cam { x: number; y: number; z: number }
 interface Pin { id: string; name: string; x: number; y: number; tx: number; ty: number; far: boolean; end: string; rank: number; w: number }
 interface Name { x: number; y: number; a: number; on: boolean; text: string; w: number; aside: number /* how far the route is to one side of the street, in world units */ }
@@ -21,12 +23,14 @@ const ON = [22, 19, 14, 9, 6, 6, 0, 0]
 
 export class RouteView {
   private ctx: CanvasRenderingContext2D; private t: Track; private pins: Pin[]; private cam: Cam = { x: .5, y: .35, z: 10 }; private w = 0; private h = 0; private dpr = 1
-  private box: Box; private mpw: number; private streets: Streets | null = null; private wide: Wide | null = null; private inset: Inset
-  private tiles = new Map<string, { c: HTMLCanvasElement; used: number }>(); private spare: HTMLCanvasElement[] = []; private frameNo = 0
+  private box: Box; private all: Box | null = null; private mpw: number; private main: Main | null = null; private wide: Wide | null = null; private inset: Inset
+  /** The squares of streets here now, the ones used longest ago first. */
+  private cells = new Map<string, Streets>(); private going = new Set<string>(); private need: string[] = []; private missed = new Map<string, { n: number; until: number }>()
+  private tiles = new Map<string, Tile>(); private spare: HTMLCanvasElement[] = []; private frameNo = 0; private age = 0
   private css = {} as Record<'page' | 'soft' | 'ink' | 'muted' | 'unrun' | 'river' | 'line' | 'edge' | 'road' | 'path' | 'onLine' | 'focus', string>; private park = ''; private dark = false
   private raf = 0; private last = 0; private dead = false; private off: (() => void)[] = []; private atFit = true
   private fly: { t0: number; ms: number; a: Cam; b: Cam } | null = null; private vel = { x: 0, y: 0 }; private wheel: { z: number; x: number; y: number } | null = null; private busy = 0
-  private widths = new Map<string, number>(); private names = new Map<Way, { k: number; s: Name[] }>(); private grid = new Map<string, number[]>(); private cell = 0; private hot: string | null = null
+  private widths = new Map<string, number>(); private names = new WeakMap<Way, { k: number; s: Name[] }>(); private grid = new Map<string, number[]>(); private cell = 0; private hot: string | null = null
   private still = matchMedia('(prefers-reduced-motion: reduce)')
 
   constructor(private canvas: HTMLCanvasElement, private o: Options) {
@@ -47,12 +51,47 @@ export class RouteView {
     this.colours()
     const mq = matchMedia('(prefers-color-scheme: dark)'), flip = () => { this.colours(); this.clear(); this.wake() }; mq.addEventListener('change', flip); this.off.push(() => mq.removeEventListener('change', flip))
     const ro = new ResizeObserver(() => this.size()); ro.observe(canvas); this.off.push(() => ro.disconnect())
-    document.fonts.load(`600 14px ${FONT}`).finally(() => { if (!this.dead) { this.widths.clear(); this.names.clear(); for (const p of this.pins) p.w = 0; this.wake() } })
+    document.fonts.load(`600 14px ${FONT}`).finally(() => { if (!this.dead) { this.widths.clear(); this.names = new WeakMap(); for (const p of this.pins) p.w = 0; this.wake() } })
     this.size(); if (!o.still) this.listen()
   }
   destroy() { this.dead = true; cancelAnimationFrame(this.raf); for (const f of this.off) f(); this.clear(); this.spare = [] }
-  setStreets(s: Streets) { this.streets = s; this.clear(); this.wake() }
-  setWide(s: Wide) { this.wide = s; this.clear(); this.wake() }
+  /** The main roads to show at once, and the list of squares to fetch as they come into view. */
+  setStreets(m: Main) {
+    const b: Box = [...this.box], n = 2 ** CELL; for (const id of m.cells) { const [x, y] = id.split('-').map(Number); b[0] = Math.min(b[0], x / n); b[1] = Math.min(b[1], y / n); b[2] = Math.max(b[2], (x + 1) / n); b[3] = Math.max(b[3], (y + 1) / n) }
+    this.main = m; this.all = b; this.age++; this.wake()
+  }
+  setWide(s: Wide) { this.wide = s; this.age++; this.wake() }
+  /** After losing signal: ask again now for whatever is missing. */
+  again() { this.missed.clear(); this.wake() }
+  /** The squares there are under a box. */
+  private squares(x0: number, y0: number, x1: number, y1: number) {
+    const n = 2 ** CELL, out: string[] = []; if (!this.main) return out
+    for (let y = Math.floor(y0 * n + 1e-6); y < y1 * n - 1e-6; y++) for (let x = Math.floor(x0 * n + 1e-6); x < x1 * n - 1e-6; x++) { const id = `${x}-${y}`; if (this.main.cells.has(id)) out.push(id) }
+    return out
+  }
+  /** The part of the world on screen, and `m` pixels round it. */
+  private seen(m = 0): Box { const k = this.k(), x = (this.w / 2 + m) / k, y = (this.h / 2 + m) / k; return [this.cam.x - x, this.cam.y - y, this.cam.x + x, this.cam.y + y] }
+  /** Works out which squares this view needs, nearest the middle first, and lets go of old ones. */
+  private gather() {
+    if (!this.main || !this.o.cell) return
+    if (this.level < 13) { this.need = []; return }
+    const n = 2 ** CELL, far = (id: string) => { const [x, y] = id.split('-').map(Number); return Math.hypot((x + .5) / n - this.cam.x, (y + .5) / n - this.cam.y) }, all = this.squares(...this.seen(90))
+    for (const id of all) { const s = this.cells.get(id); if (s) { this.cells.delete(id); this.cells.set(id, s) } }
+    const cap = Math.max(48, all.length * 2); for (const id of this.cells.keys()) { if (this.cells.size <= cap) break; this.cells.delete(id) }
+    this.need = all.filter(id => !this.cells.has(id)).map(id => ({ id, d: far(id) })).sort((a, b) => a.d - b.d).map(q => q.id); this.fetch()
+  }
+  private fetch() {
+    const now = performance.now()
+    for (const id of this.need) {
+      if (this.going.size >= 6) return
+      if (this.going.has(id) || this.cells.has(id) || (this.missed.get(id)?.until ?? 0) > now) continue
+      this.going.add(id)
+      this.o.cell!(id).then(s => { this.cells.set(id, s); this.missed.delete(id) }, () => {
+        // Try again, sooner at first, for as long as it is on screen.
+        const n = (this.missed.get(id)?.n ?? 0) + 1, wait = Math.min(20000, 1000 * 2 ** n); this.missed.set(id, { n, until: performance.now() + wait }); setTimeout(() => this.wake(), wait + 20)
+      }).finally(() => { this.going.delete(id); if (!this.dead) { this.fetch(); this.wake() } })
+    }
+  }
   setInset(i: Inset) { this.inset = i; if (this.atFit) this.cam = this.fitCam(); this.wake() }
 
   private colours() {
@@ -63,6 +102,7 @@ export class RouteView {
     this.css = { page: read('var(--page)'), soft: read('var(--soft)'), ink: read('var(--ink)'), muted: read('var(--muted)'), unrun: read('var(--unrun)'), river: read('var(--river)'), line: read('var(--line)'), onLine: read('var(--on-line)'), focus: read('var(--focus)'), road: read(this.dark ? 'color-mix(in srgb, var(--unrun) 62%, var(--soft))' : 'var(--page)'), path: read(`color-mix(in srgb, var(--muted) ${this.dark ? 48 : 60}%, var(--page))`), edge: read(`color-mix(in srgb, var(--line) ${this.dark ? 62 : 58}%, var(--ink))`) }
     el.style.color = was; el.style.removeProperty('transition'); this.park = this.dark ? '#1c2b22' : '#e2f1dd'   // the main map's parks
   }
+  private get level() { return Math.max(0, Math.ceil(this.cam.z - .35)) }
   private clear() { for (const t of this.tiles.values()) this.spare.push(t.c); this.tiles.clear() }
   private size() {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight; if (!w || !h) return
@@ -88,8 +128,9 @@ export class RouteView {
     const z = Math.min(16.5, Math.log2(Math.min(w / Math.max(b[2] - b[0], 1e-9), h / Math.max(b[3] - b[1], 1e-9)) / T)), k = this.k(z)
     return { x: (b[0] + b[2]) / 2 - (i.left - i.right) / 2 / k, y: (b[1] + b[3]) / 2 - (i.top - i.bottom) / 2 / k, z }
   }
-  private least() { return this.fitCam().z - .6 }
-  private keep(c: Cam): Cam { const b = this.box, m = 60 / this.k(c.z); return { x: clamp(c.x, b[0] - m, b[2] + m), y: clamp(c.y, b[1] - m, b[3] + m), z: clamp(c.z, this.least(), MAX) } }
+  /** Out as far as all of London, or a little more than the route if that is bigger. */
+  private least() { const b = this.all, z = this.fitCam().z - .6; return b ? Math.min(z, Math.max(8.4, Math.log2(Math.min(this.w / (b[2] - b[0]), this.h / (b[3] - b[1])) / T))) : z }
+  private keep(c: Cam): Cam { const b = this.all ?? this.box, m = 60 / this.k(c.z); return { x: clamp(c.x, b[0] - m, b[2] + m), y: clamp(c.y, b[1] - m, b[3] + m), z: clamp(c.z, this.least(), MAX) } }
   /** The same place stays under (x, y) while the zoom changes. */
   private about(c: Cam, z: number, x: number, y: number): Cam { z = clamp(z, this.least(), MAX); const d = 1 / this.k(c.z) - 1 / this.k(z); return this.keep({ x: c.x + (x - this.w / 2) * d, y: c.y + (y - this.h / 2) * d, z }) }
   private to(b: Cam, ms = 380) { this.vel = { x: 0, y: 0 }; this.wheel = null; if (this.still.matches) { this.cam = b; this.fly = null } else this.fly = { t0: performance.now(), ms, a: { ...this.cam }, b }; this.wake() }
@@ -182,8 +223,9 @@ export class RouteView {
     return more
   }
   private ground(now: number) {
-    if (!this.streets && !this.wide) return false
-    const { ctx, dpr, w, h } = this, L = Math.max(0, Math.ceil(this.cam.z - .35)), kt = this.k() / 2 ** L, n = 2 ** L
+    if (!this.main && !this.wide) return false
+    this.gather()
+    const { ctx, dpr, w, h } = this, L = this.level, kt = this.k() / 2 ** L, n = 2 ** L
     const ox = w / 2 - this.cam.x * this.k(), oy = h / 2 - this.cam.y * this.k()
     const x0 = Math.floor(-ox / kt), x1 = Math.floor((w - ox) / kt), y0 = Math.floor(-oy / kt), y1 = Math.floor((h - oy) / kt)
     // Mid-gesture, spend less of each frame on new tiles.
@@ -192,7 +234,10 @@ export class RouteView {
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; want.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy))
     for (const [x, y] of want) {
       const key = `${L}/${x}/${y}`; let t = this.tiles.get(key)
-      if (!t) { if (this.o.still || !made || performance.now() < until) { t = { c: this.paint(L, x, y), used: 0 }; this.tiles.set(key, t); made++ } else left = true }
+      if (!t || this.old(t)) {
+        // An old picture stays up until its replacement is ready, so nothing flashes.
+        if (this.o.still || !made || performance.now() < until) { const was = t; t = this.paint(L, x, y); this.tiles.set(key, t); if (was) this.bin(was); made++ } else left = true
+      }
       const px = (v: number, o: number) => Math.round((o + v * kt) * dpr), X = px(x, ox), Y = px(y, oy), W = px(x + 1, ox) - X, H = px(y + 1, oy) - Y
       if (t) { t.used = this.frameNo; ctx.drawImage(t.c, X, Y, W, H); continue }
       // Until it is ready, borrow the picture from another zoom.
@@ -201,10 +246,19 @@ export class RouteView {
       if (!found) for (let i = 0; i < 4; i++) { const p = this.tiles.get(`${L + 1}/${x * 2 + i % 2}/${y * 2 + (i >> 1)}`); if (p) { ctx.drawImage(p.c, X + (i % 2) * W / 2, Y + (i >> 1) * H / 2, W / 2, H / 2); p.used = this.frameNo } }
     }
     const cap = Math.max(20, want.length * 2 + 6)
-    if (this.tiles.size > cap) for (const [key, t] of [...this.tiles].sort((a, b) => a[1].used - b[1].used).slice(0, this.tiles.size - cap)) if (t.used !== this.frameNo) { this.tiles.delete(key); if (this.spare.length < 6) this.spare.push(t.c) }
+    if (this.tiles.size > cap) for (const [key, t] of [...this.tiles].sort((a, b) => a[1].used - b[1].used).slice(0, this.tiles.size - cap)) if (t.used !== this.frameNo) { this.tiles.delete(key); this.bin(t) }
     return left
   }
-  private paint(L: number, tx: number, ty: number) {
+  private bin(t: Tile) { if (this.spare.length < 6) this.spare.push(t.c) }
+  private has(ids: string[]) { let m = 0; for (let i = 0; i < ids.length; i++) if (this.cells.has(ids[i])) m |= 1 << i; return m }
+  /** Whether there is more to show than when it was painted. While squares are still coming it waits for a few at a time. */
+  private old(t: Tile) {
+    if (t.age !== this.age) return true
+    const m = this.has(t.ids); if (m === t.had || (m & t.had) !== t.had) return false
+    if (m === 2 ** t.ids.length - 1 || performance.now() - t.at > 250) return true
+    setTimeout(() => this.wake(), 260); return false
+  }
+  private paint(L: number, tx: number, ty: number): Tile {
     const size = T * Math.min(2, Math.max(1, Math.ceil(this.dpr))), c = this.spare.pop() ?? document.createElement('canvas'); c.width = c.height = size
     const g = c.getContext('2d')!, u = size / T, k = size * 2 ** L, ox = tx * size, oy = ty * size, pad = 30 * u, m = 2 ** L * T / this.mpw * u   // m: canvas pixels to a metre
     const sees = (b: Box) => b[0] * k - ox < size + pad && b[2] * k - ox > -pad && b[1] * k - oy < size + pad && b[3] * k - oy > -pad
@@ -216,14 +270,19 @@ export class RouteView {
     const areas = (l: Area[]) => { for (const water of [false, true]) { g.fillStyle = water ? this.css.river : this.park; for (const a of l) if (a.water === water && sees(a.box) && (a.box[2] - a.box[0]) * k > 2) { g.beginPath(); for (const r of a.rings) add(r, true); g.fill('evenodd') } } }
     const land = this.dark ? this.css.page : this.css.soft; g.fillStyle = land; g.fillRect(0, 0, size, size); g.lineJoin = g.lineCap = 'round'
     if (this.wide) { areas(this.wide.areas); g.strokeStyle = this.css.river; for (const r of this.wide.rivers) if (sees([r.box[0] - 1e-5, r.box[1] - 1e-5, r.box[2] + 1e-5, r.box[3] + 1e-5])) { g.beginPath(); add(r.p); g.lineWidth = Math.max(r.width > 100 ? 1.5 * u : .8 * u, r.width * m); g.stroke() } }
-    const s = this.streets; if (!s || L < 9) return c
-    // Near the route the detailed parks and water replace the rough ones.
-    if (L >= 12) {
-      g.save()
-      if (this.wide) { g.beginPath(); this.near(g, k, ox, oy, size, s.reach * m); g.strokeStyle = land; g.lineWidth = 2 * s.reach * m; g.stroke() }
-      areas(s.areas); g.restore()
-    }
-    const ways = s.ways.filter(w => L >= FROM[w.c] && sees(w.box))
+    const near: Box = [(tx * size - pad) / k, (ty * size - pad) / k, ((tx + 1) * size + pad) / k, ((ty + 1) * size + pad) / k], ids = L >= 13 ? this.squares(...near) : [], t: Tile = { c, used: 0, ids, had: this.has(ids), age: this.age, at: performance.now() }
+    if (!this.main || L < 9) return t
+    // Up close the streets come in squares, each with finer parks and water in place of the rough ones. Until one arrives, its main roads show.
+    const n = 2 ** CELL, rect = (id: string) => { const [x, y] = id.split('-').map(Number), X = Math.floor(x / n * k - ox), Y = Math.floor(y / n * k - oy); return [X, Y, Math.ceil((x + 1) / n * k - ox) - X, Math.ceil((y + 1) / n * k - oy) - Y] as const }
+    const here = ids.filter(id => this.cells.has(id)), gone = ids.filter(id => !this.cells.has(id))
+    for (const id of here) { const q = rect(id); g.save(); g.beginPath(); g.rect(...q); g.clip(); g.fillStyle = land; g.fillRect(...q); areas(this.cells.get(id)!.areas); g.restore() }
+    const pick = (l: Way[]) => l.filter(w => L >= FROM[w.c] && sees(w.box))
+    if (!ids.length) this.lines(g, pick(this.main.ways), L, u, m, add)
+    else if (gone.length) { g.save(); g.beginPath(); for (const id of gone) g.rect(...rect(id)); g.clip(); this.lines(g, pick(this.main.ways), L, u, m, add); g.restore() }
+    if (here.length) this.lines(g, here.flatMap(id => pick(this.cells.get(id)!.ways)), L, u, m, add)
+    return t
+  }
+  private lines(g: CanvasRenderingContext2D, ways: Way[], L: number, u: number, m: number, add: (p: Float64Array) => void) {
     g.strokeStyle = this.css.river; for (const w of ways) if (w.c > 5) { g.beginPath(); add(w.p); g.lineWidth = w.c === 6 ? Math.max(1.2 * u, 10 * m) : Math.max(.7 * u, 2.5 * m); g.stroke() }
     // Paths go under the roads, so a dashed line never crosses a carriageway.
     if (L >= 14) for (const steps of [false, true]) {
@@ -236,17 +295,6 @@ export class RouteView {
       const fat = width(cl), cased = fat > 3 * u; if (edge && !cased) continue
       g.beginPath(); for (const w of ways) if (w.c === cl) add(w.p)
       g.strokeStyle = edge ? this.dark ? this.css.page : this.css.unrun : cased ? this.css.road : this.css.unrun; g.lineWidth = edge ? fat + 2 * u : fat; g.stroke()
-    }
-    return c
-  }
-  /** The bits of the route that matter to one tile, as a path. */
-  private near(g: CanvasRenderingContext2D, k: number, ox: number, oy: number, size: number, reach: number) {
-    const { p, w, n } = this.t; let px = 0, py = 0, open = false, first = true
-    for (let i = 0; i < n; i++) {
-      if (w[i] * k < 1.5) continue
-      const x = p[i * 2] * k - ox, y = p[i * 2 + 1] * k - oy
-      if (!first && Math.min(x, px) < size + reach && Math.max(x, px) > -reach && Math.min(y, py) < size + reach && Math.max(y, py) > -reach) { if (!open) g.moveTo(px, py); g.lineTo(x, y); open = true } else open = false
-      px = x; py = y; first = false
     }
   }
 
@@ -317,14 +365,16 @@ export class RouteView {
       const text = `${q.km} km`, tw = this.width(text, '600 12px') + 12, side = tw / 2 + lw / 2 + 3, b = [[0, 0], [side, 0], [-side, 0], [0, 15 + lw / 2], [0, -15 - lw / 2]].map(([x, y]): Box => [q.x + x - tw / 2, q.y + y - 10, q.x + x + tw / 2, q.y + y + 10]).find((b, i) => clear(b) && (!i || b[0] > 4 && b[2] < w - 4) && !rings.some(o => hit(o, b))); if (!b) continue
       taken.push(b); ctx.beginPath(); ctx.roundRect(b[0], b[1], tw, 20, 10); ctx.fillStyle = this.css.ink; ctx.fill(); ctx.strokeStyle = this.css.page; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = this.css.page; ctx.font = `600 12px ${FONT}`; ctx.fillText(text, b[0] + 6, b[1] + 10.5)
     }
-    const s = this.streets; if (!s || still || this.cam.z < 14) return
+    if (!this.main || still || this.cam.z < 14) return
     // Street names: the ones being run first and darkest, set beside the line rather than under it.
-    const k = this.k(), key = Math.round(this.cam.z * 2) / 2, x0 = this.cam.x - w / 2 / k, x1 = this.cam.x + w / 2 / k, y0 = this.cam.y - h / 2 / k, y1 = this.cam.y + h / 2 / k, on: Name[] = [], rest: Name[] = []
-    for (const v of s.ways) {
+    const k = this.k(), key = Math.round(this.cam.z * 2) / 2, [x0, y0, x1, y1] = this.seen(), on: Name[] = [], rest: (Name & { c: number })[] = [], areas: Label[] = []
+    const near = this.squares(x0, y0, x1, y1).flatMap(id => this.cells.get(id) ?? [])
+    for (const s of near) for (const v of s.ways) {
       if (!v.name || v.box[2] < x0 || v.box[0] > x1 || v.box[3] < y0 || v.box[1] > y1) continue
       let c = this.names.get(v); if (c?.k !== key) this.names.set(v, c = { k: key, s: this.placeNames(v, key) })
-      for (const q of c.s) if (q.x > x0 && q.x < x1 && q.y > y0 && q.y < y1) { if (q.on) on.push(q); else if (v.c < (this.cam.z < 14.8 ? 2 : 6) || v.c > 5) rest.push(q) }
+      for (const q of c.s) if (q.x > x0 && q.x < x1 && q.y > y0 && q.y < y1) { if (q.on) on.push(q); else if (v.c < (this.cam.z < 14.8 ? 2 : 6) || v.c > 5) rest.push({ ...q, c: v.c }) }
     }
+    rest.sort((a, b) => a.c - b.c)   // a big road's name before a small one's, whichever square it is in
     const where = new Map<string, [number, number][]>()
     for (const [set, colour, f] of [[on, this.css.ink, '600 13.5px'], [rest, this.css.muted, '500 12.5px']] as const) {
       ctx.font = `${f} ${FONT}`
@@ -339,10 +389,12 @@ export class RouteView {
         ctx.save(); ctx.translate(X, Y); ctx.rotate(q.a); this.say(q.text, -q.w / 2, .5, colour, 3.5, q.on ? undefined : this.css.road); ctx.restore()
       }
     }
-    for (const a of s.areas) if (a.name && a.box[2] > x0 && a.box[0] < x1 && a.box[3] > y0 && a.box[1] < y1) {
-      const [x, y] = this.xy((a.box[0] + a.box[2]) / 2, (a.box[1] + a.box[3]) / 2), tw = this.width(a.name, '500 13px'), b: Box = [x - tw / 2 - 4, y - 10, x + tw / 2 + 4, y + 10]
-      if ((a.box[2] - a.box[0]) * k < tw || !clear(b) || this.covers(b)) continue
-      taken.push(b); ctx.font = `500 13px ${FONT}`; this.say(a.name, x - tw / 2, y, this.css.muted)
+    for (const s of near) for (const a of s.labels) if (a.x > x0 && a.x < x1 && a.y > y0 && a.y < y1) areas.push(a)
+    for (const a of areas.sort((a, b) => b.wide - a.wide)) {
+      const tw = this.width(a.name, '500 13px'); if (a.wide / this.mpw * k < tw) continue
+      const [x, y] = this.xy(a.x, a.y), b: Box = [x - tw / 2 - 4, y - 10, x + tw / 2 + 4, y + 10], same = where.get(a.name)
+      if (same?.some(([c, d]) => Math.hypot(c - x, d - y) < 340) || !clear(b) || this.covers(b)) continue
+      taken.push(b); if (same) same.push([x, y]); else where.set(a.name, [[x, y]]); ctx.font = `500 13px ${FONT}`; this.say(a.name, x - tw / 2, y, this.css.muted)
     }
   }
   /** Roughly how much of the route runs behind a box on screen. */

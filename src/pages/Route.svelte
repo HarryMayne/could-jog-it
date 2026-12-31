@@ -6,7 +6,7 @@
   import type { World } from '../lib/data'
   import type { LatLon } from '../lib/route/geo'
   import { RouteView, type Inset } from '../lib/route/engine'
-  import { loadStreets, loadWide } from '../lib/route/streets'
+  import { loadCell, loadMain, loadWide } from '../lib/route/streets'
   import Gpx from '../lib/ui/Gpx.svelte'
   import { lineStyle, n1, runName, stName } from '../lib/ui/helpers'
   let { world, id }: { world: World; id: string; query?: URLSearchParams } = $props()
@@ -15,7 +15,7 @@
   // undefined while loading, null when nobody has drawn this one
   let geo = $state.raw<Geo | null>(), lost = $state(false), noStreets = $state(false), canvas = $state<HTMLCanvasElement>(), view = $state.raw<RouteView>(), can = $state({ fit: true, in: true, out: true })
   let vw = $state(innerWidth), at = $state(0), list = $state<HTMLElement>()
-  const inset = $derived<Inset>(vw < 760 ? { top: 84, right: 34, bottom: 112, left: 34, corner: [68, 172] } : { top: 80, right: 100, bottom: 116, left: 100, corner: [72, 176] })
+  const inset = $derived<Inset>(vw < 760 ? { top: 84, right: 34, bottom: 232, left: 34, corner: [68, 172] } : { top: 80, right: 100, bottom: 116, left: 100, corner: [72, 176] })
   const stops = $derived(run ? [...new Set(run.stations)].map(s => world.station.get(s)!) : [])
 
   async function open(r: string) {
@@ -23,16 +23,16 @@
     try { const a = await fetch(`geo/${r}.json`); if (a.status === 404) { if (r === id) geo = null; return } if (!a.ok) throw new Error(String(a.status)); const g = await a.json(); if (r === id) geo = g.line?.length > 1 ? g : null } catch { if (r === id) lost = true }
   }
   $effect(() => { if (run) open(run.id) })
-  async function streets(v: RouteView, r: string) { noStreets = false; try { const s = await loadStreets(r); if (s && view === v) v.setStreets(s) } catch { if (view === v) noStreets = true } }
+  async function streets(v: RouteView) { noStreets = false; try { const s = await loadMain(); if (view === v) v.setStreets(s) } catch { if (view === v) noStreets = true } }
   $effect(() => {
     if (!canvas || !geo || !run) return
-    const v = new RouteView(canvas, { route: geo.line, km: geo.km, stops: run.stations.map(s => world.station.get(s)!), inset: untrack(() => inset), onview: x => can = x })
-    view = v; loadWide().then(d => { if (view === v) v.setWide(d) }).catch(() => {}); streets(v, run.id)
+    const v = new RouteView(canvas, { route: geo.line, km: geo.km, stops: run.stations.map(s => world.station.get(s)!), inset: untrack(() => inset), cell: loadCell, onview: x => can = x })
+    view = v; loadWide().then(d => { if (view === v) v.setWide(d) }).catch(() => {}); streets(v)
     return () => { v.destroy(); if (view === v) view = undefined }
   })
   $effect(() => { view?.setInset(inset) })
   // Lost signal is likely out on a run, so try again when it comes back.
-  onMount(() => { const on = () => { if (lost && run) open(run.id); else if (noStreets && view && run) streets(view, run.id) }; addEventListener('online', on); return () => removeEventListener('online', on) })
+  onMount(() => { const on = () => { if (lost && run) open(run.id); else if (noStreets && view) streets(view); else view?.again() }; const seen = () => { if (!document.hidden) on() }; addEventListener('online', on); document.addEventListener('visibilitychange', seen); return () => { removeEventListener('online', on); document.removeEventListener('visibilitychange', seen) } })
 
   function key(e: KeyboardEvent) {
     if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -46,7 +46,7 @@
 </script>
 <svelte:window onkeydown={key} bind:innerWidth={vw} />
 <svelte:head><title>{run ? `Route, ${runName(world, run)}, ${SITE.name}` : SITE.name}</title></svelte:head>
-<main style={run && lineStyle(world.line.get(run.line)!)}>
+<main class="app" style={run && lineStyle(world.line.get(run.line)!)}>
   <h1 class="sr">{run ? `Route, ${runName(world, run)}` : 'No such run'}</h1>
   {#if geo}<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_interactive_element_to_noninteractive_role -->
     <canvas bind:this={canvas} tabindex="0" role="application" aria-label="Map of the route. Arrow keys move it, plus and minus zoom, 0 shows the whole route."></canvas>{/if}
@@ -60,7 +60,7 @@
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <ol class="sr" bind:this={list} onkeydown={walk} aria-label="Stations">{#each stops as s, i (s.id)}<li><button tabindex={i === at ? 0 : -1} onfocus={e => { at = i; if (e.currentTarget.matches(':focus-visible')) view?.show(s.id) }} onclick={() => view?.show(s.id)}>{stName(world, s.id)}</button></li>{/each}</ol>
     <div class="foot float"><b>{n1(geo.km)} km</b><Gpx id={run.id} /></div>
-    {#if noStreets}<p class="note float" role="status">The streets did not load.<button class="link tap" onclick={() => view && streets(view, run.id)}>Try again</button></p>{/if}
+    {#if noStreets}<p class="note float" role="status">The streets did not load.<button class="link tap" onclick={() => view && streets(view)}>Try again</button></p>{/if}
   {:else}
     <div class="say2" role="status">
       {#if !run}<p>That link does not match a run.</p>
@@ -71,7 +71,7 @@
   {/if}
 </main>
 <style>
-  main { position: fixed; inset: 0; height: 100dvh; overflow: clip; background: light-dark(var(--soft), var(--page)) }
+  main { position: absolute; inset: 0 0 auto; height: calc(100dvh + var(--under)); overflow: clip; background: light-dark(var(--soft), var(--page)) }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent }
   canvas:active { cursor: grabbing } canvas:focus-visible { outline-offset: -4px }
   .float { background: light-dark(var(--page), var(--soft)); box-shadow: 0 2px 14px rgb(18 19 23 / .17) }
@@ -79,9 +79,9 @@
   .zoom { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; display: grid; gap: 8px }
   .zoom button { width: 48px; height: 48px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; color: var(--ink); cursor: pointer; touch-action: manipulation; transition: scale .3s var(--spring) } .zoom button:active { scale: .94 } .zoom button:disabled { cursor: default } .zoom button:disabled svg { opacity: .35 }
   svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
-  .foot { position: absolute; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); translate: -50%; display: flex; align-items: center; gap: 1.1rem; padding: 6px 6px 6px 1.4rem; border-radius: 99px; white-space: nowrap; font-size: 1.15rem }
+  .foot { position: absolute; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom) + var(--under)); translate: -50%; display: flex; align-items: center; gap: 1.1rem; padding: 6px 6px 6px 1.4rem; border-radius: 99px; white-space: nowrap; font-size: 1.15rem }
   .foot :global(.btn) { font-size: 1.0625rem; background: var(--ink); color: var(--page) }
-  .note { position: absolute; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); translate: -50%; display: flex; align-items: center; gap: .6rem; padding: 0 1.2rem; border-radius: 99px; white-space: nowrap } .note button { border: 0; padding: 0; background: none; cursor: pointer }
-  .say2 { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 2rem; text-align: center }
+  .note { position: absolute; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom) + var(--under)); translate: -50%; display: flex; align-items: center; gap: .6rem; padding: 0 1.2rem; border-radius: 99px; white-space: nowrap } .note button { border: 0; padding: 0; background: none; cursor: pointer }
+  .say2 { position: absolute; inset: 0 0 var(--under); display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 2rem; text-align: center }
   @media (min-width: 760px) { .close { top: 16px; left: 16px } .zoom { top: 16px; right: 16px } }
 </style>
