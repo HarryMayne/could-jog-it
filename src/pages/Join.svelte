@@ -80,7 +80,7 @@
   .people { display: flex; flex-wrap: wrap; gap: .7rem 1rem } .people > span { display: grid; justify-items: center; gap: .35rem; width: 60px; line-height: 1.2 } .people b { max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500 }
   .acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; padding: 0 1.4rem } .acts > .btn { min-height: 52px; padding-inline: .6rem }
   /* On a laptop the map gives way, so the buttons are never cut off. */
-  @media (min-width: 760px) { .route > :global(a:first-child) { max-height: max(76px, var(--room) - 24px - 2.8rem) } }
-  @media (min-width: 760px) and (max-height: 800px) { .pad { padding: 1rem } h1 { font-size: 2.2rem } header { padding-block: 1.2rem 1rem } .acts > .btn { min-height: 48px } header p { margin-top: .7rem } .foot { gap: 1rem; padding-block: 1.1rem } .route > :global(a:first-child) { max-height: max(76px, var(--room) - 24px - 2rem) } }
+  @media (min-width: 760px) { .route > :global(a:first-child) { height: max(76px, var(--room) - 24px - 2.8rem) } }
+  @media (min-width: 760px) and (max-height: 800px) { .pad { padding: 1rem } h1 { font-size: 2.2rem } header { padding-block: 1.2rem 1rem } .acts > .btn { min-height: 48px } header p { margin-top: .7rem } .foot { gap: 1rem; padding-block: 1.1rem } .route > :global(a:first-child) { height: max(76px, var(--room) - 24px - 2rem) } }
   @media (max-width: 759px) { .pad { padding: .6rem .8rem 1rem } }
 </style>

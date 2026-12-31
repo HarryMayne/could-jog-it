@@ -25,7 +25,7 @@
   $effect(() => { const id = card?.id, over = !!id && id === held && progress.runsDone.has(id); untrack(() => { shown = id; if (over && !just[id]) just[id] = { id: latest(id)!.id, quiet: true } }) })
 </script>
 <h1 class="say" tabindex="-1"><b>{progress.stations.size}</b> of {progress.stationsTotal} stations<br /><b>{whole(progress.kmDone)}</b> of {whole(progress.kmTotal)} km</h1>
-{#if card}{#key card.id}<NextCard {world} run={card} done={card.id === held && !!latest(card.id)} />{/key}{/if}
+{#if card}{#key card.id}<NextCard {world} run={card} done={card.id === held && !!latest(card.id)} fill={!wall.length} />{/key}{/if}
 {#if wall.length}<div class="wall">{#each wall as p (p.entry.id + p.photo.src)}<a href="#/run/{p.run.id}" aria-label="{p.loose ? 'Near ' : ''}{stName(world, p.run.stations[Math.floor(p.at)])}, {dayMonth(p.entry.date)}"><Snap photo={p.photo} alt="" /></a>{/each}</div>{/if}
 <style>
   .say { font-size: clamp(2.1rem, 9.2vw, 2.7rem); line-height: 1.06; font-variant-numeric: tabular-nums }

@@ -109,6 +109,6 @@
   .views { position: absolute; z-index: 1; top: 16px; right: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: calc(100% - 20px); padding: 4px; border-radius: 99px; background: var(--page); box-shadow: 0 2px 14px rgb(18 19 23 / .17) }
   .views button { position: relative; z-index: 1; min-height: 44px; padding: 0 min(1.2rem, 5.5vw); border: 0; border-radius: 99px; background: none; font-weight: 600; line-height: 1.1; cursor: pointer; transition: color .3s } .views button[aria-pressed=true] { color: var(--page) }
   .views i { position: absolute; inset: 4px 50% 4px 4px; border-radius: 99px; background: var(--ink); transition: translate .55s var(--spring) } .views button:nth-child(2)[aria-pressed=true] ~ i { translate: 100% }
-  @media (min-width: 760px) { .views { background: light-dark(var(--page), var(--soft)) } }
+  @media (min-width: 760px) { .pad { padding-bottom: 1rem } .views { background: light-dark(var(--page), var(--soft)) } }
   @media (max-width: 759px) { .pad { padding-inline: .8rem } .views { top: 10px; right: 10px } }
 </style>
