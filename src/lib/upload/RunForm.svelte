@@ -7,6 +7,9 @@
   import { prepare, type Exif } from './photos'
   import { suggest, type Why } from './suggest'
   import * as store from './draft'
+  import { board, sameName } from '../people'
+  import Faces from '../ui/Faces.svelte'
+  import PersonForm from './PersonForm.svelte'
   import { niceDate, say, stationName, today } from './names'
 
   interface Item { key?: string; src?: string; w: number; h: number; station: string; caption: string; by?: string; auto: boolean; why?: Why; exif: Exif; file?: string }
@@ -43,7 +46,9 @@
   let urls = $state<Record<string, string>>({})
   let ready = $state(false), restored = $state(false), keeps = $state(true), closed = false
   let reading = $state(''), bad = $state<string[]>([]), error = $state(''), gone = $state(false), saving = $state(''), sent = $state(0), total = $state(0)
-  let more = $state(false), asking = $state(false)
+  let more = $state(false), asking = $state(false), adding = $state(false)
+  const faces = $derived(board(world.log, world.run).filter(p => !p.host))
+  const toggle = (name: string) => { const i = f.guests.findIndex(g => sameName(g.name, name)); if (i < 0) f.guests.push({ name, whole: true, from: 0, to: end }); else f.guests.splice(i, 1) }
 
   const run = $derived(world.run.get(f.runId))
   const names = $derived(run?.stations.map(s => stationName(world, s)) ?? [])
@@ -217,6 +222,10 @@
       <label class={['pickfile', reading && 'busy']}><input type="file" accept="image/*" multiple disabled={!!reading} onchange={add} /><span class="btn plain full">{reading || 'Add photos'}</span></label>
       <div role="alert">{#each bad as b}<p class="problem">{b}</p>{/each}</div>
 
+      <h3>Who came?</h3>
+      <Faces {faces} picked={f.guests.map(g => g.name)} onpick={p => toggle(p.name)} onnew={() => adding = true} />
+      {#if adding}<PersonForm {world} onsaved={name => { adding = false; if (!f.guests.some(g => sameName(g.name, name))) toggle(name) }} onclose={() => adding = false} />{/if}
+
       {#if more}
         {#if f.photos.some(p => p.key)}<label class="tick"><input type="checkbox" bind:checked={f.backwards} onchange={place} /> Started at {names[end]}</label>{/if}
         <div class="side three">
@@ -224,14 +233,11 @@
           <label class="field"><span>Hours</span><input type="text" inputmode="numeric" bind:value={f.hours} autocomplete="off" /></label>
           <label class="field"><span>Minutes</span><input type="text" inputmode="numeric" bind:value={f.mins} autocomplete="off" /></label>
         </div>
-        {#each f.guests as g, i}
-          <div class="guest">
-            <div class="who"><label class="field"><span>Guest’s first name</span><input type="text" maxlength="40" autocomplete="off" bind:value={g.name} /></label><button type="button" class="joint" aria-label={`Remove ${g.name || 'this guest'}`} onclick={() => f.guests.splice(i, 1)}>Remove</button></div>
-            <label class="tick"><input type="checkbox" checked={!g.whole} onchange={e => g.whole = !e.currentTarget.checked} /> Only part of it</label>
-            {#if !g.whole}{@render stretch(g, g.name || `Guest ${i + 1}`, () => {})}{/if}
-          </div>
+        {#each f.guests as g (g.name)}
+          <label class="tick"><input type="checkbox" checked={!g.whole} onchange={e => g.whole = !e.currentTarget.checked} /> {g.name} ran only part of it</label>
+          {#if !g.whole}{@render stretch(g, g.name, () => {})}{/if}
         {/each}
-        <div class="row"><button type="button" class="btn plain" onclick={() => f.guests.push({ name: '', whole: true, from: 0, to: end })}>Add a guest</button><button type="button" class="btn plain" onclick={() => { f.parts.push({ from: 0, to: end }); place() }}>Add another stretch</button></div>
+        <button type="button" class="btn plain left" onclick={() => { f.parts.push({ from: 0, to: end }); place() }}>Add another stretch</button>
         <label class="field"><span>Note</span><textarea rows="3" maxlength="2000" bind:value={f.note}></textarea></label>
         {#if base && !asking}<button type="button" class="btn plain left danger" onclick={() => asking = true}>Delete</button>{/if}
       {:else}<button type="button" class="more link" onclick={() => more = true}>More</button>{/if}
@@ -265,7 +271,5 @@
   .photos select { width: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: var(--ink); font-size: 1.0625rem; font-weight: 600; text-overflow: ellipsis }
   .extra { display: grid; gap: 3px; margin-bottom: .8rem } .extra :is(input, button) { width: 100%; min-width: 0; min-height: 48px; padding: 0 .9rem; border: 0; background: var(--soft); color: var(--ink); font-size: 1.0625rem }
   .extra input { border-radius: 14px 14px 6px 6px } .extra button { border-radius: 6px 6px 14px 14px; text-align: left; cursor: pointer }
-  .who { display: grid; grid-template-columns: 1fr auto; gap: 3px; align-items: end } .who input { border-radius: 14px 6px 6px 14px }
-  .guest { display: grid; gap: .3rem }
   progress { width: 100%; height: 10px; accent-color: var(--ink) }
 </style>

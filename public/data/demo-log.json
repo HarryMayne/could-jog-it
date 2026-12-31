@@ -671,5 +671,37 @@
    "runId": "northern-battersea-power-station-edgware",
    "date": "2027-06-06"
   }
+ ],
+ "people": [
+  {
+   "id": "harry",
+   "name": "Harry",
+   "photo": "demo/face-harry.svg",
+   "host": true
+  },
+  {
+   "id": "hal",
+   "name": "Hal",
+   "photo": "demo/face-hal.svg",
+   "host": true
+  },
+  {
+   "id": "sam",
+   "name": "Sam",
+   "photo": "demo/face-sam.svg"
+  },
+  {
+   "id": "priya",
+   "name": "Priya",
+   "photo": "demo/face-priya.svg"
+  },
+  {
+   "id": "mia",
+   "name": "Mia"
+  },
+  {
+   "id": "ben",
+   "name": "Ben"
+  }
  ]
 }

@@ -1,31 +1,25 @@
 <script lang="ts">
-  // The designed route on a plain sketch map, with the Tube lines nearby in grey for bearings.
+  // The designed route in small, over London's parks and river. All of it is a link to the big view.
   import type { World } from '../data'
+  import { RouteView } from '../route/engine'
+  import { loadWide } from '../route/streets'
   import type { Run } from '../types'
-  import { lineStyle, runName, stName } from './helpers'
+  import { lineStyle, runName } from './helpers'
   let { world, run, route }: { world: World; run: Run; route: [number, number][] } = $props()
-  const v = $derived.by(() => {
-    const stops = run.stations.map(id => world.station.get(id)!), pts = [...route, ...stops.map(s => [s.lat, s.lon] as [number, number])]
-    let s = 90, n = -90, w = 180, e = -180
-    for (const [a, o] of pts) { s = Math.min(s, a); n = Math.max(n, a); w = Math.min(w, o); e = Math.max(e, o) }
-    const k = Math.cos((s + n) / 2 * Math.PI / 180), W = 400, pad = 44, gw = Math.max((e - w) * k, 1e-4), gh = Math.max(n - s, 1e-4)
-    const H = Math.max(190, Math.min(380, (W - 2 * pad) * gh / gw + 2 * pad)), z = Math.min((W - 2 * pad) / gw, (H - 2 * pad) / gh)
-    const xy = (a: number, o: number): [number, number] => [W / 2 + (o - (w + e) / 2) * k * z, H / 2 - (a - (s + n) / 2) * z]
-    const d = (ps: [number, number][]) => ps.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')
-    const near = world.net.lines.flatMap(l => l.edges).map(ed => ed.map(id => { const q = world.station.get(id)!; return xy(q.lat, q.lon) })).filter(ed => ed.some(([x, y]) => x > -80 && x < W + 80 && y > -80 && y < H + 80)).map(d).join('')
-    return { W, H, path: d(route.map(([a, o]) => xy(a, o))), near, dots: stops.map(q => ({ id: q.id, p: xy(q.lat, q.lon) })) }
+  let canvas = $state<HTMLCanvasElement>()
+  // As tall as the route wants, within reason.
+  const shape = $derived.by(() => { let s = 90, n = -90, w = 180, e = -180; for (const [a, o] of route) { s = Math.min(s, a); n = Math.max(n, a); w = Math.min(w, o); e = Math.max(e, o) } return Math.max(.85, Math.min(1.65, (e - w) * .62 / Math.max(n - s, 1e-5))) })
+  $effect(() => {
+    if (!canvas || route.length < 2) return
+    const v = new RouteView(canvas, { route, stops: run.stations.map(s => world.station.get(s)!), inset: { top: 48, right: 46, bottom: 84, left: 46 }, still: true })
+    let on = true; const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); loadWide().then(d => { if (on) v.setWide(d) }).catch(() => {}) } }, { rootMargin: '300px' }); io.observe(canvas)
+    return () => { on = false; io.disconnect(); v.destroy() }
   })
 </script>
-<svg viewBox="0 0 {v.W} {v.H}" role="img" aria-label="Sketch of the route, {runName(world, run)}" style={lineStyle(world.line.get(run.line)!)}>
-  <path class="near" d={v.near} /><path class="under" d={v.path} /><path class="route" d={v.path} />
-  {#each v.dots as { p }}<circle cx={p[0]} cy={p[1]} r={v.dots.length > 20 ? 3.5 : 5} />{/each}
-  {#each [v.dots[0], v.dots[v.dots.length - 1]] as { id, p }, i}
-    <text x={Math.max(8, Math.min(v.W - 8, p[0]))} y={p[1] + (p[1] > v.dots[i ? 0 : v.dots.length - 1].p[1] ? 24 : -14)} text-anchor={p[0] < 110 ? 'start' : p[0] > v.W - 110 ? 'end' : 'middle'}>{stName(world, id)}</text>{/each}
-</svg>
+<a href="#/route/{encodeURIComponent(run.id)}" aria-label="Look closer at the route, {runName(world, run)}" style="{lineStyle(world.line.get(run.line)!)};aspect-ratio:{shape}"><canvas bind:this={canvas} aria-hidden="true"></canvas><span class="btn plain">Look closer</span></a>
 <style>
-  svg { display: block; width: 100%; height: auto; background: var(--page) }
-  path { fill: none; stroke-linejoin: round; stroke-linecap: round }
-  .near { stroke: var(--unrun); stroke-width: 2; opacity: .7 } .under { stroke: var(--card); stroke-width: 9 } .route { stroke: var(--line); stroke-width: 4.5 }
-  circle { fill: var(--card); stroke: var(--ink); stroke-width: 2.5 }
-  text { font: 600 14px var(--body); fill: var(--ink); paint-order: stroke; stroke: var(--page); stroke-width: 5px; stroke-linejoin: round }
+  a { position: relative; display: block; width: 100%; border-radius: inherit; background: light-dark(var(--soft), var(--page)) }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+  .btn { position: absolute; right: 12px; bottom: 12px; min-height: 44px; background: light-dark(var(--page), var(--soft)); color: var(--ink) }
+  a:active .btn { scale: .96 } a:focus-visible { outline-offset: -4px }
 </style>

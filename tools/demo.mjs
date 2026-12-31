@@ -25,6 +25,13 @@ function draw(file, color) {
   writeFileSync(`public/demo/${file}`, `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${pale}"/>${SCENES[bit(24, 4)](scene, n >>> 10)}${people}</svg>`)
   return { src: `demo/${file}`, w: W, h: H }
 }
+/** One person, for the board. */
+function face(name, line) {
+  const color = lines.get(line).color, n = hash(name), r = 128 + n % 12, x = 300, y = 262 + (n >>> 5) % 20, file = `face-${name.toLowerCase()}.svg`
+  const black = rgb(color).every(x => x < 40)
+  writeFileSync(`public/demo/${file}`, `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600"><rect width="600" height="600" fill="${mix(color, 26, '#ffffff')}"/><g fill="${black ? '#50535c' : mix(color, 82, '#101319')}"><circle cx="${x}" cy="${y}" r="${r}"/><path d="M${x - 250} 640C${x - 250} ${y + 250} ${x - 150} ${y + 172} ${x} ${y + 172}S${x + 250} ${y + 250} ${x + 250} 640z"/></g></svg>`)
+  return `demo/${file}`
+}
 rmSync('public/demo', { recursive: true, force: true }); mkdirSync('public/demo', { recursive: true })
 /** photos: 'all' or station ids; extra: after which station, caption or ''. Loose photos sit in the log between the stations they were taken between. */
 function entry(runId, date, o) {
@@ -45,6 +52,9 @@ const log = { version: 1, entries: [
   entry('windrush-highbury-and-islington-west-croydon', '2027-03-14', { km: 28.4, minutes: 197, guests: [{ name: 'Priya', from: 0, to: 6 }], skip: ['haggerston', 'rotherhithe', 'penge-west'], captions: { wapping: 'Wapping High Street' }, extra: { wapping: '' } }),
   entry('victoria-brixton-walthamstow-central', '2027-04-18', { km: 24.6, minutes: 171, guests: [{ name: 'Theo', from: 0, to: 5 }, { name: 'Sam', from: 8, to: 15 }], skip: ['pimlico', 'warren-street', 'euston', 'highbury-and-islington', 'blackhorse-road'], extra: { 'green-park': 'Theo stopped here', 'seven-sisters': '' }, note: 'Dry all day. We ran through Green Park and stopped for lunch at Seven Sisters.' }),
   entry('northern-battersea-power-station-edgware', '2027-05-09', { km: 13.1, minutes: 88, done: [[0, 10]], skip: ['nine-elms', 'goodge-street'], note: 'Stopped at Camden Town.' }),
-], planned: [{ runId: 'district-earls-court-kensington-olympia', date: '2027-05-23' }, { runId: 'northern-battersea-power-station-edgware', date: '2027-06-06' }] }
+], planned: [{ runId: 'district-earls-court-kensington-olympia', date: '2027-05-23' }, { runId: 'northern-battersea-power-station-edgware', date: '2027-06-06' }], people: [
+  { id: 'harry', name: 'Harry', photo: face('Harry', 'victoria'), host: true }, { id: 'hal', name: 'Hal', photo: face('Hal', 'central'), host: true },
+  { id: 'sam', name: 'Sam', photo: face('Sam', 'district') }, { id: 'priya', name: 'Priya', photo: face('Priya', 'metropolitan') }, { id: 'mia', name: 'Mia' }, { id: 'ben', name: 'Ben' },
+] }
 for (const e of log.entries) for (const p of e.photos) if (p.station && !runs.get(e.runId).stations.includes(p.station)) throw p
 writeFileSync('public/data/demo-log.json', JSON.stringify(log, null, 1)); console.log(log.entries.map(e => `${e.id} ${e.photos.length}`).join('\n'))

@@ -5,11 +5,11 @@
   import { progress } from '../lib/progress'
   import DemoBar from '../lib/ui/DemoBar.svelte'
   import Gpx from '../lib/ui/Gpx.svelte'
-  import { cleanName, cleanStretch, lineName, lineStyle, longDate, plannedDate, share, stretch } from '../lib/ui/helpers'
+  import { cleanName, cleanStretch, lineName, lineStyle, list, longDate, plannedDate, share, stretch } from '../lib/ui/helpers'
   import TubeMap from '../lib/map/TubeMap.svelte'
   import Sheet, { type Inset } from '../lib/ui/Sheet.svelte'
   let { world, id, query }: { world: World; id: string; query: URLSearchParams } = $props()
-  const run = $derived(world.run.get(id)), name = $derived(cleanName(query.get('name'))), bit = $derived(run ? cleanStretch(run, query.get('from'), query.get('to')) : [0, 0] as [number, number])
+  const run = $derived(world.run.get(id)), names = $derived(list([...new Set(query.getAll('name').map(cleanName).filter(Boolean))].slice(0, 12))), bit = $derived(run ? cleanStretch(run, query.get('from'), query.get('to')) : [0, 0] as [number, number])
   const line = $derived(run && world.line.get(run.line)!), date = $derived(run && plannedDate(world, run.id))
   const where = $derived(run ? stretch(world, run, ...bit) : '')
   // Only their stretch is coloured in on the map.
@@ -27,7 +27,7 @@
     <Sheet bind:inset label="Invitation"><div class="pad">
       {#if run && line}
         <article class="on-line" style={lineStyle(line)}>
-          <h1>{name ? `${name}, run` : 'Run'} {where} with us</h1>
+          <h1>{names ? `${names}, run` : 'Run'} {where} with us</h1>
           {#if date}<p class="when">{longDate(date)}</p>{/if}
           <div class="row"><button class="btn" onclick={yes}>{said || 'Send a yes'}</button>{#await geo then has}{#if has}<Gpx id={run.id} />{/if}{/await}</div>
         </article>

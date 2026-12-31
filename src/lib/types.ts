@@ -23,4 +23,7 @@ export interface Entry {
   photos: Photo[]
 }
 export interface Planned { runId: string; date: string }
-export interface Log { version: 1; entries: Entry[]; planned: Planned[] }
+/** Someone on the board. Entries know guests by name, so names are how the two meet. */
+export interface Person { id: string; name: string; photo?: string; host?: boolean }
+/** No `people` means nobody has edited the board yet: see GUESTS in config.ts. */
+export interface Log { version: 1; entries: Entry[]; planned: Planned[]; people?: Person[] }

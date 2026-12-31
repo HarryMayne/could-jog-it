@@ -1,6 +1,7 @@
 // Reading, checking and merging log.json. The file is public and hand-editable, so nothing in it is trusted.
 import { EMPTY } from '../data'
-import type { Entry, Guest, Log, Network, Photo, Planned, Run } from '../types'
+import { sameName, startPeople } from '../people'
+import type { Entry, Guest, Log, Network, Person, Photo, Planned, Run } from '../types'
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,150}$/
 const SRC = /^(photos\/[A-Za-z0-9][A-Za-z0-9_-]{0,150}\/\d{1,5}\.jpg|demo\/[\w./-]+|data:image\/(jpeg|png|webp|svg\+xml)[;,].*)$/s
@@ -46,6 +47,16 @@ export function cleanEntry(x: any, runs: Map<string, Run>): Entry | null {
   if (note) e.note = note
   return e
 }
+const FACE = /^(people\/[A-Za-z0-9][A-Za-z0-9_-]{0,150}\.jpg|demo\/[\w./-]+|data:image\/(jpeg|png|webp|svg\+xml)[;,].*)$/s
+export function cleanPeople(x: unknown): Person[] {
+  const out: Person[] = []
+  for (const p of list(x).slice(0, 500)) {
+    const name = cleanText(p?.name, 40)
+    if (!name || typeof p.id !== 'string' || !ID.test(p.id) || out.some(o => o.id === p.id || sameName(o.name, name))) continue
+    out.push({ id: p.id, name, ...(typeof p.photo === 'string' && FACE.test(p.photo) && !p.photo.includes('..') && { photo: p.photo }), ...(p.host === true && { host: true }) })
+  }
+  return out
+}
 export function cleanLog(x: any, net: Network): Log {
   const runs = new Map(net.runs.map(r => [r.id, r]))
   const seen = new Set<string>()
@@ -53,6 +64,7 @@ export function cleanLog(x: any, net: Network): Log {
     version: 1,
     entries: list(x?.entries).flatMap(e => { const c = cleanEntry(e, runs); if (!c || seen.has(c.id)) return []; seen.add(c.id); return [c] }),
     planned: list(x?.planned).flatMap((p): Planned[] => runs.has(p?.runId) && isDate(p?.date) ? [{ runId: p.runId, date: p.date }] : []),
+    ...(Array.isArray(x?.people) && { people: cleanPeople(x.people) }),
   }
 }
 
@@ -129,6 +141,24 @@ export function setPlan(raw: RawLog, runId: string, date: string | null): Change
   const planned = raw.planned.filter(p => p?.runId !== runId)
   if (date) planned.push({ runId, date })
   return { log: { ...raw, planned }, files: [], remove: [] }
+}
+/** Put someone on the board, or give them a new photo. `hash` names the file, so a new photo never shows an old cached one. */
+export function putPerson(raw: RawLog, who: { name: string; host?: boolean }, hash?: string): Change {
+  const people: any[] = [...raw.people as any[] ?? startPeople()], name = cleanText(who.name, 40), at = people.findIndex(p => sameName(String(p?.name ?? ''), name))
+  const slug = name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'guest'
+  let id = slug; for (let n = 2; at < 0 && people.some(p => p?.id === id); n++) id = `${slug}-${n}`
+  const was = at < 0 ? { id, name, ...(who.host && { host: true }) } : people[at], photo = hash && `people/${was.id}-${hash}.jpg`
+  const now = { ...was, ...(photo && { photo }) }
+  if (at < 0) people.push(now); else people[at] = now
+  return { log: { ...raw, people }, files: photo ? [{ path: photo, key: 'face' }] : [], remove: photo && was.photo?.startsWith('people/') && was.photo !== photo ? [was.photo] : [] }
+}
+/** Off the board, or only without their photo. Runs they came on still name them. */
+export function dropPerson(raw: RawLog, name: string, onlyPhoto: boolean): Change {
+  const people: any[] = raw.people as any[] ?? startPeople(), is = (p: any) => sameName(String(p?.name ?? ''), name), gone = people.filter(is)
+  return {
+    log: { ...raw, people: onlyPhoto ? people.map(p => { if (!is(p)) return p; const { photo: _, ...rest } = p; return rest }) : people.filter(p => !is(p)) }, files: [],
+    remove: gone.flatMap(p => typeof p.photo === 'string' && p.photo.startsWith('people/') ? [p.photo] : []),
+  }
 }
 export function newEntryId(date: string, runId: string) {
   const abc = 'abcdefghjkmnpqrstuvwxyz23456789', out: string[] = []

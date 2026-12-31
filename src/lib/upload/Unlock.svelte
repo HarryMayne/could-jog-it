@@ -5,7 +5,7 @@
   let { vault, onopen, oncancel, notice = '' }: { vault: Vault; onopen: (token: string) => void; oncancel: () => void; notice?: string } = $props()
   let password = $state(''), remember = $state(false), show = $state(false), busy = $state(false), error = $state('')
   async function submit(e: SubmitEvent) {
-    e.preventDefault(); if (busy) return
+    e.preventDefault(); e.stopPropagation(); if (busy) return
     if (!password.trim()) { error = 'Type the password first.'; return }
     busy = true; error = ''
     try { const t = await signIn(vault, password, remember); password = ''; onopen(t) } catch (x) { error = say(x) } finally { busy = false }

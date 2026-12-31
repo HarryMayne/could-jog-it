@@ -6,6 +6,7 @@
   const pages: Record<string, () => Promise<any>> = {
     join: () => import('./pages/Join.svelte'), add: () => import('./pages/Add.svelte'),
     card: () => import('./pages/Card.svelte'), poster: () => import('./pages/Poster.svelte'),
+    route: () => import('./pages/Route.svelte'),
   }
   // Marking a run done, or a newer log arriving, replaces `world.log`, and every page follows.
   let newer: Log | undefined, set = (l: Log) => { newer = l }

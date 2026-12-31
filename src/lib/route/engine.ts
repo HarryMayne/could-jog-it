@@ -1,0 +1,346 @@
+// Draws one run's route over its streets, on a single canvas. The streets are painted once into square
+// tiles, a few per frame, so moving about only ever copies pictures and draws the line and the names.
+import { nearest, spots, track, wx, wy, worldMetres, type LatLon, type Track } from './geo'
+import type { Area, Box, Streets, Way, Wide } from './streets'
+
+export interface Stop { id: string; name: string; lat: number; lon: number }
+export interface Inset { top: number; right: number; bottom: number; left: number }
+interface Options { route: LatLon[]; stops: Stop[]; km?: number; inset: Inset; still?: boolean; onview?: (v: { fit: boolean; in: boolean; out: boolean }) => void }
+interface Cam { x: number; y: number; z: number }
+interface Pin { id: string; name: string; x: number; y: number; tx: number; ty: number; far: boolean; end: string; rank: number; w: number }
+interface Name { x: number; y: number; a: number; on: boolean; text: string; w: number; side: number }
+
+const T = 512, MAX = 18.5, FONT = '"Google Sans Flex", system-ui, sans-serif'
+const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x))
+const ease = (t: number) => 1 - (1 - t) ** 3
+const hit = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
+/** Real widths in metres, drawn a bit generously, and the zoom each kind of way first shows at. */
+const ROAD = [17, 13, 9.5, 5, 0, 0], LEAST = [1.6, 1.2, .9, .8, 0, 0], FROM = [9, 11, 13, 14, 14, 14, 8, 13]
+
+export class RouteView {
+  private ctx: CanvasRenderingContext2D; private t: Track; private pins: Pin[]; private cam: Cam = { x: .5, y: .35, z: 10 }; private w = 0; private h = 0; private dpr = 1
+  private box: Box; private mpw: number; private streets: Streets | null = null; private wide: Wide | null = null; private inset: Inset
+  private tiles = new Map<string, { c: HTMLCanvasElement; used: number }>(); private spare: HTMLCanvasElement[] = []; private frameNo = 0
+  private css = {} as Record<'page' | 'soft' | 'ink' | 'muted' | 'unrun' | 'river' | 'line' | 'edge' | 'road' | 'path' | 'onLine' | 'focus', string>; private park = ''; private dark = false
+  private raf = 0; private last = 0; private dead = false; private off: (() => void)[] = []; private atFit = true
+  private fly: { t0: number; ms: number; a: Cam; b: Cam } | null = null; private vel = { x: 0, y: 0 }; private wheel: { z: number; x: number; y: number } | null = null; private busy = 0
+  private widths = new Map<string, number>(); private names = new Map<Way, { k: number; s: Name[] }>(); private grid = new Map<string, number[]>(); private cell = 0; private hot: string | null = null
+  private still = matchMedia('(prefers-reduced-motion: reduce)')
+
+  constructor(private canvas: HTMLCanvasElement, private o: Options) {
+    this.ctx = canvas.getContext('2d')!; this.inset = o.inset
+    this.t = track(o.route, o.km); this.mpw = worldMetres(o.route[0][0])
+    const all = o.stops, first = all[0].id, end = all[all.length - 1].id, seen = new Set<string>()
+    this.pins = all.filter(s => !seen.has(s.id) && seen.add(s.id)).map((s, i) => {
+      const x = wx(s.lon), y = wy(s.lat), q = nearest(this.t, x, y)
+      return { id: s.id, name: s.name, x, y, tx: q.x, ty: q.y, far: q.d * this.mpw > 22, end: s.id === first ? first === end ? 'Start and finish' : 'Start' : s.id === end ? 'Finish' : '', rank: s.id === first || s.id === end ? -1 : i, w: 0 }
+    }).sort((a, b) => a.rank - b.rank)
+    const b: Box = [1, 1, 0, 0], add = (x: number, y: number) => { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y) }
+    for (let i = 0; i < this.t.n; i++) add(this.t.p[i * 2], this.t.p[i * 2 + 1])
+    for (const p of this.pins) if (p.far) add(p.x, p.y)
+    this.box = b
+    // Which bits of the route pass near a point, for telling the streets on it from the ones beside it.
+    this.cell = 80 / this.mpw
+    for (let i = 0; i < this.t.n - 1; i++) { const p = this.t.p, c = this.cell, x0 = Math.min(p[i * 2], p[i * 2 + 2]), x1 = Math.max(p[i * 2], p[i * 2 + 2]), y0 = Math.min(p[i * 2 + 1], p[i * 2 + 3]), y1 = Math.max(p[i * 2 + 1], p[i * 2 + 3]); for (let x = Math.floor(x0 / c); x <= Math.floor(x1 / c); x++) for (let y = Math.floor(y0 / c); y <= Math.floor(y1 / c); y++) { const k = x + ' ' + y, l = this.grid.get(k); if (l) l.push(i); else this.grid.set(k, [i]) } }
+    this.colours()
+    const mq = matchMedia('(prefers-color-scheme: dark)'), flip = () => { this.colours(); this.clear(); this.wake() }; mq.addEventListener('change', flip); this.off.push(() => mq.removeEventListener('change', flip))
+    const ro = new ResizeObserver(() => this.size()); ro.observe(canvas); this.off.push(() => ro.disconnect())
+    document.fonts.load(`600 14px ${FONT}`).finally(() => { if (!this.dead) { this.widths.clear(); this.names.clear(); for (const p of this.pins) p.w = 0; this.wake() } })
+    this.size(); if (!o.still) this.listen()
+  }
+  destroy() { this.dead = true; cancelAnimationFrame(this.raf); for (const f of this.off) f(); this.clear(); this.spare = [] }
+  setStreets(s: Streets) { this.streets = s; this.clear(); this.wake() }
+  setWide(s: Wide) { this.wide = s; this.clear(); this.wake() }
+  setInset(i: Inset) { this.inset = i; if (this.atFit) this.cam = this.fitCam(); this.wake() }
+
+  private colours() {
+    const el = this.canvas, was = el.style.color, read = (v: string) => { el.style.color = v; return getComputedStyle(el).color }
+    this.dark = matchMedia('(prefers-color-scheme: dark)').matches
+    this.css = { page: read('var(--page)'), soft: read('var(--soft)'), ink: read('var(--ink)'), muted: read('var(--muted)'), unrun: read('var(--unrun)'), river: read('var(--river)'), line: read('var(--line)'), onLine: read('var(--on-line)'), focus: read('var(--focus)'), road: read(this.dark ? 'color-mix(in srgb, var(--unrun) 62%, var(--soft))' : 'var(--page)'), path: read(`color-mix(in srgb, var(--muted) ${this.dark ? 48 : 60}%, var(--page))`), edge: read(`color-mix(in srgb, var(--line) ${this.dark ? 62 : 58}%, var(--ink))`) }
+    el.style.color = was; this.park = this.dark ? '#1c2b22' : '#e2f1dd'   // the main map's parks
+  }
+  private clear() { for (const t of this.tiles.values()) this.spare.push(t.c); this.tiles.clear() }
+  private size() {
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight; if (!w || !h) return
+    this.w = w; this.h = h; this.dpr = Math.min(3, devicePixelRatio || 1); this.canvas.width = Math.round(w * this.dpr); this.canvas.height = Math.round(h * this.dpr)
+    if (this.atFit) this.cam = this.fitCam()
+    // Drawn at once: resizing wipes the canvas, and waiting a frame would show it blank.
+    this.draw(performance.now()); this.wake()
+  }
+  wake() { if (!this.raf && !this.dead) this.raf = requestAnimationFrame(t => { this.raf = 0; this.step(t) }) }
+
+  // Where the map is
+  private k(z = this.cam.z) { return T * 2 ** z }
+  private fitCam(): Cam {
+    const b = this.box, i = this.inset, w = Math.max(60, this.w - i.left - i.right), h = Math.max(60, this.h - i.top - i.bottom)
+    const z = Math.min(16.5, Math.log2(Math.min(w / Math.max(b[2] - b[0], 1e-9), h / Math.max(b[3] - b[1], 1e-9)) / T)), k = this.k(z)
+    return { x: (b[0] + b[2]) / 2 - (i.left - i.right) / 2 / k, y: (b[1] + b[3]) / 2 - (i.top - i.bottom) / 2 / k, z }
+  }
+  private least() { return this.fitCam().z - .6 }
+  private keep(c: Cam): Cam { const b = this.box, m = 60 / this.k(c.z); return { x: clamp(c.x, b[0] - m, b[2] + m), y: clamp(c.y, b[1] - m, b[3] + m), z: clamp(c.z, this.least(), MAX) } }
+  /** The same place stays under (x, y) while the zoom changes. */
+  private about(c: Cam, z: number, x: number, y: number): Cam { z = clamp(z, this.least(), MAX); const d = 1 / this.k(c.z) - 1 / this.k(z); return this.keep({ x: c.x + (x - this.w / 2) * d, y: c.y + (y - this.h / 2) * d, z }) }
+  private to(b: Cam, ms = 380) { this.vel = { x: 0, y: 0 }; this.wheel = null; if (this.still.matches) { this.cam = b; this.fly = null } else this.fly = { t0: performance.now(), ms, a: { ...this.cam }, b }; this.wake() }
+  private get aim() { return this.fly?.b ?? this.cam }
+  private free() { this.atFit = false }
+  fit() { this.atFit = true; this.hot = null; this.to(this.fitCam(), 600) }
+  /** Zooms about a point, or about the middle of the part of the map nothing covers. */
+  zoom(by: number, x?: number, y?: number) { const i = this.inset; this.free(); this.to(this.about(this.aim, this.aim.z + by, x ?? (this.w + i.left - i.right) / 2, y ?? (this.h + i.top - i.bottom) / 2)) }
+  pan(dx: number, dy: number) { this.free(); const k = this.k(this.aim.z); this.to(this.keep({ ...this.aim, x: this.aim.x + dx / k, y: this.aim.y + dy / k }), 260) }
+  show(id: string) {
+    const p = this.pins.find(q => q.id === id); if (!p) return
+    this.free(); this.hot = id; const z = Math.max(15.6, this.aim.z), i = this.inset, k = this.k(z)
+    this.to(this.keep({ x: p.x - (i.left - i.right) / 2 / k, y: p.y - (i.top - i.bottom) / 2 / k, z }), 700)
+  }
+
+  private listen() {
+    const c = this.canvas, ptr = new Map<number, { x: number; y: number }>(); let moved = false, multi = false, lastTap = { t: -1e9, x: 0, y: 0 }, slide: { y: number; x: number; y0: number; z: number } | null = null, x0 = 0, y0 = 0, t = 0
+    const on = <K extends keyof HTMLElementEventMap>(n: K, f: (e: HTMLElementEventMap[K]) => void, o?: AddEventListenerOptions) => { c.addEventListener(n, f, o); this.off.push(() => c.removeEventListener(n, f)) }
+    const at = (e: MouseEvent) => { const r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } }
+    on('pointerdown', e => {
+      if (e.button) return
+      const q = at(e); try { c.setPointerCapture(e.pointerId) } catch { /* the pointer has already gone */ }
+      ptr.set(e.pointerId, q); this.fly = null; this.wheel = null; this.vel = { x: 0, y: 0 }; t = e.timeStamp
+      if (ptr.size === 1) { moved = multi = false; x0 = q.x; y0 = q.y; slide = e.timeStamp - lastTap.t < 320 && Math.hypot(q.x - lastTap.x, q.y - lastTap.y) < 36 ? { x: q.x, y0: q.y, y: q.y, z: this.cam.z } : null } else { multi = true; slide = null }
+    })
+    on('pointermove', e => {
+      const was = ptr.get(e.pointerId), q = at(e)
+      if (!was) { if (e.pointerType === 'mouse') c.style.cursor = this.under(q.x, q.y) ? 'pointer' : ''; return }
+      if (!moved && Math.hypot(q.x - x0, q.y - y0) < (e.pointerType === 'mouse' ? 3 : 7) && ptr.size === 1) return
+      if (!moved) { moved = true; if (ptr.size === 1) { ptr.set(e.pointerId, q); if (slide) slide.y0 = q.y; t = e.timeStamp; return } }
+      this.free()
+      if (ptr.size === 1 && slide) this.cam = this.about(this.cam, slide.z + (q.y - slide.y0) / 90, slide.x, slide.y)   // tap, then hold and slide: zoom with one thumb
+      else if (ptr.size === 1) {
+        const dx = q.x - was.x, dy = q.y - was.y, k = this.k(), dt = Math.max(1, e.timeStamp - t); t = e.timeStamp
+        this.cam = this.keep({ ...this.cam, x: this.cam.x - dx / k, y: this.cam.y - dy / k }); const m = Math.min(1, dt / 40); this.vel = { x: this.vel.x * (1 - m) + dx / dt * m, y: this.vel.y * (1 - m) + dy / dt * m }
+      } else if (ptr.size === 2) {
+        const o = [...ptr].find(([id]) => id !== e.pointerId)![1], d0 = Math.hypot(was.x - o.x, was.y - o.y), d1 = Math.hypot(q.x - o.x, q.y - o.y), k = this.k()
+        const mid = { x: (was.x + o.x) / 2, y: (was.y + o.y) / 2 }; this.cam = { ...this.cam, x: this.cam.x - (q.x - was.x) / 2 / k, y: this.cam.y - (q.y - was.y) / 2 / k }
+        this.cam = this.about(this.cam, this.cam.z + Math.log2(Math.max(10, d1) / Math.max(10, d0)), mid.x + (q.x - was.x) / 2, mid.y + (q.y - was.y) / 2)
+      }
+      ptr.set(e.pointerId, q); this.busy = performance.now(); this.wake()
+    })
+    const up = (e: PointerEvent) => {
+      if (!ptr.delete(e.pointerId)) return
+      if (ptr.size) { this.vel = { x: 0, y: 0 }; return }
+      if (e.type === 'pointercancel') { this.vel = { x: 0, y: 0 }; return }
+      if (moved) { if (multi || slide || e.timeStamp - t > 60 || this.still.matches) this.vel = { x: 0, y: 0 }; lastTap.t = -1e9; this.wake(); return }
+      if (multi) { this.zoom(-1, x0, y0); return }
+      if (slide) { lastTap.t = -1e9; this.zoom(e.shiftKey ? -1 : 1.2, x0, y0); return }
+      const q = at(e), id = this.under(q.x, q.y); if (id) { this.show(id); lastTap.t = -1e9 } else { this.hot = null; lastTap = { t: e.timeStamp, ...q }; this.wake() }
+    }
+    on('pointerup', up); on('pointercancel', up)
+    on('wheel', e => {
+      e.preventDefault(); const q = at(e), d = e.deltaY * (e.deltaMode === 1 ? 24 : e.deltaMode === 2 ? 400 : 1) * (e.ctrlKey ? .012 : .0032)
+      this.free(); const from = this.wheel?.z ?? this.aim.z; this.fly = null; this.vel = { x: 0, y: 0 }; this.wheel = { z: clamp(from - clamp(d, -.8, .8), this.least(), MAX), ...q }; this.busy = performance.now(); this.wake()
+    }, { passive: false })
+  }
+  private under(x: number, y: number) {
+    let best = 24, id = ''; for (const p of this.pins) { const [a, b] = this.xy(p.x, p.y), d = Math.hypot(a - x, b - y); if (d < best) { best = d; id = p.id } }
+    return id || this.labels.find(l => x > l.box[0] && x < l.box[2] && y > l.box[1] && y < l.box[3])?.id || ''
+  }
+  private labels: { id: string; box: Box }[] = []
+
+  private step(now: number) {
+    const dt = clamp(now - this.last, 1, 40); this.last = now; let more = false
+    if (this.fly) {
+      const { a, b, t0, ms } = this.fly, f = clamp((now - t0) / ms, 0, 1), e = ease(f), z = a.z + (b.z - a.z) * e
+      // A zoom has one point that stays still. Steering by it keeps the move straight on screen.
+      const q = Math.abs(b.z - a.z) < .02 ? e : (2 ** -z - 2 ** -a.z) / (2 ** -b.z - 2 ** -a.z)
+      this.cam = { x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q, z }; if (f < 1) more = true; else { this.cam = b; this.fly = null }
+    } else if (this.wheel) {
+      const g = this.wheel, left = g.z - this.cam.z, z = Math.abs(left) < .004 || this.still.matches ? g.z : this.cam.z + left * (1 - Math.exp(-dt / 55))
+      this.cam = this.about(this.cam, z, g.x, g.y); if (z === g.z) this.wheel = null; else more = true
+    } else if (Math.hypot(this.vel.x, this.vel.y) > .02) {
+      const k = this.k(), f = Math.exp(-dt / 280); this.cam = this.keep({ ...this.cam, x: this.cam.x - this.vel.x * dt / k, y: this.cam.y - this.vel.y * dt / k }); this.vel.x *= f; this.vel.y *= f; more = true
+    }
+    if (this.draw(now) || more) this.wake()
+    if (this.o.onview) { const v = { fit: this.atFit, in: this.aim.z < MAX - .01, out: this.aim.z > this.least() + .01 }; if (v.fit !== this.said?.fit || v.in !== this.said.in || v.out !== this.said.out) this.o.onview(this.said = v) }
+  }
+  private said?: { fit: boolean; in: boolean; out: boolean }
+
+  // Drawing
+  private xy(x: number, y: number): [number, number] { const k = this.k(); return [(x - this.cam.x) * k + this.w / 2, (y - this.cam.y) * k + this.h / 2] }
+  /** True when there is more to paint. */
+  private draw(now: number) {
+    const { ctx, dpr } = this; this.frameNo++
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = this.dark ? this.css.page : this.css.soft; ctx.fillRect(0, 0, this.canvas.width, this.canvas.height)
+    const more = this.ground(now)
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); this.route(); this.words()
+    return more
+  }
+  private ground(now: number) {
+    if (!this.streets && !this.wide) return false
+    const { ctx, dpr, w, h } = this, L = Math.max(0, Math.ceil(this.cam.z - .35)), kt = this.k() / 2 ** L, n = 2 ** L
+    const ox = w / 2 - this.cam.x * this.k(), oy = h / 2 - this.cam.y * this.k()
+    const x0 = Math.floor(-ox / kt), x1 = Math.floor((w - ox) / kt), y0 = Math.floor(-oy / kt), y1 = Math.floor((h - oy) / kt)
+    // Mid-gesture, spend less of each frame on new tiles.
+    const until = performance.now() + (now - this.busy < 120 || this.fly ? 5 : 12); let left = false, made = 0
+    const want: [number, number][] = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x >= 0 && y >= 0 && x < n && y < n) want.push([x, y])
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; want.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy))
+    for (const [x, y] of want) {
+      const key = `${L}/${x}/${y}`; let t = this.tiles.get(key)
+      if (!t) { if (this.o.still || !made || performance.now() < until) { t = { c: this.paint(L, x, y), used: 0 }; this.tiles.set(key, t); made++ } else left = true }
+      const px = (v: number, o: number) => Math.round((o + v * kt) * dpr), X = px(x, ox), Y = px(y, oy), W = px(x + 1, ox) - X, H = px(y + 1, oy) - Y
+      if (t) { t.used = this.frameNo; ctx.drawImage(t.c, X, Y, W, H); continue }
+      // Until it is ready, borrow the picture from another zoom.
+      let found = false
+      for (let up = 1; up <= 5 && !found && L - up >= 0; up++) { const s = 2 ** up, p = this.tiles.get(`${L - up}/${Math.floor(x / s)}/${Math.floor(y / s)}`); if (p) { const c = p.c.width / s; ctx.drawImage(p.c, (x % s) * c, (y % s) * c, c, c, X, Y, W, H); p.used = this.frameNo; found = true } }
+      if (!found) for (let i = 0; i < 4; i++) { const p = this.tiles.get(`${L + 1}/${x * 2 + i % 2}/${y * 2 + (i >> 1)}`); if (p) { ctx.drawImage(p.c, X + (i % 2) * W / 2, Y + (i >> 1) * H / 2, W / 2, H / 2); p.used = this.frameNo } }
+    }
+    const cap = Math.max(20, want.length * 2 + 6)
+    if (this.tiles.size > cap) for (const [key, t] of [...this.tiles].sort((a, b) => a[1].used - b[1].used).slice(0, this.tiles.size - cap)) if (t.used !== this.frameNo) { this.tiles.delete(key); if (this.spare.length < 6) this.spare.push(t.c) }
+    return left
+  }
+  private paint(L: number, tx: number, ty: number) {
+    const size = T * Math.min(2, Math.max(1, Math.ceil(this.dpr))), c = this.spare.pop() ?? document.createElement('canvas'); c.width = c.height = size
+    const g = c.getContext('2d')!, u = size / T, k = size * 2 ** L, ox = tx * size, oy = ty * size, pad = 30 * u, m = 2 ** L * T / this.mpw * u   // m: canvas pixels to a metre
+    const sees = (b: Box) => b[0] * k - ox < size + pad && b[2] * k - ox > -pad && b[1] * k - oy < size + pad && b[3] * k - oy > -pad
+    const add = (p: Float64Array, close = false) => {
+      let lx = p[0] * k - ox, ly = p[1] * k - oy; g.moveTo(lx, ly); const end = p.length - 2
+      for (let i = 2; i <= end; i += 2) { const x = p[i] * k - ox, y = p[i + 1] * k - oy; if (i === end || Math.abs(x - lx) + Math.abs(y - ly) > .8) { g.lineTo(x, y); lx = x; ly = y } }
+      if (close) g.closePath()
+    }
+    const areas = (l: Area[]) => { for (const water of [false, true]) { g.fillStyle = water ? this.css.river : this.park; for (const a of l) if (a.water === water && sees(a.box) && (a.box[2] - a.box[0]) * k > 2) { g.beginPath(); for (const r of a.rings) add(r, true); g.fill('evenodd') } } }
+    const land = this.dark ? this.css.page : this.css.soft; g.fillStyle = land; g.fillRect(0, 0, size, size); g.lineJoin = g.lineCap = 'round'
+    if (this.wide) { areas(this.wide.areas); g.strokeStyle = this.css.river; for (const r of this.wide.rivers) if (sees([r.box[0] - 1e-5, r.box[1] - 1e-5, r.box[2] + 1e-5, r.box[3] + 1e-5])) { g.beginPath(); add(r.p); g.lineWidth = Math.max(r.width > 100 ? 1.5 * u : .8 * u, r.width * m); g.stroke() } }
+    const s = this.streets; if (!s || L < 9) return c
+    // Near the route the detailed parks and water replace the rough ones.
+    if (L >= 12) {
+      g.save()
+      if (this.wide) { g.beginPath(); this.near(g, k, ox, oy, size, s.reach * m); g.strokeStyle = land; g.lineWidth = 2 * s.reach * m; g.stroke() }
+      areas(s.areas); g.restore()
+    }
+    const ways = s.ways.filter(w => L >= FROM[w.c] && sees(w.box))
+    g.strokeStyle = this.css.river; for (const w of ways) if (w.c > 5) { g.beginPath(); add(w.p); g.lineWidth = w.c === 6 ? Math.max(1.2 * u, 10 * m) : Math.max(.7 * u, 2.5 * m); g.stroke() }
+    // Paths go under the roads, so a dashed line never crosses a carriageway.
+    if (L >= 14) for (const steps of [false, true]) {
+      g.beginPath(); for (const w of ways) if (w.c === (steps ? 5 : 4)) add(w.p)
+      g.lineCap = 'butt'; g.strokeStyle = this.dark ? this.css.soft : this.css.page; g.lineWidth = Math.max(2.4 * u, 4 * m); g.stroke()
+      g.strokeStyle = this.css.path; g.setLineDash(steps ? [1.5 * u, 1.5 * u] : [4 * u, 3 * u]); g.lineWidth = steps ? Math.max(3 * u, 3.5 * m) : (L > 15 ? 1.4 : 1) * u; g.stroke(); g.setLineDash([]); g.lineCap = 'round'
+    }
+    const width = (cl: number) => Math.max(LEAST[cl] * u * (L > 12 ? 1.6 : 1), ROAD[cl] * m)
+    for (const edge of [true, false]) for (const cl of [3, 2, 1, 0]) {
+      const fat = width(cl), cased = fat > 3 * u; if (edge && !cased) continue
+      g.beginPath(); for (const w of ways) if (w.c === cl) add(w.p)
+      g.strokeStyle = edge ? this.dark ? this.css.page : this.css.unrun : cased ? this.css.road : this.css.unrun; g.lineWidth = edge ? fat + 2 * u : fat; g.stroke()
+    }
+    return c
+  }
+  /** The bits of the route that matter to one tile, as a path. */
+  private near(g: CanvasRenderingContext2D, k: number, ox: number, oy: number, size: number, reach: number) {
+    const { p, w, n } = this.t; let px = 0, py = 0, open = false, first = true
+    for (let i = 0; i < n; i++) {
+      if (w[i] * k < 1.5) continue
+      const x = p[i * 2] * k - ox, y = p[i * 2 + 1] * k - oy
+      if (!first && Math.min(x, px) < size + reach && Math.max(x, px) > -reach && Math.min(y, py) < size + reach && Math.max(y, py) > -reach) { if (!open) g.moveTo(px, py); g.lineTo(x, y); open = true } else open = false
+      px = x; py = y; first = false
+    }
+  }
+
+  private get lw() { return this.o.still ? this.pins.length > 20 ? 3.6 : 5 : clamp(4 + (this.cam.z - 10) * .85, 4, 9) }
+  private marks: { x: number; y: number; km: number }[] = []
+  private route() {
+    const { ctx, w, h, cam } = this, { p, w: wt, n, at, twice } = this.t, k = this.k(), lw = this.lw, X = w / 2 - cam.x * k, Y = h / 2 - cam.y * k, m = 40
+    // Where the route goes up a street and back down it, the two directions sit side by side.
+    const aside = this.o.still ? 0 : clamp((cam.z - 13.2) / 1.6, 0, 1) * (lw * .5 + 1.4)
+    const seg: number[] = []; let prev = -1   // x0 y0 x1 y1 at0 at1 joined
+    const line = new Path2D(); let open = false, ex = 0, ey = 0
+    for (let i = 0; i < n; i++) {
+      if (wt[i] * k < .6) continue
+      if (prev >= 0) {
+        let ax = p[prev * 2] * k + X, ay = p[prev * 2 + 1] * k + Y, bx = p[i * 2] * k + X, by = p[i * 2 + 1] * k + Y
+        if (Math.min(ax, bx) < w + m && Math.max(ax, bx) > -m && Math.min(ay, by) < h + m && Math.max(ay, by) > -m) {
+          if (aside && twice[prev]) { const l = Math.hypot(bx - ax, by - ay) || 1, nx = (by - ay) / l * aside, ny = -(bx - ax) / l * aside; ax += nx; bx += nx; ay += ny; by += ny }
+          if (!open) line.moveTo(ax, ay); else if (Math.abs(ax - ex) + Math.abs(ay - ey) > .3) line.lineTo(ax, ay)
+          line.lineTo(bx, by); ex = bx; ey = by; open = true; seg.push(ax, ay, bx, by, at[prev], at[i])
+        } else open = false
+      }
+      prev = i
+    }
+    // Stations off the route are tied to where it passes them.
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+    if (cam.z > 13 && !this.o.still) { ctx.beginPath(); for (const q of this.pins) if (q.far) { const a = this.xy(q.x, q.y), b = this.xy(q.tx, q.ty); if (Math.hypot(a[0] - b[0], a[1] - b[1]) > lw + 6) { ctx.moveTo(...a); ctx.lineTo(...b) } } ctx.strokeStyle = this.css.ink; ctx.lineWidth = 2; ctx.setLineDash([.1, 5]); ctx.stroke(); ctx.setLineDash([]) }
+    ctx.strokeStyle = this.css.edge; ctx.lineWidth = lw + 2; ctx.stroke(line); ctx.strokeStyle = this.css.line; ctx.lineWidth = lw - (lw > 5 ? 0 : .4); ctx.stroke(line)
+    this.marks = []; if (this.o.still) return
+    // Arrowheads and kilometres sit at fixed places along the route, so they stay put while the map moves.
+    const mpp = this.mpw / k, step = mpp * 78, gap = 2 ** Math.ceil(Math.log2(step)), each = [1, 2, 5, 10, 20, 50].find(q => q * 1000 / mpp > 62) ?? 100
+    const heads = new Path2D(), r = lw * .38
+    for (let i = 0; i < seg.length; i += 6) {
+      const ax = seg[i], ay = seg[i + 1], dx = seg[i + 2] - ax, dy = seg[i + 3] - ay, a = seg[i + 4], span = seg[i + 5] - a, l = Math.hypot(dx, dy)
+      if (lw > 6 && l > lw) for (let d = Math.ceil((a - gap / 2) / gap) * gap + gap / 2; d < a + span; d += gap) { const f = clamp((d - a) / span, lw / 2 / l, 1 - lw / 2 / l), x = ax + dx * f, y = ay + dy * f, ux = dx / l * r, uy = dy / l * r; heads.moveTo(x - ux * .6 - uy, y - uy * .6 + ux); heads.lineTo(x + ux * .7, y + uy * .7); heads.lineTo(x - ux * .6 + uy, y - uy * .6 - ux) }
+      for (let q = Math.max(1, Math.ceil(a / 1000 / each)) * each; q * 1000 < a + span; q += each) { const f = (q * 1000 - a) / span; this.marks.push({ x: ax + dx * f, y: ay + dy * f, km: q }) }
+    }
+    ctx.strokeStyle = this.css.onLine; ctx.lineWidth = Math.max(1.5, lw * .2); ctx.stroke(heads)
+  }
+
+  private width(text: string, font: string) { const key = font + text; let w = this.widths.get(key); if (w === undefined) { this.ctx.font = `${font} ${FONT}`; w = this.ctx.measureText(text).width; this.widths.set(key, w) } return w }
+  private say(text: string, x: number, y: number, colour: string, halo = 4, back = this.dark ? this.css.page : this.css.soft) { const { ctx } = this; ctx.strokeStyle = back; ctx.lineWidth = halo; ctx.strokeText(text, x, y); ctx.fillStyle = colour; ctx.fillText(text, x, y) }
+  private words() {
+    const { ctx, w, h, lw } = this, taken: Box[] = [], still = this.o.still, clear = (b: Box) => !taken.some(t => hit(t, b)), size = still ? 14 : 15
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineJoin = 'round'
+    const seen = this.pins.map(p => ({ p, at: this.xy(p.x, p.y) })).filter(({ at: [x, y] }) => x > -200 && x < w + 200 && y > -40 && y < h + 40), r = still ? (this.pins.length > 20 ? 2.6 : 4) : clamp(3.6 + (this.cam.z - 10) * .8, this.pins.length > 25 ? 3 : 4, 8.5)
+    // Rings first, so no name lands on one that matters more.
+    for (const { p, at: [x, y] } of seen) { const q = p.rank < 0 ? r + 1.5 : r; if (p.rank < 0 || p.id === this.hot || this.cam.z > 12) taken.push([x - q, y - q, x + q, y + q]) }
+    for (const { p, at: [x, y] } of [...seen].reverse()) { const q = p.rank < 0 ? r + 1.5 : r; if (p.id === this.hot) { ctx.beginPath(); ctx.arc(x, y, q + 5, 0, 7); ctx.strokeStyle = this.css.focus; ctx.lineWidth = 3; ctx.stroke() } ctx.beginPath(); ctx.arc(x, y, q, 0, 7); ctx.fillStyle = this.css.page; ctx.fill(); ctx.strokeStyle = this.css.ink; ctx.lineWidth = Math.max(1.6, q * .42); ctx.stroke() }
+    this.labels = []; const font = `600 ${size}px`, small = '500 13px'
+    for (const { p, at: [x, y] } of seen.sort((a, b) => (a.p.id === this.hot ? -2 : a.p.rank) - (b.p.id === this.hot ? -2 : b.p.rank))) {
+      const two = !still && p.end, g = r + (p.id === this.hot ? 13 : 7), tw = Math.max(p.w ||= this.width(p.name, font), two ? this.width(p.end, small) : 0), th = two ? 36 : 19
+      const places: [number, number, number][] = [[x + g, y - th / 2, 0], [x - g - tw, y - th / 2, 1], [x - tw / 2, y - g - th, .5], [x - tw / 2, y + g, .5], [x + g * .6, y - g * .6 - th, 0], [x + g * .6, y + g * .6, 0], [x - g * .6 - tw, y - g * .6 - th, 1], [x - g * .6 - tw, y + g * .6, 1]]
+      const boxOf = (q: [number, number, number]): Box => [q[0] - 3, q[1] - 1, q[0] + tw + 3, q[1] + th + 1], ok = places.filter(q => { const b = boxOf(q); return clear(b) && (p.rank >= 0 && !still || b[0] > 4 && b[2] < w - 4 && b[1] > 4 && b[3] < h - 4) })
+      // The side with least of the route behind it reads best.
+      const best = p.id === this.hot || p.rank < 0 || ok.length ? (ok.length ? ok : p.rank < 0 && !still ? places : ok).map(q => ({ q, s: this.covers(boxOf(q)) })).sort((a, b) => a.s - b.s)[0]?.q : undefined
+      if (!best || still && p.rank >= 0) continue
+      const b = boxOf(best); taken.push(b); this.labels.push({ id: p.id, box: b })
+      const put = (text: string, f: string, yy: number, c: string) => { const lw = this.width(text, f); ctx.font = `${f} ${FONT}`; this.say(text, best[0] + (tw - lw) * best[2], yy, c, 5) }
+      put(p.name, font, best[1] + 10, this.css.ink); if (two) put(p.end, small, best[1] + 27, this.css.muted)
+    }
+    for (const q of this.marks) {
+      const text = `${q.km} km`, tw = this.width(text, '600 12px') + 12, b: Box = [q.x - tw / 2, q.y - 10, q.x + tw / 2, q.y + 10]; if (b[2] < 0 || b[0] > w || b[3] < 0 || b[1] > h || !clear(b)) continue
+      taken.push(b); ctx.beginPath(); ctx.roundRect(b[0], b[1], tw, 20, 10); ctx.fillStyle = this.css.ink; ctx.fill(); ctx.strokeStyle = this.css.page; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = this.css.page; ctx.font = `600 12px ${FONT}`; ctx.fillText(text, b[0] + 6, q.y + .5)
+    }
+    const s = this.streets; if (!s || still || this.cam.z < 14) return
+    // Street names: the ones being run first and darkest, set beside the line rather than under it.
+    const k = this.k(), key = Math.round(this.cam.z * 2) / 2, x0 = this.cam.x - w / 2 / k, x1 = this.cam.x + w / 2 / k, y0 = this.cam.y - h / 2 / k, y1 = this.cam.y + h / 2 / k, on: Name[] = [], rest: Name[] = []
+    for (const v of s.ways) {
+      if (!v.name || v.box[2] < x0 || v.box[0] > x1 || v.box[3] < y0 || v.box[1] > y1) continue
+      let c = this.names.get(v); if (c?.k !== key) this.names.set(v, c = { k: key, s: this.placeNames(v, key) })
+      for (const q of c.s) if (q.x > x0 && q.x < x1 && q.y > y0 && q.y < y1) { if (q.on) on.push(q); else if (v.c < (this.cam.z < 14.8 ? 2 : 6) || v.c > 5) rest.push(q) }
+    }
+    const where = new Map<string, [number, number][]>()
+    for (const [set, colour, f] of [[on, this.css.ink, '600 13.5px'], [rest, this.css.muted, '500 12.5px']] as const) {
+      ctx.font = `${f} ${FONT}`
+      for (const q of set) {
+        const [x, y] = this.xy(q.x, q.y), same = where.get(q.text); if (same?.some(([a, b]) => Math.hypot(a - x, b - y) < 260)) continue
+        const ca = Math.cos(q.a), sa = Math.sin(q.a), off = q.on ? q.side * (lw / 2 + 11) : 0, X = x - sa * off, Y = y + ca * off, n = Math.ceil(q.w / 16), boxes: Box[] = []
+        for (let i = 0; i <= n; i++) { const d = (i / n - .5) * q.w; boxes.push([X + ca * d - 8, Y + sa * d - 8, X + ca * d + 8, Y + sa * d + 8]) }
+        if (!boxes.every(clear)) continue
+        taken.push(...boxes); if (same) same.push([x, y]); else where.set(q.text, [[x, y]])
+        ctx.save(); ctx.translate(X, Y); ctx.rotate(q.a); this.say(q.text, -q.w / 2, .5, colour, 3.5, q.on ? undefined : this.css.road); ctx.restore()
+      }
+    }
+    for (const a of s.areas) if (a.name && a.box[2] > x0 && a.box[0] < x1 && a.box[3] > y0 && a.box[1] < y1) {
+      const [x, y] = this.xy((a.box[0] + a.box[2]) / 2, (a.box[1] + a.box[3]) / 2), tw = this.width(a.name, '500 13px'), b: Box = [x - tw / 2 - 4, y - 10, x + tw / 2 + 4, y + 10]
+      if ((a.box[2] - a.box[0]) * k < tw || !clear(b) || this.covers(b)) continue
+      taken.push(b); ctx.font = `500 13px ${FONT}`; this.say(a.name, x - tw / 2, y, this.css.muted)
+    }
+  }
+  /** Roughly how much of the route runs behind a box on screen. */
+  private covers(b: Box) { let n = 0; const k = this.k(); for (let i = 0; i <= 4; i++) for (let j = 0; j <= 2; j++) { const q = this.close((b[0] + (b[2] - b[0]) * i / 4 - this.w / 2) / k + this.cam.x, (b[1] + (b[3] - b[1]) * j / 2 - this.h / 2) / k + this.cam.y); if (q.d * k < this.lw / 2 + 5) n++ } return n }
+  /** The nearest bit of route, looking only in the next cells along. */
+  private close(x: number, y: number) {
+    const c = this.cell, X = Math.floor(x / c), Y = Math.floor(y / c), p = this.t.p; let d = Infinity, a = 0, side = 1
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const s of this.grid.get(X + i + ' ' + (Y + j)) ?? []) { const ax = p[s * 2], ay = p[s * 2 + 1], dx = p[s * 2 + 2] - ax, dy = p[s * 2 + 3] - ay, l2 = dx * dx + dy * dy, t = l2 ? clamp(((x - ax) * dx + (y - ay) * dy) / l2, 0, 1) : 0, q = Math.hypot(ax + t * dx - x, ay + t * dy - y); if (q < d) { d = q; a = Math.atan2(dy, dx); side = (x - ax) * dy - (y - ay) * dx > 0 ? 1 : -1 } }
+    return { d, a, side }
+  }
+  private placeNames(v: Way, z: number): Name[] {
+    const k = this.k(z), tw = this.width(v.name, '600 13.5px'), out: Name[] = []
+    for (const q of spots(v.p, (tw + 6) / k, 420 / k)) {
+      const c = this.close(q.x, q.y), turn = Math.abs(Math.sin(c.a - q.a)), on = c.d * this.mpw < 14 && turn < .35
+      // A name lying across the line hides both.
+      if (!on && [-.5, -.25, 0, .25, .5].some(f => this.close(q.x + Math.cos(q.a) * f * tw / k, q.y + Math.sin(q.a) * f * tw / k).d * k < 13)) continue
+      out.push({ ...q, on, text: v.name, w: on ? tw : this.width(v.name, '500 12.5px'), side: Math.cos(q.a) >= 0 ? -1 : 1 })
+    }
+    return out
+  }
+}

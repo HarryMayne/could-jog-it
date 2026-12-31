@@ -61,24 +61,28 @@ export function stripMetadata(b: Uint8Array): Uint8Array<ArrayBuffer> {
   return out
 }
 
-export async function prepare(file: File): Promise<Prepared> {
+/** A square of the picture, in its own pixels. */
+export interface Crop { x: number; y: number; side: number }
+const FACE_SIDE = 600
+export async function prepare(file: Blob & { name?: string }, crop?: Crop): Promise<Prepared> {
   const exif = readExif(new Uint8Array(await file.arrayBuffer()))
   const url = URL.createObjectURL(file), img = new Image()
   try {
     img.src = url
     try { await img.decode() } catch {
-      const name = cleanText(file.name, 60) || 'One photo'
-      throw new Error(/hei[cf]/i.test(file.type + file.name)
+      const name = cleanText(file.name ?? '', 60) || 'One photo'
+      throw new Error(/hei[cf]/i.test(file.type + (file.name ?? ''))
         ? `${name} is an Apple HEIC photo and this browser cannot open those. Add it from the iPhone it was taken on, or save it as a JPEG first.`
         : `${name} could not be opened as a photo.`)
     }
     // Browsers turn the picture the right way up from its EXIF, in both these sizes and drawImage.
-    const k = Math.min(1, LONG_SIDE / Math.max(img.naturalWidth, img.naturalHeight))
-    const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k))
+    const W = img.naturalWidth, H = img.naturalHeight, k = Math.min(1, LONG_SIDE / Math.max(W, H))
+    const w = crop ? Math.max(1, Math.round(Math.min(FACE_SIDE, crop.side))) : Math.max(1, Math.round(W * k)), h = crop ? w : Math.max(1, Math.round(H * k))
     const c = document.createElement('canvas'); c.width = w; c.height = h
     const x = c.getContext('2d')
     if (!x) throw new Error('This phone ran out of memory. Close some tabs and try again.')
-    x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h)
+    x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); 
+    if (crop) x.drawImage(img, crop.x, crop.y, crop.side, crop.side, 0, 0, w, h); else x.drawImage(img, 0, 0, w, h)
     const blob = await new Promise<Blob | null>(r => c.toBlob(r, 'image/jpeg', QUALITY))
     c.width = c.height = 0   // iPhones hold canvas memory until told otherwise
     if (!blob) throw new Error('This phone ran out of memory. Close some tabs and try again.')
