@@ -1,0 +1,67 @@
+<script lang="ts">
+  // A button that brings up the run's card over the page, to copy or save.
+  import { tick } from 'svelte'
+  import type { World } from '../data'
+  import { CARD, drawCard } from '../print/card'
+  import { fontsReady, loadPhoto, spread, type Pt } from '../print/shared'
+  import type { Run } from '../types'
+  import { runName } from './helpers'
+  let { world, run }: { world: World; run: Run } = $props()
+  let dlg = $state<HTMLDialogElement>(), open = $state(false), blob = $state.raw<Blob>(), url = $state(''), failed = $state(false), said = $state<{ copy?: string; save?: string }>({}), timer: ReturnType<typeof setTimeout> | undefined
+  const phone = matchMedia('(pointer: coarse)').matches
+  const entry = $derived(world.log.entries.filter(e => e.runId === run.id).sort((a, b) => a.date.localeCompare(b.date)).at(-1))
+  const label = $derived(`Card for run ${run.order}, ${runName(world, run)}`)
+
+  async function show() { open = true; await tick(); dlg?.showModal() }
+  function hide() { dlg?.close(); open = false; said = {} }
+  $effect(() => {
+    if (!open) return
+    const e = entry, r = run; let old = false, mine = ''
+    blob = undefined; url = ''; failed = false
+    void (async () => {
+      try {
+        const photos = spread(e?.photos ?? [], 4), [geo, got] = await Promise.all([fetch(`geo/${r.id}.json`).then(x => x.ok ? x.json() as Promise<{ km: number; line: Pt[] }> : undefined).catch(() => undefined), Promise.allSettled(photos.map(loadPhoto)), fontsReady()])
+        if (old) return
+        const el = document.createElement('canvas')
+        drawCard(el, { world, run: r, entry: e, geo: geo?.line, geoKm: geo?.km, images: got.flatMap(x => x.status === 'fulfilled' ? [x.value] : []), caption: photos.length === 1 ? photos[0].caption : undefined })
+        // Made ahead of the tap: phones only allow copying and saving straight from one.
+        const b = await new Promise<Blob | null>(ok => el.toBlob(ok, 'image/png'))
+        if (old) return
+        if (b) { blob = b; url = mine = URL.createObjectURL(b) } else failed = true
+      } catch (err) { console.error(err); if (!old) failed = true }
+    })()
+    return () => { old = true; if (mine) URL.revokeObjectURL(mine) }
+  })
+
+  const tell = (what: 'copy' | 'save', text: string) => { said = { [what]: text }; clearTimeout(timer); timer = setTimeout(() => said = {}, 2500) }
+  async function copy() {
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob! })]); tell('copy', 'Copied') } catch { tell('copy', 'Could not copy') }
+  }
+  /** Only a phone's own menu can put a picture in Photos. A computer gets a file. */
+  async function save() {
+    const file = new File([blob!], `could-jog-it-run-${run.order}.png`, { type: 'image/png' })
+    if (phone && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }) } catch (e) { if ((e as Error).name !== 'AbortError') tell('save', 'Could not save') } return }
+    const a = document.createElement('a'); a.href = url; a.download = file.name; a.click(); tell('save', 'Saved')
+  }
+  /** Out of the run's colours, so the buttons are the same wherever this is opened. */
+  const outside = (el: HTMLElement) => { document.body.append(el) }
+</script>
+<button type="button" class="btn plain" onclick={show}>Card</button>
+{#if open}
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+  <dialog bind:this={dlg} {@attach outside} aria-label={label} onclose={hide} onclick={e => { if (e.target === dlg) hide() }}>
+    <div class="pic" style:--ratio={CARD.w / CARD.h}>{#if url}<img src={url} width={CARD.w} height={CARD.h} alt={label} />{:else if failed}<p role="alert">The card could not be made. Try again.</p>{/if}</div>
+    <div class="two" aria-live="polite"><button type="button" disabled={!blob} onclick={copy}>{said.copy ?? 'Copy'}</button><button type="button" disabled={!blob} onclick={save}>{said.save ?? (phone ? 'Save to Photos' : 'Save')}</button></div>
+  </dialog>
+{/if}
+<style>
+  dialog { --ratio: .8; box-sizing: border-box; width: min(100vw - 2.5rem, 26rem, (100dvh - 9rem) * .8); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: none; color: var(--ink); overflow: visible }
+  dialog::backdrop { background: rgb(0 0 0 / .62) }
+  dialog[open] { animation: up .28s var(--spring) } @keyframes up { from { opacity: 0; scale: .94 } }
+  .pic { display: grid; place-items: center; aspect-ratio: var(--ratio); border-radius: 28px 28px 6px 6px; overflow: hidden; background: var(--soft) } .pic p { padding: 1.5rem; font-weight: 500; text-align: center }
+  img { display: block; width: 100%; height: auto; -webkit-touch-callout: default }
+  /* The picture and its buttons read as one block: rounded outside, square inside. */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-top: 3px }
+  .two button { min-height: 56px; padding: 0 .5rem; border: 0; border-radius: 6px; background: var(--page); color: var(--ink); font-weight: 600; cursor: pointer } .two button:disabled { cursor: default; color: var(--muted) }
+  .two button:first-child { border-bottom-left-radius: 28px } .two button:last-child { border-bottom-right-radius: 28px } .two button:focus-visible { outline-offset: -5px }
+</style>

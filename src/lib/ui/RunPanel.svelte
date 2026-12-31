@@ -4,6 +4,7 @@
   import type { Run } from '../types'
   import { covered, duration, isWhole, lineName, lineStyle, list, longDate, n1, plannedDate, runKm, runName, shots, status, stName, stretch } from './helpers'
   import Done from '../upload/Done.svelte'
+  import CardButton from './CardButton.svelte'
   import Gpx from './Gpx.svelte'
   import Invite from './Invite.svelte'
   import RoutePreview from './RoutePreview.svelte'
@@ -20,7 +21,7 @@
 </script>
 <article style={lineStyle(line)}>
   <header class="on-line">
-    <div class="ends"><a class="btn plain" href={back}>Close</a><a class="btn plain" href="#/card/{encodeURIComponent(entries.at(-1)?.id ?? run.id)}">Card</a></div>
+    <div class="ends"><a class="btn plain" href={back}>Close</a><CardButton {world} {run} /></div>
     <h1 tabindex="-1">{runName(world, run)}</h1>
     <p>Run {run.order}, {lineName(line)}, {runKm(world, run)} km, {run.stations.length} stations</p>
     {#each entries as e (e.id)}<p><b>{longDate(e.date)}</b>{e.km || e.minutes ? `, ${[e.km && `${n1(e.km)} km`, e.minutes && `${e.km ? 'in ' : ''}${duration(e.minutes)}`].filter(Boolean).join(' ')}` : ''}{#if !e.done.some(([a, b]) => isWhole(run, a, b))}, {list(e.done.map(([a, b]) => stretch(world, run, a, b)))}{/if}{#if e.guests.length}, with {list(e.guests.map(g => isWhole(run, g.from, g.to) ? g.name : `${g.name} from ${stretch(world, run, g.from, g.to)}`))}{/if}</p>{/each}

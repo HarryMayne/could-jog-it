@@ -5,7 +5,7 @@
   import Home from './pages/Home.svelte'
   const pages: Record<string, () => Promise<any>> = {
     join: () => import('./pages/Join.svelte'), add: () => import('./pages/Add.svelte'),
-    card: () => import('./pages/Card.svelte'), poster: () => import('./pages/Poster.svelte'),
+    poster: () => import('./pages/Poster.svelte'),
     route: () => import('./pages/Route.svelte'),
   }
   // Marking a run done, or a newer log arriving, replaces `world.log`, and every page follows.

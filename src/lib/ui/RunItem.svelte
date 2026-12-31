@@ -22,7 +22,7 @@
   {#if pics.length}<div class="pics" aria-hidden="true">{#each pics as p (p.photo.src)}<Snap photo={p.photo} alt="" />{/each}</div>{/if}
   <div class="fold" inert={!open}><div class="more">
     <div class="track" aria-hidden="true">{#each run.stations as _, i}<i class:end={i === 0 || i === n - 1} class:been={s === 'done' || !entries.length || been.has(i)}></i>{/each}</div>
-    {#if open}<div class="acts on-line"><Done {world} {run} more="#/run/{run.id}" card="#/card/{encodeURIComponent(entries.at(-1)?.id ?? run.id)}" gpx /></div>{/if}
+    {#if open}<div class="acts on-line"><Done {world} {run} more="#/run/{run.id}" card gpx /></div>{/if}
   </div></div>
 </div>
 <style>

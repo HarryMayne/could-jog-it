@@ -28,7 +28,6 @@
   const choice = $derived([...faces.filter(f => !f.host), ...extra.filter(n => !faces.some(f => sameName(f.name, n))).map(face)])
   /** Unlike what is saved: kept until it is, even through Close. */
   const changed = $derived(names.length !== planned.length || planned.some(n => !has(names, n)))
-  const entry = $derived(world.log.entries.filter(e => e.runId === run.id).at(-1))
   let kept = false
   function start() { if (!kept) names = [...planned]; said = ''; picking = true; adding = false }
   function toggle(n: string) { said = ''; kept = true; names = has(names, n) ? names.filter(x => !sameName(x, n)) : [...names, n] }
@@ -64,7 +63,7 @@
           {#if gate.error}<p role="alert">{gate.error}</p>{:else if gate.view === 'off'}<p role="status">Uploads are not set up yet.</p>{/if}
         {/if}
       </div>
-    {:else}<Done {world} {run} more="#/run/{run.id}" card="#/card/{encodeURIComponent(entry?.id ?? run.id)}" gpx asks={asking} />{/if}
+    {:else}<Done {world} {run} more="#/run/{run.id}" card gpx asks={asking} />{/if}
   </div>
 </article>
 <style>
