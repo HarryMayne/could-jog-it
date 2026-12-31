@@ -78,12 +78,22 @@
   ]
  },
  "district-edgware-road-wimbledon": {
-  "km": 19.5,
-  "ascent": 74,
-  "title": "",
-  "blurb": "",
-  "highlights": [],
-  "warnings": []
+  "km": 19.0,
+  "ascent": 73,
+  "title": "Three parks to Wimbledon",
+  "blurb": "Through Kensington Gardens and Brompton Cemetery, over the Thames beside the railway, then across Wimbledon Park.",
+  "highlights": [
+   "Paddington Basin",
+   "Kensington Gardens",
+   "Brompton Cemetery",
+   "Fulham Railway Bridge",
+   "Wimbledon Park"
+  ],
+  "warnings": [
+   "Brompton Cemetery opens at 7am and shuts at 4pm in winter. Give visitors plenty of space.",
+   "Kensington Gardens shuts at 4:30pm in midwinter.",
+   "Wimbledon Park opens at 8am on weekdays and 9am at weekends, and shuts at dusk."
+  ]
  },
  "district-turnham-green-ealing-broadway": {
   "km": 8.1,
@@ -250,8 +260,14 @@
   "km": 17.7,
   "ascent": 129,
   "title": "Down the Pinn, up the Hill",
-  "blurb": "",
-  "highlights": [],
+  "blurb": "Along the River Pinn and through Swakeleys Park, then over the top of Harrow on the Hill.",
+  "highlights": [
+   "River Pinn",
+   "Swakeleys Park",
+   "Roxbourne Park",
+   "St Mary's Church, Harrow",
+   "Grove Open Space"
+  ],
   "warnings": []
  },
  "metropolitan-watford-moor-park": {
@@ -405,12 +421,20 @@
   ]
  },
  "victoria-brixton-walthamstow-central": {
-  "km": 28.2,
+  "km": 28.1,
   "ascent": 90,
-  "title": "",
-  "blurb": "",
-  "highlights": [],
-  "warnings": []
+  "title": "Brixton to the Lea",
+  "blurb": "From Brixton over Vauxhall Bridge, past the lake in St James's Park, then along the canal, the New River and the River Lea.",
+  "highlights": [
+   "St James's Park",
+   "Regent's Canal",
+   "Highbury Fields",
+   "New River Path",
+   "Markfield Park"
+  ],
+  "warnings": [
+   "Highbury Fields is locked at night, from 5pm in midwinter."
+  ]
  },
  "waterloo-city-waterloo-bank": {
   "km": 5.7,
