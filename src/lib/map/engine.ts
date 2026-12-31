@@ -142,8 +142,8 @@ export class MapEngine {
   private reach() { const a = this.area(); return Math.min(a.w, a.h) / 2 }
   private area() { const i = this.s.inset, w = Math.max(80, this.w - i.left - i.right), h = Math.max(80, this.h - i.top - i.bottom); return { w, h, cx: i.left + w / 2, cy: i.top + h / 2 } }
   /** Camera that puts a world box inside the clear part of the map. */
-  private fitBox(b: Box, pad: number, max = 14): Cam {
-    const a = this.area(), z = Math.min((a.w - pad * 2) / Math.max(1, b[2] - b[0]), (a.h - pad * 2) / Math.max(1, b[3] - b[1]), max), zz = Math.max(z, .3)
+  private fitBox(b: Box, pad: number, max = 14, a = this.area()): Cam {
+    const z = Math.min((a.w - pad * 2) / Math.max(1, b[2] - b[0]), (a.h - pad * 2) / Math.max(1, b[3] - b[1]), max), zz = Math.max(z, .3)
     return { z: zz, x: (b[0] + b[2]) / 2 - (a.cx - this.w / 2) / zz, y: (b[1] + b[3]) / 2 - (a.cy - this.h / 2) / zz }
   }
   private fitCam() { return this.fitBox(this.bounds[this.s.view === 'diagram' ? 'd' : 'g'], Math.min(56, this.w * .06)) }
@@ -158,7 +158,16 @@ export class MapEngine {
     const b: Box = [1e9, 1e9, -1e9, -1e9], v = this.s.view === 'diagram' ? 'd' : 'g'
     for (const { e } of this.byRun.get(id) ?? []) for (let i = 0; i < e.n; i++) { const x = e[v][i * 4], y = e[v][i * 4 + 1]; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y) }
     if (b[0] > b[2]) return this.homeCam()
-    const a = this.area(); return this.fitBox(b, Math.min(64, a.w * .13, a.h * .16))
+    const a = this.area(), pad = Math.min(64, a.w * .13, a.h * .16), over = this.over(), far = BUTTON + 12
+    // As large as it goes without the line passing under a button: the whole clear part of the map, or that less a strip along one or two sides.
+    const clear = (c: Cam) => !(this.byRun.get(id) ?? []).some(({ e }) => { for (let i = 1; i < e.n; i++) { const [ax, ay, bx, by] = [e[v][i * 4 - 4], e[v][i * 4 - 3], e[v][i * 4], e[v][i * 4 + 1]], n = Math.ceil(Math.hypot(bx - ax, by - ay) * c.z / 8) || 1; for (let k = 0; k <= n; k++) { const x = (mix(ax, bx, k / n) - c.x) * c.z + this.w / 2, y = (mix(ay, by, k / n) - c.y) * c.z + this.h / 2; if (over.some(o => x > o[0] - 10 && x < o[0] + o[2] + 10 && y > o[1] - 10 && y < o[1] + o[3] + 10)) return true } } return false })
+    const cams = [[0, 0, 0], [0, 0, 1], [0, 1, 0], [1, 0, 0], [1, 0, 1], [1, 1, 0], [0, 1, 1]].map(([t, x, y]) => { const w = a.w - x * far, h = a.h - (t + y) * far; return this.fitBox(b, pad, 14, { w, h, cx: a.cx - x * far / 2, cy: a.cy + (t - y) * far / 2 }) })
+    return cams.filter(clear).sort((p, q) => q.z - p.z)[0] ?? cams[0]
+  }
+  /** The buttons that float over the map: the switch between the drawings, and the zoom buttons. */
+  private over(): Box[] {
+    if (!this.s.interactive) return []; const i = this.s.inset, phone = innerWidth < 760, edge = phone ? 10 : 16, tall = phone ? BUTTON : BUTTON * 3
+    return [[this.w - edge - 236, edge, 236, 52], [this.w - i.right - 12 - BUTTON, this.h - i.bottom - 12 - tall, BUTTON, tall]]
   }
   /** The stations and track of the selected run that are drawn at full strength. */
   private lit(): Set<string> | null { const run = this.world.run.get(this.s.selectedRun ?? ''), p = this.s.part; return !this.s.selectedRun ? null : new Set(p ? run?.stations.slice(Math.min(...p), Math.max(...p) + 1) : run?.stations) }
@@ -427,8 +436,8 @@ export class MapEngine {
   private gap(q: Stop, z: number, W: number, solved: boolean, geo: number) { const g = (q.big ? 1.25 : 1) * z; return solved ? g : Math.max(q.big ? W * .95 + 3 : (geo ? W * .5 : W * 1.15) + 3, Math.min(g, 20) * (geo ? .9 : 1)) }
   /** How far inside the clear part of the map a box is. Negative if the panel, the screen edge or the buttons would cut it. */
   private room(b: Box) {
-    const i = this.s.inset, right = b[0] + b[2], low = b[1] + b[3], d = Math.min(b[0] - i.left, this.w - right, b[1], this.h - (i.bottom > 60 ? i.bottom : 0) - low); if (!this.s.interactive) return d
-    const x = this.w - i.right - 56, y = this.h - i.bottom - 12 - (innerWidth < 760 ? 44 : 132); return Math.min(d, Math.max(x - right, b[0] - x - 44, y - low, b[1] - (this.h - i.bottom - 12)))
+    const i = this.s.inset, right = b[0] + b[2], low = b[1] + b[3], d = Math.min(b[0] - i.left, this.w - right, b[1], this.h - (i.bottom > 60 ? i.bottom : 0) - low)
+    return Math.min(d, ...this.over().map(o => Math.max(o[0] - right, b[0] - o[0] - o[2], o[1] - low, b[1] - o[1] - o[3])))
   }
   /** Draws the names. Which ones, and on which side, is settled in choose(); between choices they only follow their stations, so nothing pops while the map moves. */
   private labels(z: number, W: number) {
@@ -474,13 +483,18 @@ export class MapEngine {
   private choose(z: number, W: number, geo: number, now: { z: number; W: number; geo: number } | null = { z, W, geo }) {
     const { w, h, s } = this, on = this.lit(), size = this.textSize(z), grid = new Map<number, Box[]>(), next = new Set<string>(), first = !this.names.size
     const hit = (b: Box, add: boolean, pad = 1) => { for (let x = Math.floor((b[0] - pad) / 64); x <= Math.floor((b[0] + b[2] + pad) / 64); x++) for (let y = Math.floor((b[1] - pad) / 64); y <= Math.floor((b[1] + b[3] + pad) / 64); y++) { const k = x * 4096 + y, c = grid.get(k); if (add) c ? c.push(b) : grid.set(k, [b]); else if (c?.some(q => b[0] < q[0] + q[2] + pad && b[0] + b[2] + pad > q[0] && b[1] < q[1] + q[3] && b[1] + b[3] > q[1])) return true } return false }
-    // a label may not cover another interchange
-    for (const q of this.stops) if (q.big && !(q.plain && !geo)) for (const [x0, y0, x1, y1] of q.rings) { if (Math.max(x0, x1) < -w || Math.min(x0, x1) > w * 2 || Math.max(y0, y1) < -h || Math.min(y0, y1) > h * 2) continue; const r = W * .85, m = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / r) || 1; for (let i = 0; i <= m; i++) hit([mix(x0, x1, i / m) - r, mix(y0, y1, i / m) - r, r * 2, r * 2], true) }
+    // a label may not cover another interchange, except that the two ends of an open run, which are always named, may when there is nowhere else
+    const rings: (readonly [Box, number])[] = []
+    for (const q of this.stops) if (q.big && !(q.plain && !geo)) for (const [x0, y0, x1, y1] of q.rings) { if (Math.max(x0, x1) < -w || Math.min(x0, x1) > w * 2 || Math.max(y0, y1) < -h || Math.min(y0, y1) > h * 2) continue; const r = W * .85, m = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / r) || 1; for (let i = 0; i <= m; i++) { const o: Box = [mix(x0, x1, i / m) - r, mix(y0, y1, i / m) - r, r * 2, r * 2]; if (on) rings.push([o, on.has(q.id) ? .3 : .1]); else hit(o, true) } }
     // The drawn positions are solved for the diagram at reading size. Elsewhere text looks for the side with least track under it.
-    const free = geo === 1 || z < 9, track = free ? this.trackCells(z) : null, ox = w / 2 - this.cam.x * z, oy = h / 2 - this.cam.y * z, lz = this.lz; this.lz = z
+    const free = geo === 1 || z < 9 || !!on, track = free ? this.trackCells(z) : null, ox = w / 2 - this.cam.x * z, oy = h / 2 - this.cam.y * z, lz = this.lz; this.lz = z
     const cover = (b: Box) => { let n = 0, all = 0; for (let x = Math.floor((b[0] - ox) / CELL); x <= Math.floor((b[0] + b[2] - ox) / CELL); x++) for (let y = Math.floor((b[1] - oy) / CELL); y <= Math.floor((b[1] + b[3] - oy) / CELL); y++) { all++; if (track!.has((x + 8192) * 16384 + y + 8192)) n++ } return n / all }
+    // The open run's own line is never written over.
+    const line: number[] = []; if (on) for (const { e } of this.strong()) for (let j = 2, a = e.at; j < a.length; j += 2) { const n = Math.ceil(Math.hypot(a[j] - a[j - 2], a[j + 1] - a[j - 1]) / 3) || 1; for (let k = 0; k <= n; k++) line.push(mix(a[j - 2], a[j], k / n), mix(a[j - 1], a[j + 1], k / n)) }
+    const across = (b: Box) => { let n = 0; for (let k = 0; k < line.length; k += 2) if (line[k] > b[0] - 1 && line[k] < b[0] + b[2] + 1 && line[k + 1] > b[1] && line[k + 1] < b[1] + b[3]) n++; return n }
+    const lit = on ? [...on] : [], ends = new Set([lit[0], lit[lit.length - 1]])
     const held = new Map<string, string>(); if (this.moving) for (const n of this.names.values()) if (n.wanted) held.set(n.q.id, n.side)
-    const score = (q: Stop) => q.rank + (q.id === s.selectedStation ? 1000 : 0) + (on?.has(q.id) ? 200 : 0) + (held.has(q.id) ? 1.5 : 0)
+    const score = (q: Stop) => q.rank + (q.id === s.selectedStation ? 1000 : 0) + (on?.has(q.id) ? ends.has(q.id) ? 400 : 200 : 0) + (held.has(q.id) ? 1.5 : 0)
     // a margin all round, so names are ready before a pan brings them in
     const list = this.stops.filter(q => q.at[0] > -w * .3 && q.at[0] < w * 1.3 && q.at[1] > -h * .3 && q.at[1] < h * 1.3 && (!on || on.has(q.id) || z > 7)).map(q => [score(q), q] as const).sort((a, b) => b[0] - a[0])
     const most = z < 2.4 ? 14 : z < 3.6 ? 26 : 420
@@ -492,7 +506,9 @@ export class MapEngine {
         let best: Box | null = null, cost = Infinity, under = 0
         for (const a of [own, ...SIDES]) {
           const v = this.put(q, this.shape(q.name, a), size, gap), b: Box = [v[1], v[2] + size * .1, v[3], v[4] - size * .2]; if (hit(b, false)) continue
-          const u = cover(b), c = u + (a === own ? 0 : .15) - (held.get(q.id) === a ? .15 : 0) + (this.room(b) < 4 ? .5 : 0)
+          const on = line.length ? across(b) : 0; if (on && !ends.has(q.id)) continue
+          let dim = 0; for (const [o, cost] of rings) if (b[0] < o[0] + o[2] + 1 && b[0] + b[2] + 1 > o[0] && b[1] < o[1] + o[3] && b[1] + b[3] > o[1]) dim += cost; if (dim && !ends.has(q.id)) continue
+          const u = cover(b), c = u + on * .2 + dim + (a === own ? 0 : .15) - (held.get(q.id) === a ? .15 : 0) + (this.room(b) < 4 ? ends.has(q.id) ? 9 : .5 : 0)
           if (c < cost) { cost = c; under = u; best = b; side = a }
         }
         if (!best || under > (must ? 1 : geo ? q.rank > 15 ? .5 : .25 : q.rank > 15 ? .2 : .08)) continue
@@ -520,7 +536,7 @@ export class MapEngine {
 }
 
 const LINKED = [['bank', 'monument']], ringed = (q: Stop) => q.big && !(q.plain && q.k < .5)
-const CELL = 6, SIDES = ['e', 'w', 'n', 's', 'ne', 'se', 'nw', 'sw']
+const BUTTON = 44, CELL = 6, SIDES = ['e', 'w', 'n', 's', 'ne', 'se', 'nw', 'sw']
 /** A ring just long enough to cover every lane given, a plain circle when that is wide enough. */
 function across(pts: number[][], W: number): Seg {
   let a = pts[0], b = a, far = 0; for (const p of pts) for (const o of pts) { const d = Math.hypot(o[0] - p[0], o[1] - p[1]); if (d > far) { far = d; a = p; b = o } }

@@ -27,6 +27,7 @@
     loadLayout().then(s => {
       if (gone) return
       engine = new MapEngine(canvas, box, world, s, untrack(current), { run: id => onrun?.(id), station: id => onstation?.(id), fit: f => atFit = f })
+      if (import.meta.env.DEV) Object.assign(window, { map: engine })
     }).catch(() => failed = true)
     return () => { gone = true; engine?.destroy() }
   })
