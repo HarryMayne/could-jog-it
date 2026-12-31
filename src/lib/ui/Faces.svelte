@@ -114,6 +114,8 @@
 {#if onarrange}<p class="sr" aria-live="assertive">{told}</p>{/if}
 <style>
   .faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); grid-auto-flow: dense; gap: 1rem .8rem } /* Three across on a phone, more where there is room. */ .big { grid-template-columns: repeat(auto-fill, minmax(min((100% - 2.2rem) / 3 - 1px, 130px), 1fr)); gap: 1.4rem 1.1rem; overflow-anchor: none }
+  /* On a phone held sideways or a narrow window, more faces rather than bigger ones. */
+  @media (min-width: 560px) and (max-width: 759px) { .big { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)) } }
   button { display: grid; align-content: start; justify-items: center; gap: .1rem; min-width: 0; padding: 0; border: 0; border-radius: 20px; background: none; color: inherit; line-height: 1.2; text-align: center; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent }
   button > :global(.portrait) { margin-bottom: .45rem; transition: box-shadow .2s, scale .3s var(--spring) } button:active > :global(.portrait) { scale: .95 }
   .on > :global(.portrait) { box-shadow: 0 0 0 3px var(--page), 0 0 0 7px var(--ink) }

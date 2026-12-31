@@ -18,7 +18,8 @@
   const beside = (e: MouseEvent) => { if (matchMedia('(hover: hover)').matches && !(e.target as Element).closest('.print')) close() }
   let broken = $state<Record<string, boolean>>({})
   onMount(() => {
-    dlg.showModal(); history.pushState({ viewer: true }, '')
+    dlg.showModal(); dlg.tabIndex = -1; dlg.focus({ preventScroll: true }) // not its first button: Safari would draw a ring round it
+    history.pushState({ viewer: true }, '')
     const pop = () => { dlg.close(); onclose() } // closing it first gives the keyboard its place back
    ; addEventListener('popstate', pop)
     const place = () => track.scrollTo({ left: cur * track.clientWidth, behavior: 'instant' }); place(); ready = true
@@ -52,7 +53,7 @@
 </dialog>
 <style>
   dialog { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--card); color: var(--ink); overflow: hidden }
-  dialog[open] { display: grid; grid-template-rows: auto 1fr auto }
+  dialog:focus { outline: none } dialog[open] { display: grid; grid-template-rows: auto 1fr auto }
   header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .7rem 1rem }
   header p { margin: 0; display: grid; min-width: 0 } header b { font-size: 1.4rem; line-height: 1.15 }
   .track { display: flex; min-height: 0; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; outline-offset: -4px }

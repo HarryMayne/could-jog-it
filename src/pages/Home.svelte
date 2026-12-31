@@ -63,8 +63,12 @@
     const step = () => { if (stop.signal.aborted || !el?.isConnected || key !== k) return stop.abort(); el.scrollTo(0, top); if (el.scrollTop < top - 1 && performance.now() < until) requestAnimationFrame(step); else stop.abort() }
     step()
   }
-  /** Closed by keyboard: on to the link that opened it. */
-  const refocus = (was: string) => (scroller?.querySelector<HTMLElement>(`a[href="${was}"]`) ?? scroller?.querySelector<HTMLElement>('h1'))?.focus({ preventScroll: true })
+  /** Closed by keyboard: on to the link that opened it, or its row in the list. */
+  function refocus(was: string) {
+    const all = (q: string) => [...scroller?.querySelectorAll<HTMLElement>(q) ?? []], order = world.net.runs.find(r => address('run', r.id) === was)?.order
+    const to = all(`a[href="${was}"]`)[0] ?? all('.item > button').find(b => order && b.querySelector('.key')?.textContent?.match(/\d+/)?.[0] === `${order}`) ?? all('h1')[0]
+    to?.focus({ preventScroll: true })
+  }
   // Close steps back through the browser's history when it can, so its Back button does not open the same thing again.
   const closing = (e: MouseEvent) => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !(run || station)) return; if ((e.target as Element).closest('a')?.getAttribute('href') === back) { e.preventDefault(); leave(back) } }
   const still = () => { if (scrollY) scrollTo(0, 0) }
