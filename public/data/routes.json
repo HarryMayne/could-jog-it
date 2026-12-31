@@ -605,7 +605,9 @@
    "Tower Wharf",
    "Leadenhall Market"
   ],
-  "warnings": []
+  "warnings": [
+   "Tower Wharf is open from 07:00 to 19:00, and closes for some events."
+  ]
  },
  "weaver-edmonton-green-enfield-town": {
   "km": 6.4,

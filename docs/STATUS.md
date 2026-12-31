@@ -16,6 +16,7 @@
 ## Not finished
 - Routes: all 45 runs have one; nobody has run any yet.
 - Locked gates or private paths were found on Highbury & Islington to West Croydon, Shenfield to Whitechapel, Epping to West Ruislip and Reading to Abbey Wood. The live versions carry warnings. Corrected specs are in the working tree but not built: do not publish them until each is rebuilt, looked at and checked, or the warnings vanish while the line still goes through the gate. Fixes and coordinates: agents/reports/claude/routes-H.md.
+- Waterloo to Bank (2 January) had its final check: the live file is right, the paths are public, and Tower Wharf is open 07:00 to 19:00.
 - Private paths: the 16 runs with a street map were checked against OpenStreetMap tags on 31 December and are clear, apart from 15 m of cycle lane on Midland Road (Victoria). That check does not cover gates. The other 25 still need it. The street map server (overpass.private.coffee) began refusing connections about 02:25: leave it at least an hour, then make one attempt.
 - Heathrow: the four runs there have no blurb, and three stop short of Terminals 2 & 3 because no way in on foot was found. Ask Harry.
 - BRouter refused this machine at 00:56, 02:22 and 03:09 on 31 December, twice after a 45-minute wait. Send nothing before 07:00, then one attempt at one route (Windrush). If that is refused, leave it for the day and tell Harry. If it works, do the other three 20 seconds apart.
