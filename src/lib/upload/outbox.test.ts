@@ -67,6 +67,14 @@ test('both phones mark it, one of them with no signal and on another day', async
   store.clear(); down = false; vi.setSystemTime(new Date('2027-01-04T12:00:00')); const hal = await open(); hal.mark(hal.w, run, all); await hal.sent()
   store = his; harry = await open(); await harry.sent(); expect(gh.log().entries).toHaveLength(1); expect(harry.ids()).toHaveLength(1)
 })
+test('photos do not wait long for a run that cannot be sent', async () => {
+  const p = await open(); down = true; p.mark(p.w, run, all); let asked = 0; const f = fetch; vi.stubGlobal('fetch', (u: string, i?: RequestInit) => { if (u.includes('api.')) asked++; return f(u, i) })
+  await expect(p.settle(RUN)).rejects.toThrow('No signal'); const once = asked; expect(p.unheard()).toBe(true); expect(p.waiting(RUN)).toBe(true)
+  await p.flush(); expect(once).toBeLessThanOrEqual(asked - once + 1)     // one round of tries, not two
+  // and when nothing answers at all, not even that
+  vi.stubGlobal('fetch', () => new Promise(() => {})); const t = Date.now(); await expect(p.settle(RUN, 8)).rejects.toThrow('No signal'); expect(Date.now() - t).toBeLessThan(2000)
+  expect(p.waiting(RUN)).toBe(true)
+})
 test('GitHub refuses: the run stays marked here, and it says why', async () => {
   gh.before = (_, path) => path === '/git/trees' ? new Response('{"message":"no"}', { status: 418 }) : undefined
   const p = await open(); p.mark(p.w, run, all); await p.flush(); expect(p.ids()).toHaveLength(1); expect(store.has('could-jog-it.waiting')).toBe(true)

@@ -46,7 +46,7 @@ const idle = () => !ops.length && !pending()
 
 /** What to say about something that has been waiting for a while. */
 export const wording = () => post.unkept ? 'Keep this page open until it is sent.' : unheard() ? 'It will be sent when there is signal.' : 'Sending'
-const unheard = () => signal.lost || typeof navigator !== 'undefined' && navigator.onLine === false
+export const unheard = () => signal.lost || typeof navigator !== 'undefined' && navigator.onLine === false
 /** The same when GitHub has said no: whether it is safe, and what happens next. */
 const refused = (e: unknown) => post.unkept ? wording() : !(e instanceof UploadError) || e.kind === 'other' && !e.wait ? 'It is kept on this phone and will be tried again.'
   : e.wait ? `It will be sent in about ${Math.ceil(e.wait / 60)} minutes.` : 'It is kept on this phone. Harry needs to make a new upload key before it can be sent.'
@@ -201,9 +201,11 @@ let bad = 0, not = 0, asked = 0
 /** Refused: after a minute, then less and less often, or when GitHub said. By the clock, because a locked phone stops counting. */
 function again(wait: number) { not = Date.now() + (wait ? wait * 1000 : Math.min(30, 2 ** bad++) * 60_000); asked = wait ? not : 0; tick() }
 
-/** Everything waiting for this run has to be there before its photos can be. */
-export async function settle(run: string) {
-  for (let i = 0; i < 2 && waiting(run); i++) await flush()
+/** Everything waiting for this run has to be there before its photos can be. `most` is how many seconds to give it: it goes on being sent after that. */
+export async function settle(run: string, most?: number) {
+  const up = most === undefined ? new Promise<never>(() => {}) : new Promise<true>(r => setTimeout(() => r(true), most * 1000))
+  // a second go only if there is somebody to hear it
+  for (let i = 0; i < 2 && waiting(run) && !(i && unheard()); i++) if (await Promise.race([flush(), up])) break
   if (waiting(run)) throw failed[run] ? new UploadError(failed[run]!) : new UploadError('No signal, or GitHub is not answering.', 'offline')
 }
 

@@ -109,7 +109,7 @@ scene('undo-draft', async () => { // Hal has photos waiting for signal; Harry un
 scene('photos-offline', async () => { // photos saved with no signal: what is said, and do they go
   const hub = fresh(['Dom']), a = await phone('harry', hub, NOON)
   await a.tap('Mark as done'); await a.quiet(); await a.lose(); await a.pick([...pics.n(1, 4), pics.heic, pics.broken]); await a.settle(6000); await a.shot('photos-offline/1-form'); note('two that cannot be read', await a.words())
-  await a.tap('Save'); await a.settle(13000); await a.shot('photos-offline/2-no-signal'); note(await a.words()); note(await a.text(), await a.words())
+  await a.tap('Save'); ok(await a.page.locator('form .pickfile').waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false), 'with no signal Save lets go at once'); await a.settle(13000); await a.shot('photos-offline/2-no-signal'); note(await a.words()); note(await a.text(), await a.words())
   await a.regain(); await a.wake('2027-01-02T12:30:00'); await a.settle(6000); await a.shot('photos-offline/4-signal-back'); note('signal back', await a.text(), await a.words())
   ok(await a.formsGone(30000), 'photos saved with no signal go by themselves when it is back'); await a.settle(); await a.shot('photos-offline/4-sent'); note(await a.text(), await a.words()); await stored(hub, a, [1, 4], 'kept with no signal')
   await a.kill(); await a.settle(); await a.shot('photos-offline/5-reopened'); ok(!await a.sees('Carry on'), 'and there is nothing left to do', await a.text())

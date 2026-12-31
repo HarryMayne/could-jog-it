@@ -9,7 +9,7 @@
   import { suggest } from './suggest'
   import * as store from './draft'
   import { unsaved } from './coming.svelte'
-  import { dayOf, drafts, flush, forms, notKept, settle, spend } from './outbox.svelte'
+  import { dayOf, drafts, flush, forms, notKept, settle, spend, unheard } from './outbox.svelte'
   import { board, sameName } from '../people'
   import Faces from '../ui/Faces.svelte'
   import { hold as still } from '../ui/hold'
@@ -195,11 +195,13 @@
     if (!f.id) f.id = newEntryId(f.date, f.runId)
     const s = $state.snapshot(f), ready = toEntry(s), photos = ready.photos
     saving = photos.some(p => p.key) ? 'Sending' : 'Saving'; tell(saving); sent = 0; total = 0; gone = false; busy++
-    pressed = { entry: ready, form: JSON.stringify(s) }; keep()
+    pressed = { entry: ready, form: JSON.stringify(s) }; const kept = keep()
     const had = new Set(photos.map(p => p.src)), hashes = s.photos.flatMap(p => p.key ? [p.hash ?? ''] : [])
     base?.photos.forEach(p => had.add(p.src))
     try {
-      await settle(s.runId)
+      // With no signal there is nothing to wait for: it is on this phone, and sends itself.
+      if (unheard() && !demo && await kept) throw new UploadError('No signal.', 'offline')
+      await settle(s.runId, 8)
       const raw = await saveEntry(repo, {
         entry: ready, anew: true,     // photos are worth a run, even one that was taken back
         // Taps sent since the form was opened are on the run already, so leaving somebody out of the form takes them off.
