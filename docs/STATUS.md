@@ -1,6 +1,6 @@
 # Current project status
 
-31 December 2026, 01:20, by Claude main. This page is the current state; git log is the history.
+31 December 2026, 02:12, by Claude main. This page is the current state; git log is the history.
 
 ## Live
 - Home: the station count, then one card for the next run: its route, who is coming (tap Add), Download, See more, Mark as done. Every selfie follows once there are any.
@@ -14,7 +14,9 @@
 - People, planned dates (with who is coming) and photos live in `could-jog-it-photos`.
 
 ## Not finished
-- Routes: see `public/data/routes.json` for what exists. The rest are with route agents (agents/BOARD.md). BRouter blocks this machine if asked too fast: one attempt at a time, 20 seconds apart, and stop for 45 minutes after a 403.
+- Routes: all 45 runs have one; nobody has run any yet. Shenfield to Whitechapel, Epping to West Ruislip and Reading to Abbey Wood were checked by eye only, not against OpenStreetMap access tags. Highbury & Islington to West Croydon has 20 m tagged private at km 21.8, and its last 8 km are unchecked.
+- Heathrow: the four runs there have no blurb, and three stop short of Terminals 2 & 3 because no way in on foot was found. Ask Harry.
+- BRouter blocks this machine if asked too fast: one attempt at a time, 20 seconds apart, and stop for 45 minutes after a 403.
 - `public/streets`: street maps for the big route view, one per route, being built. The view works without them.
 - Uploads are off until Harry does the set-up in `docs/uploads.md`. Never create or commit credentials for him.
 - Willesden Green is on our Metropolitan line; TfL's map shows only the Jubilee stopping there. Ask Harry.
