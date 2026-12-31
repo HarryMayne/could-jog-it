@@ -138,7 +138,7 @@ test('a save we lost track of altogether still does not double the photos', asyn
 })
 test('GitHub in trouble while we ask whether a save landed: not taken as a no', async () => {
   const gh = start(); gh.before = (_, p) => p.startsWith('/compare') ? reply(502, 'Bad gateway') : undefined
-  await expect(repoFor(gh).landed('c1')).rejects.toThrow('502')
+  await expect(repoFor(gh).landed('c1')).rejects.toThrow('not answering')
 })
 test('both tap Mark as done: one run', async () => {
   const gh = start(); await Promise.all([save(gh, entry('harry')), save(gh, entry('hal'))]); expect(gh.log().entries).toHaveLength(1)

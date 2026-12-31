@@ -1,35 +1,20 @@
 <script module lang="ts">
-  import type { Progress } from './github'
-  import type { DraftEntry } from './log'
-  // Kept while the page is open, so closing a run and coming back does not lose a failed save, or the chance to undo, and cannot start a second save on top of the first.
-  const waiting = new Map<string, { entry: DraftEntry; progress: Progress }>()
-  type What = 'mark' | 'undo' | 'edit' | 'photos'
-  const trouble = $state<Record<string, string>>({}), working = $state<Record<string, { what: What; text: string } | undefined>>({})
-  const just = $state<Record<string, { id: string; plan?: string; edited?: boolean } | undefined>>({})
-  /** Entries already taken back on screen. */
-  const gone = new Set<string>()
-  /** The date a run was planned for, kept so Undo can put it back after a reload too. */
-  const was = { key: (e: string) => `could-jog-it-plan-${e}`, get: (e: string) => { try { return localStorage.getItem(was.key(e)) ?? undefined } catch { return undefined } }, set: (e: string, d?: string) => { try { if (d) localStorage.setItem(was.key(e), d); else localStorage.removeItem(was.key(e)) } catch { /* private window */ } } }
-  /** Runs marked as done since the page opened, oldest first. */
-  export const marked = () => Object.keys(just)
-  /** Long enough for a slow signal, short enough not to leave someone standing there. */
-  const PATIENCE = 5000
+  // Kept while the page is open, so closing a run and coming back cannot start a second save on top of the first.
+  const trouble = $state<Record<string, string>>({}), working = $state<Record<string, { what: 'edit' | 'photos'; text: string } | undefined>>({})
 </script>
 <script lang="ts">
   // Inside an open run: mark it as done in one tap, add its photos, say who came, undo that, edit it, or set the date it is planned for.
-  import { onMount, tick } from 'svelte'
+  import { onMount, tick, untrack } from 'svelte'
   import type { World } from '../data'
   import { progress } from '../progress'
   import type { Entry, Run } from '../types'
   import CardButton from '../ui/CardButton.svelte'
   import Coming from '../ui/Coming.svelte'
-  import { list, stretch } from '../ui/helpers'
-  import { forgetTaps, jobs, merged, unsaved, whole } from './coming.svelte'
-  import { loadDraft } from './draft'
+  import { failed, forgetTaps, merged, unsaved } from './coming.svelte'
   import { Gate } from './gate.svelte'
-  import { saveEntry } from './github'
-  import { cleanLog, newEntryId, removeEntry, setPlan } from './log'
-  import { say, today } from './names'
+  import { cleanLog } from './log'
+  import { say } from './names'
+  import { drafts, flush, forgetRun, just, laid, mark, plain, post, undo, waiting } from './outbox.svelte'
   import Plans from './Plans.svelte'
   import RunForm from './RunForm.svelte'
   import Unlock, { seen } from './Unlock.svelte'
@@ -39,23 +24,23 @@
   // Every page makes a new one of these for each run, and a save can finish after this has gone.
   // svelte-ignore state_referenced_locally
   const gate = new Gate(world), show = gate.show, problem = gate.problem, id = run.id
-  let view = $state<'idle' | 'date' | 'edit'>('idle'), stale = $state(''), pressed = $state<What>('mark'), drafts = $state<string[]>([])
+  let view = $state<'idle' | 'date' | 'edit'>('idle'), pressed = $state<'edit' | 'photos' | 'date'>('edit')
   let base = $state.raw<Entry>(), files = $state.raw<File[]>([]), box: HTMLElement
   const busy = $derived(working[id]?.text || gate.busy)
   /** The button that was pressed says what is happening. */
-  const label = (what: What, text: string) => busy && (working[id]?.what ?? pressed) === what ? busy : text
+  const label = (what: 'edit' | 'photos' | 'date', text: string) => busy && (working[id]?.what ?? pressed) === what ? busy : text
   const mine = $derived(world.log.entries.filter(e => e.runId === id).sort((a, b) => a.date.localeCompare(b.date)))
-  const editable = $derived(entry ? mine.filter(e => e.id === entry.id) : mine)
+  const editable = $derived(entry ? mine.filter(e => e.id === entry.id) : mine), last = $derived(editable.at(-1))
   const done = $derived(progress(world.net, { ...world.log, entries: mine }).runsDone.has(id))
-  const planned = $derived(world.log.planned.find(p => p.runId === id)), plan = $derived(planned?.date)
-  const fresh = $derived(just[id] && !just[id]!.edited ? mine.find(e => e.id === just[id]!.id) : undefined)
+  const plan = $derived(world.log.planned.find(p => p.runId === id)?.date)
+  const fresh = $derived(just[id] && done ? mine.find(e => e.id === just[id]!.id) ?? mine.at(-1) : undefined)
   // Marked by mistake: it can be taken back later too, until it has something in it worth keeping.
-  const slip = $derived(fresh ?? (mine.length === 1 && !entry && !mine[0].photos.length && !mine[0].note && !mine[0].km && !mine[0].minutes ? mine[0] : undefined))
+  const bare = (e?: Entry) => !!e && !e.photos.length && !e.note && !e.km && !e.minutes && drafts[e.id] === undefined
+  const slip = $derived(fresh && !just[id]!.quiet && bare(fresh) ? fresh : mine.length === 1 && !entry && bare(mine[0]) ? mine[0] : undefined)
+  /** Photos chosen and not sent yet. */
+  const unsent = $derived(editable.findLast(e => drafts[e.id])), count = $derived(unsent ? drafts[unsent.id]! : 0)
 
-  const ready = (what: What, then: () => void) => { if (busy) return; pressed = what; delete trouble[id]; return gate.ready(then) }
-  /** Undo works while the save it takes back is still going. */
-  const takeBack = () => { if (working[id]?.text === 'Saving' && fresh && gate.repo) undo(); else ready('undo', undo) }
-  const stuck = $derived(!!busy && !(working[id]?.text === 'Saving' && !!fresh && !!gate.repo))
+  const ready = (what: 'edit' | 'photos' | 'date', then: () => void) => { if (busy) return; pressed = what; delete trouble[id]; return gate.ready(then) }
   /** The button just pressed may be gone: keep the keyboard in this run. */
   async function land() { await tick(); if (document.activeElement === document.body) box?.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true }) }
   async function close() { view = 'idle'; files = []; gate.view = 'open'; onclose?.(); await land(); box?.scrollIntoView({ block: 'center' }) }
@@ -66,106 +51,62 @@
     for (let i = 0; i < run.stations.length - 1; i++) if (!got.has(i)) { const last = out.at(-1); if (last && last[1] === i) last[1] = i + 1; else out.push([i, i + 1]) }
     return out
   }
-  function mark() { const job = marking(); jobs.set(id, job); return job.finally(() => { if (jobs.get(id) === job) jobs.delete(id) }) }
-  async function marking() {
-    // A second try sends the same run again, so a lost reply cannot log it twice. Marked a day late, it still happened on the day it was planned for.
-    const date = plan && plan < today() ? plan : today()
-    const w = waiting.get(id) ?? { entry: { id: newEntryId(date, id), runId: id, date, done: left(), guests: [], photos: [] }, progress: { blobs: {} } }
-    w.entry = { ...w.entry, guests: whole(merged(id, planned?.guests ?? []), w.entry.done) }
-    waiting.set(id, w)
-    const { photos: _, ...rest } = w.entry, plans = world.log.planned
-    working[id] = { what: 'photos', text: 'Saving' }; just[id] = { id: rest.id, plan }; was.set(rest.id, plan)
-    world.log = { ...world.log, entries: [...world.log.entries, { ...rest, photos: [] }] }
-    try {
-      const saved = await saveEntry(gate.repo!, { entry: w.entry, base: null, runs: world.run, progress: w.progress, bytes: () => new Uint8Array(), message: `Add ${rest.id}` })
-      waiting.delete(id); if (!gone.has(rest.id)) show(saved)
-    } catch (e) {
-      if (gone.has(rest.id)) return       // Undo is waiting, and will make sure
-      world.log = { ...world.log, planned: plans, entries: world.log.entries.filter(x => x.id !== rest.id) }
-      delete just[id]; trouble[id] = say(e); gate.next = mark; problem(e)
-    } finally { if (!gone.has(rest.id)) { delete working[id]; land() } }
-  }
-  /** Take back what was just marked. Its planned date goes back too, if marking used it up. */
-  async function undo() {
-    const e = slip; if (!e || gone.has(e.id)) return
-    const day = just[id]?.plan ?? was.get(e.id), who = merged(e.id, e.guests.map(g => g.name)), plans = world.log.planned
-    delete trouble[id]; gone.add(e.id); working[id] = { what: 'mark', text: 'Undoing' }
-    // Off the page at once; the saved copy follows.
-    world.log = { ...world.log, entries: world.log.entries.filter(x => x.id !== e.id), planned: day && !plans.some(p => p.runId === id) ? [...plans, { runId: id, date: day, ...(who.length && { guests: who }) }] : plans }
-    land()
-    try {
-      await jobs.get(id)
-      show(await gate.repo!.commit({ message: `Undo ${e.id}`, plan: r => { const c = removeEntry(r, e.id); return day && !r.planned.some(p => p?.runId === id) ? { ...c, log: setPlan(c.log, id, day, who).log } : c } }))
-      waiting.delete(id); delete just[id]; forgetTaps(e.id); was.set(e.id)
-    } catch (x) {
-      world.log = { ...world.log, planned: plans, entries: [...world.log.entries.filter(y => y.id !== e.id), e] }
-      trouble[id] = say(x); gate.next = undo; problem(x)
-    } finally { gone.delete(e.id); delete working[id]; land() }
-  }
-  /** Changes merge with whatever is there by then, so with no signal the copy already on this phone will do. */
-  async function edit(which: string, add: File[] = [], read = true) {
-    stale = ''
-    let log = cleanLog(world.log, world.net)
-    if (read) {
+  // Both show at once and send themselves. Only a password, or nowhere to send to, needs anything more.
+  function marked() { delete trouble[id]; mark(world, run, left()); land() }
+  function takeBack() { delete trouble[id]; if (slip) undo(slip); land() }
+  $effect(() => { if (post.shut && waiting(id) && view === 'idle') untrack(() => gate.ready(() => { flush() }).then(() => { if (gate.view === 'off') forgetRun(id) })) })
+  /** Changes merge with whatever is there by then, so the copy already on this phone will do. */
+  async function edit(which: string, add: File[] = []) {
+    let e = plain(which)
+    if (gate.demo) {
       working[id] = { what: add.length ? 'photos' : 'edit', text: 'Loading' }
-      let timer: ReturnType<typeof setTimeout> | undefined
-      try { log = cleanLog(await Promise.race([gate.repo!.readLog(), new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error('')), PATIENCE) })]), world.net) } catch (e) { stale = say(e); gate.next = () => edit(which, add); problem(e) } finally { clearTimeout(timer); delete working[id] }
-      if (gate.view === 'locked') return
-    }
-    base = log.entries.find(e => e.id === which)
-    if (!base) { trouble[id] = 'Somebody deleted this run.'; return }
-    files = add; view = 'edit'
+      try { await flush(); await gate.ready(() => {}); e = laid(cleanLog(await gate.repo!.readLog(), world.net)).entries.find(x => x.id === which) } catch (x) { trouble[id] = say(x) } finally { delete working[id] }
+    } else gate.warm()
+    if (!e) { trouble[id] ||= 'Somebody deleted this run.'; return }
+    base = e; files = add; view = 'edit'
   }
-  /** Photos that have been chosen are never dropped: if the way in will not load, the form opens anyway and saving tries again. */
-  async function pick(e: Event & { currentTarget: HTMLInputElement }, which: string) {
+  const open = (which: string) => { if (!busy) { pressed = 'edit'; delete trouble[id]; edit(which) } }
+  /** Photos that have been chosen are never dropped: the form opens at once, and saving finds the way in. */
+  function pick(e: Event & { currentTarget: HTMLInputElement }, which: string) {
     const chosen = [...e.currentTarget.files ?? []]; e.currentTarget.value = ''
-    if (!chosen.length) return
-    await ready('photos', () => edit(which, chosen))
-    if (gate.error && !gate.repo && view !== 'edit') edit(which, chosen, false)
+    if (chosen.length && !busy) { pressed = 'photos'; delete trouble[id]; edit(which, chosen) }
   }
-  // An unsaved form from before is offered, wherever this run is opened.
-  $effect(() => {
-    const ids = editable.map(e => e.id); if (busy || view === 'edit' || gate.demo) return
-    let old = false; Promise.all(ids.map(i => loadDraft(i))).then(d => { if (!old) drafts = ids.filter((_, n) => d[n]) }, () => {}); return () => { old = true }
-  })
-  onMount(() => { const e = editable.at(-1); if (editing && e) ready('edit', () => edit(e.id)) })
+  const shortDay = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  const which = (e: Entry) => editable.length < 2 ? '' : editable.filter(x => x.date === e.date).length > 1 ? ` part ${editable.indexOf(e) + 1}` : ` ${shortDay(e.date)}`
+  onMount(() => { gate.warm(); const e = unsent ?? last; if (editing && e) open(e.id) })
 </script>
 {#snippet photos(e: Entry, quiet: boolean)}<label class={["btn", "pick", quiet && 'plain', busy && 'wait', busy && (working[id]?.what ?? pressed) === 'photos' && 'going']}><input class="sr" type="file" accept="image/*" multiple disabled={!!busy} onchange={x => pick(x, e.id)} />{label('photos', 'Add photos')}</label>{/snippet}
-{#snippet sharing()}{#if card}<CardButton {world} {run} />{/if}{/snippet}
-{#snippet edits(which: Entry[])}{#each which as e (e.id)}<button class="btn plain" disabled={!!busy} onclick={() => ready('edit', () => edit(e.id))}>{drafts.includes(e.id) ? 'Carry on editing' : label('edit', 'Edit')}{editable.length > 1 ? ` ${list(e.done.map(([a, b]) => stretch(world, run, a, b)))}` : ''}</button>{/each}{/snippet}
+{#snippet edits(l: Entry[])}{#each l as e (e.id)}<button class="btn plain" disabled={!!busy} onclick={() => open(e.id)}>{label('edit', drafts[e.id] !== undefined ? 'Carry on' : 'Edit')}{which(e)}</button>{/each}{/snippet}
 <svelte:window onbeforeunload={e => { if (working[id] && working[id]!.text !== 'Loading') e.preventDefault() }} />
 <div class="mark" bind:this={box}>
-  {#if gate.view === 'locked' && gate.vault}<Unlock vault={gate.vault} notice={gate.notice} onopen={gate.unlocked} oncancel={() => { if (view === 'idle') close(); else gate.view = 'open' }} />{/if}
+  {#if gate.view === 'locked' && gate.vault}<Unlock vault={gate.vault} notice={gate.notice} onopen={gate.unlocked} oncancel={() => { if (view === 'idle') { forgetRun(id); close() } else gate.view = 'open' }} />{/if}
   <!-- Out of sight, not gone, while the password is asked for: what is in the form stays there. -->
   <div class="body" hidden={gate.view === 'locked'}>
     {#if view === 'edit' && base}
-      {#if stale}<p class="stale">This is the last copy that loaded. {stale}</p>{/if}
       {#key base.id}<RunForm {world} repo={gate.repo} begin={then => gate.ready(then)} waiting={gate.busy} off={gate.error || (gate.view === 'off' ? 'Uploads are not set up yet.' : '')} entry={base} {files} came={unsaved(base.id) ? merged(base.id, base.guests.map(g => g.name)) : undefined} demo={gate.demo} demoUrl={s => gate.fake?.dataUrl(s) ?? null}
         onbusy={text => { if (text) working[id] = { what: 'photos', text }; else delete working[id] }} onlost={why => trouble[id] = why}
-        onsaved={r => { show(r); forgetTaps(base!.id); if (just[id]) just[id]!.edited = true }} onproblem={problem} onclose={close} />{/key}
+        onsaved={r => { show(r); forgetTaps(base!.id); just[id] = { id: base!.id, quiet: true } }} onproblem={problem} onclose={close} />{/key}
     {:else if view === 'date'}<Plans repo={gate.repo} begin={then => gate.ready(then)} waiting={gate.busy} off={gate.error} {run} was={plan ?? ''} onsaved={show} onproblem={problem} onclose={close} />
     {:else}
       <!-- The main button is always the first, so it stays where it is when a run is marked as done. -->
       <div class="acts">
-        {#if fresh}
-          {@render photos(fresh, false)}
-          <button class="btn plain" disabled={stuck} onclick={takeBack}>Undo</button>
-          {#if more}<a class="btn plain" href={more}>See more</a>{/if}
-          {@render sharing()}
-          {@render edits(more ? editable.filter(e => drafts.includes(e.id)) : editable)}
-        {:else}
-          {#if more}<a class="btn" href={more}>See more</a>{/if}
-          {#if !done}<button class={["btn", more && 'plain', busy && (working[id]?.what ?? pressed) === 'mark' && 'going']} disabled={!!busy} onclick={() => ready('mark', mark)}>{label('mark', mine.length ? 'Mark rest as done' : 'Mark as done')}</button>{/if}
-          {#if !done && !more}<button class="btn plain" disabled={!!busy} onclick={() => ready('edit', () => view = 'date')}>{plan ? 'Change date' : 'Set a date'}</button>{/if}
-          {#if !more && editable.length === 1}{@render photos(editable[0], !done)}{/if}
-          {#if slip}<button class="btn plain" disabled={!!busy} onclick={takeBack}>Undo</button>{/if}
-          {#if gpx && (!done || slip)}<a class="btn plain" href="gpx/{id}.gpx" download="could-jog-it-{id}.gpx">Download GPX</a>{/if}
-          {@render sharing()}
-          {@render edits(more && !just[id] ? editable.filter(e => drafts.includes(e.id)) : editable)}
-        {/if}
+        {#if unsent}<button class="btn" disabled={!!busy} onclick={() => open(unsent.id)}>{busy || 'Carry on'}</button>
+        {:else if fresh}{@render photos(fresh, false)}{/if}
+        {#if fresh && slip}<button class="btn plain" onclick={takeBack}>Undo</button>{:else if fresh && more && !unsent}{@render edits([fresh])}{/if}
+        {#if more}<a class={["btn", (unsent || fresh) && 'plain']} href={more}>See more</a>{/if}
+        {#if !done}<button class={["btn", (more || unsent) && 'plain']} disabled={!!busy} onclick={marked}>{mine.length ? 'Mark rest as done' : 'Mark as done'}</button>{/if}
+        {#if !done && !more}<button class="btn plain" disabled={!!busy} onclick={() => ready('date', () => view = 'date')}>{label('date', plan ? 'Change date' : 'Set a date')}</button>{/if}
+        {#if !more && !fresh && !unsent && last}{@render photos(last, !done)}{/if}
+        {#if slip && !fresh}<button class="btn plain" disabled={!!busy} onclick={takeBack}>Undo</button>{/if}
+        {#if gpx && !fresh && (!done || slip)}<a class="btn plain" href="gpx/{id}.gpx" download="could-jog-it-{id}.gpx">Download GPX</a>{/if}
+        {#if card}<CardButton {world} {run} />{/if}
+        {@render edits(editable.filter(e => e !== unsent && (!more || drafts[e.id] !== undefined && e !== fresh)))}
       </div>
-      {#if trouble[id] || gate.error}<p class="problem" role="alert" {@attach seen}>{trouble[id] || gate.error}</p>{:else if gate.view === 'off'}<p class="off" role="status" {@attach seen}>Uploads are not set up yet.</p>{/if}
-      {#if asks && fresh}<div class="came"><Coming {world} {run} entry={fresh} start /></div>{/if}
+      {#if trouble[id] || failed[id] || gate.error}<p class="problem" role="alert" {@attach seen}>{trouble[id] || failed[id] || gate.error}</p>
+      {:else if gate.view === 'off'}<p class="off" role="status" {@attach seen}>Uploads are not set up yet.</p>
+      {:else if count}<p class="off" role="status">{count === 1 ? '1 photo is' : `${count} photos are`} waiting.</p>
+      {:else if post.late && waiting(id)}<p class="off" role="status">It will be sent when there is signal.</p>{/if}
+      {#if asks && fresh && !just[id]?.quiet}<div class="came"><Coming {world} {run} entry={fresh} start /></div>{/if}
       <p class="sr" role="status">{busy || (fresh ? 'Marked as done' : '')}</p>
     {/if}
   </div>
@@ -195,7 +136,7 @@
     .danger { color: var(--signal) } .btn.stop { background: var(--signal); color: var(--page) }
     .problem { color: var(--signal); font-weight: 600 } .problem:empty { display: none }
   }
-  .body > .problem { margin-top: .7rem } .stale { margin-bottom: .6rem }
+  .body > .problem { margin-top: .7rem }
   /* Something is being saved: the button breathes until it is. */
   .acts > .going { opacity: 1; animation: going .7s ease-in-out infinite alternate } @keyframes going { to { opacity: .4 } }
   @media (prefers-reduced-motion: reduce) { .acts > .going { animation: none; opacity: .6 } }

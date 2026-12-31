@@ -21,3 +21,8 @@ export const savePhoto = (id: string, key: string, bytes: Uint8Array<ArrayBuffer
 export const loadPhoto = (id: string, key: string) => tx<Uint8Array<ArrayBuffer>>('readonly', (_, p) => p.get([id, key]))
 export const dropPhoto = (id: string, key: string) => tx('readwrite', (_, p) => { p.delete([id, key]) })
 export const dropDraft = (id: string) => tx('readwrite', (d, p) => { d.delete(id); p.delete(range(id)) })
+/** Every form that was left unfinished, with how many photos in it have not been sent. */
+export async function listDrafts(): Promise<{ id: string; photos: number }[]> {
+  const ids = await tx<IDBValidKey[]>('readonly', d => d.getAllKeys()) ?? [], all = await tx<any[]>('readonly', d => d.getAll()) ?? []
+  return ids.map((id, i) => ({ id: String(id), photos: (all[i]?.form?.photos ?? []).filter((p: any) => p?.key).length }))
+}

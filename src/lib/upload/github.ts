@@ -67,6 +67,7 @@ export class PhotoRepo {
       if (limited) throw new UploadError('GitHub says there have been too many uploads. Wait a few minutes and try again.')
       if (r.status === 401) throw new UploadError('The upload key has expired or been cancelled. Harry needs to make a new one: see docs/uploads.md.', 'token')
       if (r.status === 403 && path !== '/graphql') throw new UploadError('The upload key is not allowed to change the photo repo. See docs/uploads.md.', 'token')
+      if (r.status >= 500) throw new UploadError('GitHub is not answering. Try again soon.', 'offline')
       throw new HttpError(r.status, `GitHub refused (${r.status}${said ? `: ${said.slice(0, 120)}` : ''}).`)
     }
   }
@@ -86,7 +87,7 @@ export class PhotoRepo {
     try { return await this.call('GET', `/contents/log.json?ref=${commit}`, undefined, true) } catch (e) { if (e instanceof HttpError && e.status === 404) return null; throw e }
   }
   /** Gets the first conversation with GitHub over with, before there is anything to save. */
-  async warm() { await this.readLog().catch(() => {}) }
+  async warm() { if (!this.held()) await this.readLog().catch(() => {}) }
   /** The branch, its log and every file, in one question. Nothing if it has to be asked the long way. */
   private async glance(): Promise<Seen | null> {
     if (this.device.noGraph) return null

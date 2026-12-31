@@ -1,12 +1,13 @@
 <script lang="ts">
   // Who is coming on a run, or came: one row of faces. Add brings in everybody else, to tap; the row and its heading stay where they are.
-  import { tick, type Snippet } from 'svelte'
+  import { tick, untrack, type Snippet } from 'svelte'
   import { PEOPLE } from '../config'
   import type { World } from '../data'
   import { board, invitation, reveal, sameName, type Face } from '../people'
   import type { Entry, Run } from '../types'
-  import { failed, forgetTaps, merged, save, tap, unsaved } from '../upload/coming.svelte'
+  import { failed, forgetTaps, merged, tap, unsaved } from '../upload/coming.svelte'
   import { Gate } from '../upload/gate.svelte'
+  import { flush, post, waiting } from '../upload/outbox.svelte'
   import PersonForm from '../upload/PersonForm.svelte'
   import Unlock from '../upload/Unlock.svelte'
   import { share, stName } from './helpers'
@@ -26,19 +27,21 @@
   // Whoever was in already comes first, and nobody moves while they are tapped.
   const all = $derived([...first, ...[...faces.filter(f => !f.host).map(f => f.name), ...extra, ...names].filter(n => !has(first, n))].filter((n, i, l) => l.findIndex(x => sameName(x, n)) === i).map(face))
   function open() { first = [...names]; asked = []; said = ''; part = false; from = 0; to = run.stations.length - 1; picking = true }
-  async function add() { open(); await tick(); if (box) reveal(box) }
-  function toggle(n: string) { const on = !has(names, n); said = ''; asked = on ? [...asked, n] : asked.filter(x => !sameName(x, n)); tap(world, gate, run, entry, n, on, saves) }
+  async function add() { gate.warm(); open(); await tick(); if (box) reveal(box) }
+  function toggle(n: string) { const on = !has(names, n); said = ''; asked = on ? [...asked, n] : asked.filter(x => !sameName(x, n)); tap(run.id, entry?.id, n, on, saves); clearTimeout(soon); if (saves) soon = setTimeout(flush, 600) }
+  let soon: ReturnType<typeof setTimeout> | undefined
+  $effect(() => { if (post.shut && picking && unsaved(key)) untrack(() => gate.ready(() => { flush() })) })
   function added(n: string) { extra = [...extra, n]; adding = false; if (!has(names, n)) toggle(n) }
   /** Anyone just added is who the invite is for. */
   async function invite() {
-    if (saves) save(world, gate, run, entry?.id)
+    if (saves) flush()
     const who = asked.length ? asked : names, r = await share(part ? invitation(world, run, who, from, to) : invitation(world, run, who))
     said = r === 'copied' ? 'Copied' : r === 'failed' ? 'Could not copy' : ''
   }
   async function done() {
     if (!saves) forgetTaps(key)
-    else if (failed[key]) { await save(world, gate, run, entry?.id); if (failed[key] || gate.view !== 'open') return }
-    else save(world, gate, run, entry?.id)
+    else if (failed[run.id]) { delete failed[run.id]; await flush(); if (failed[run.id] || gate.view !== 'open') return }
+    else flush()
     picking = false
   }
 </script>
@@ -47,7 +50,7 @@
   <div class="people">
     {#each hosts as f (f.name)}<span class="tile"><Portrait name={f.name} photo={f.photo} /><b>{f.name}</b></span>{/each}
     {#each picking ? all : names.map(face) as f (f.name)}{@const on = has(names, f.name)}
-      <button type="button" class={["tile", !on && "out"]} aria-pressed={picking ? on : undefined} onclick={() => picking ? toggle(f.name) : add()}><span class="pic"><Portrait name={f.name} photo={f.photo} />{#if picking && on}<i class={{ going: saves && unsaved(key, f.name) && !failed[key] }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" /></svg></i>{/if}</span><b>{f.name}</b></button>
+      <button type="button" class={["tile", !on && "out"]} aria-pressed={picking ? on : undefined} onclick={() => picking ? toggle(f.name) : add()}><span class="pic"><Portrait name={f.name} photo={f.photo} />{#if picking && on}<i class={{ going: saves && unsaved(key, f.name) && !failed[run.id] && !post.late }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" /></svg></i>{/if}</span><b>{f.name}</b></button>
     {/each}
     <button type="button" class="tile" aria-label={picking ? 'New member' : 'Add someone'} onclick={() => picking ? adding = true : add()}><Portrait name="+" /><b>{picking ? 'New' : 'Add'}</b></button>
   </div>
@@ -56,21 +59,22 @@
   {:else if picking}
     <div class="acts">
       {#if !entry}<button type="button" class="btn" aria-live="polite" onclick={invite}>{said || 'Share invite'}</button>{/if}
-      <button type="button" class={["btn", !entry && "plain"]} onclick={done}>{failed[key] ? 'Try again' : 'Done'}</button>
+      <button type="button" class={["btn", !entry && "plain"]} onclick={done}>{failed[run.id] ? 'Try again' : 'Done'}</button>
       {#if parts && !entry && run.stations.length > 2}
         {#if part}{#snippet stops(not: number)}{#each run.stations as id, i}<option value={i} disabled={i === not}>{stName(world, id)}</option>{/each}{/snippet}
           <div class="part"><select aria-label="Joins at" bind:value={from} onchange={() => said = ''}>{@render stops(to)}</select><select aria-label="Leaves at" bind:value={to} onchange={() => said = ''}>{@render stops(from)}</select></div>
         {:else}<button type="button" class="btn plain" onclick={() => { part = true; said = '' }}>Only part of the run</button>{/if}
       {/if}
     </div>
-    {#if failed[key] || gate.error}<p role="alert">{failed[key] || gate.error}</p>{:else if gate.view === 'off'}<p role="status">Uploads are not set up yet.</p>{/if}
+    {#if failed[run.id] || gate.error}<p role="alert">{failed[run.id] || gate.error}</p>{:else if gate.view === 'off'}<p role="status">Uploads are not set up yet.</p>{/if}
   {/if}
+  {#if post.late && saves && unsaved(key) && !waiting(run.id) && !failed[run.id]}<p role="status">It will be sent when there is signal.</p>{/if}
 </section>
 {#if !picking}{@render children?.()}{/if}
 <style>
   section { display: grid; gap: 1.1rem; min-width: 0 } h3 { margin: 0 0 -.4rem; font-size: 1.1rem; font-weight: 620 } p { font-weight: 500 }
   .people { display: grid; grid-template-columns: repeat(auto-fill, 60px); gap: .8rem 1rem }
-  .tile { display: grid; align-content: start; justify-items: center; gap: .35rem; width: 60px; padding: 0; border: 0; border-radius: 18px; background: none; color: inherit; line-height: 1.2; text-align: center } button.tile { cursor: pointer }
+  .tile { display: grid; align-content: start; justify-items: center; gap: .35rem; width: 60px; padding: 0; border: 0; border-radius: 18px; background: none; color: inherit; line-height: 1.2; text-align: center } button.tile { cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
   .tile b { max-width: 74px; overflow: hidden; text-overflow: ellipsis; font-size: 1rem; font-weight: 500; white-space: nowrap }
   .pic { display: block; position: relative; width: 100%; transition: scale .3s var(--spring) } button:active > .pic { scale: .94 } .pic > :global(.portrait) { transition: opacity .2s } .out .pic > :global(.portrait) { opacity: .6 }
   /* In: full strength, with a tick. */
