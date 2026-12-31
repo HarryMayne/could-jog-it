@@ -44,6 +44,8 @@
     if (failed[run.id]) { delete failed[run.id]; await flush(); if (failed[run.id] || gate.view !== 'open') return }
     else flush()
     picking = false; plus?.focus({ preventScroll: true })
+    // A long list folding up would leave whoever scrolled down it further down the page.
+    await tick(); const top = box?.querySelector('h3'); if (top) reveal(top)
   }
 </script>
 <section bind:this={box}>
