@@ -117,8 +117,8 @@
   h1 { font-size: clamp(2rem, 8vw, 2.6rem); letter-spacing: -.03em }
   main > h1 { margin: 1.4rem 0 1rem }
   .layout { display: grid; gap: 1.6rem; margin-top: 1.2rem }
-  .preview { display: grid; justify-items: center; align-content: start; padding: 1.1rem; border-radius: 28px; background: var(--soft) }
-  canvas { display: block; height: auto; width: min(100%, calc(60svh * var(--ratio))); border-radius: 12px }
+  .preview { display: grid; justify-items: center; align-content: start }
+  canvas { display: block; height: auto; width: min(100%, calc(60svh * var(--ratio))); border-radius: 28px }
   .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.3rem; align-content: start }
   .row .btn { flex: 1 0 auto }
   [role='status']:empty { display: none }
@@ -137,5 +137,5 @@
   .thumbs [aria-pressed='true'] img { opacity: 1 }
   ul { display: grid; gap: 3px; margin: 1rem 0 0; padding: 0; list-style: none; border-radius: 26px; overflow: hidden }
   li a { display: flex; align-items: center; min-height: 56px; padding: .5rem 1.2rem; border-radius: 8px; background: var(--soft); color: inherit; font-weight: 600; text-decoration: none }
-  @media (min-width: 800px) { .layout { grid-template-columns: minmax(0, 1.2fr) minmax(19rem, 1fr); gap: 2.5rem } canvas { width: min(100%, calc(76svh * var(--ratio))) } }
+  @media (min-width: 800px) { .preview { justify-items: start } .layout { grid-template-columns: minmax(0, 1.2fr) minmax(19rem, 1fr); gap: 2.5rem } canvas { width: min(100%, calc(76svh * var(--ratio))) } }
 </style>
