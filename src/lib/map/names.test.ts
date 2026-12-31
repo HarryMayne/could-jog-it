@@ -87,3 +87,45 @@ test.each([['diagram', 393, 716, PHONE], ['geographic', 393, 716, PHONE], ['diag
   m.toggleFit(); rest(); m.toggleFit(); rest(); expect(names()).toEqual(first)
   vi.restoreAllMocks()
 }, 20000)
+
+const quiet = { selectedRun: null, planned: [], animateRun: null }
+test.each([[393, 716, PHONE], [1440, 900, LAPTOP]] as const)('every station has its name on the real map as close as it goes: %i wide', (w, h, inset) => {
+  const m = map('geographic', w, h), z = m.clampZ(1e9), lost: string[] = []; m.s.inset = inset; const a = m.area()
+  for (const q of m.stops) { m.cam = { x: q.g[0] - (a.cx - w / 2) / z, y: q.g[1] - (a.cy - h / 2) / z, z }; m.names.clear(); m.choice = null; do m.render(0); while (m.later); m.render(0); if (!m.shown.some((n: any) => n.id === q.id)) lost.push(q.id) }
+  expect(lost).toEqual([])
+}, 60_000)
+
+test.each(['diagram', 'geographic'] as const)('a name is never there twice while the map is zoomed: %s', view => {
+  const m = map(view, 393, 716); m.s.inset = PHONE; m.s.interactive = true; m.reduced = { matches: false }; let clock = 1e6, moved = 0, faint = 0; vi.spyOn(performance, 'now').mockImplementation(() => clock)
+  const a = m.area(); m.cam = { x: m.core[view === 'diagram' ? 'd' : 'g'][0], y: m.core[view === 'diagram' ? 'd' : 'g'][1], z: 5.2 }; m.home = 'free'; for (let i = 0; i < 20; i++) m.frame(clock += 16)
+  for (const k of [1, -1]) for (let i = 0; i < 120; i++) {
+    if (i < 100) { m.zoomAt(a.cx, a.cy, 1.015 ** k); m.wheelEnd = clock + 40 }
+    m.frame(clock += 16); const seen = [...m.names.values()].filter((n: any) => n.alpha > 0).map((n: any) => n.q.id)
+    expect(seen.length).toBe(new Set(seen).size); for (const n of m.names.values()) { if (n.dx || n.dy) moved++; if (n.wanted && !n.alpha) faint++ }
+  }
+  expect(moved).toBeGreaterThan(0)
+  for (let i = 0; i < 60; i++) m.frame(clock += 16)
+  for (const n of m.names.values()) if (n.wanted && m.room(m.shown.find((s: any) => s.id === n.q.id)?.box ?? [-99, -99, 0, 0]) >= 4) expect([n.alpha, n.dx, n.dy]).toEqual([1, 0, 0])
+  vi.restoreAllMocks()
+}, 20_000)
+
+test.each([['diagram', 393, 716, PHONE], ['geographic', 393, 716, PHONE], ['diagram', 1440, 900, LAPTOP], ['geographic', 1440, 900, LAPTOP]] as const)('an open run has a circle at each end, and its names stand apart: %s, %i wide', (view, w, h, inset) => {
+  const m = map(view, w, h), close: string[] = []; m.s.inset = inset
+  for (const r of N.runs) {
+    m.s = { ...m.s, ...quiet, selectedRun: r.id }; m.cam = m.runCam(r.id); m.home = 'free'; m.names.clear(); m.choice = null; m.render(0)
+    expect(m.stops.filter((q: any) => q.end).map((q: any) => q.id).sort(), r.id).toEqual([...new Set([r.stations[0], r.stations.at(-1)!])].sort())
+    const edge = m.byRun.get(r.id)![0], i = edge.back ? edge.e.n - 1 : 0, end = m.stop.get(r.stations[0])
+    expect(Math.min(...end.rings.flatMap(([x0, y0, x1, y1]: Box) => [0, .5, 1].map(k => Math.hypot(x0 + (x1 - x0) * k - edge.e.at[i * 2], y0 + (y1 - y0) * k - edge.e.at[i * 2 + 1])))), `${r.id} starts in its circle`).toBeLessThan(Math.max(1.9, m.cam.z * .74))
+    const size = m.textSize(m.cam.z), on = m.shown.filter((n: any) => r.stations.slice(1, -1).includes(n.id)) as { id: string; box: Box }[]
+    on.forEach((p, k) => on.slice(k + 1).forEach(q => { const a = p.box, b = q.box; if (a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && Math.max(a[1], b[1]) - Math.min(a[1] + a[3], b[1] + b[3]) < size * (Math.max(a[3], b[3]) > size * 1.6 ? .55 : .2)) close.push(`${r.id}: ${p.id} and ${q.id}`) }))
+  }
+  expect(close).toEqual([])
+}, 40_000)
+
+test('the switch keeps the place and the zoom from closer in than the diagram goes', () => {
+  const m = map('geographic', 393, 716); m.s.inset = PHONE; for (const id of ['covent-garden', 'epping', 'bank']) {
+    const [x, y] = m.stop.get(id).g; m.s = { ...m.s, view: 'geographic' }; m.mo.finish(); m.fly = null; m.cam = { x, y, z: 44 }; const was = { ...m.cam }
+    m.update({ ...m.s, view: 'diagram' }); expect(m.cam.z).toBeLessThanOrEqual(24); m.mo.finish(); m.update({ ...m.s, view: 'geographic' }); m.mo.finish()
+    for (const k of ['x', 'y', 'z'] as const) expect(m.cam[k]).toBeCloseTo(was[k], 6)
+  }
+})
