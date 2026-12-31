@@ -580,6 +580,8 @@ export class MapEngine {
   private choose(z: number, W: number, geo: number, now: { z: number; W: number; geo: number } | null = { z, W, geo }) {
     const { w, h, s } = this, on = this.lit(), size = this.textSize(z), grid = new Map<number, Box[]>(), next = new Set<string>(), first = !this.names.size
     const hit = (b: Box, add: boolean, pad = 1) => { for (let x = Math.floor((b[0] - pad) / 64); x <= Math.floor((b[0] + b[2] + pad) / 64); x++) for (let y = Math.floor((b[1] - pad) / 64); y <= Math.floor((b[1] + b[3] + pad) / 64); y++) { const k = x * 4096 + y, c = grid.get(k); if (add) c ? c.push(b) : grid.set(k, [b]); else if (c?.some(q => b[0] < q[0] + q[2] + pad && b[0] + b[2] + pad > q[0] && b[1] < q[1] + q[3] && b[1] + b[3] > q[1])) return true } return false }
+    // On the real map two names need more between them than the lines of one name have, or they read as one. Only the best known, and those of an open run, go closer sooner than go unnamed.
+    const named: Box[] = [], tight = (b: Box) => !!geo && named.some(q => b[0] < q[0] + q[2] + 6 && q[0] < b[0] + b[2] + 6 && b[1] < q[1] + q[3] + size * .45 && q[1] < b[1] + b[3] + size * .45)
     // a label may not cover another interchange, except that the two ends of an open run, which are always named, may when there is nowhere else
     const rings: (readonly [Box, number])[] = []
     for (const q of this.stops) if (q.big && !(q.plain && !geo)) for (const [x0, y0, x1, y1] of q.rings) { if (Math.max(x0, x1) < -w || Math.min(x0, x1) > w * 2 || Math.max(y0, y1) < -h || Math.min(y0, y1) > h * 2) continue; const r = W * .85, m = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / r) || 1; for (let i = 0; i <= m; i++) { const o: Box = [mix(x0, x1, i / m) - r, mix(y0, y1, i / m) - r, r * 2, r * 2]; if (on) rings.push([o, on.has(q.id) ? .3 : .1]); else hit(o, true) } }
@@ -622,17 +624,18 @@ export class MapEngine {
       const loose = free || !!spot, gap = this.gap(q, z, W, !loose, geo), own = q.side[geo]; let side = spot ?? own
       if (free && spot && on) { const v = this.put(q, this.shape(q.name, spot), size, gap); hit([v[1], v[2] + size * .1, v[3], v[4] - size * .2], true) }
       if (free && !spot) {
-        let best: Box | null = null, cost = Infinity, under = 0
+        let best: Box | null = null, cost = Infinity, under = 0; const most = must ? 1 : geo ? q.rank > 15 ? .5 : .25 : q.rank > 15 ? .2 : .08
         for (const a of [own, ...SIDES]) {
           const v = this.put(q, this.shape(q.name, a), size, gap), b: Box = [v[1], v[2] + size * .1, v[3], v[4] - size * .2]; if (hit(b, false)) continue
           const on = line.length ? across(b) : 0; if (on && !ends.has(q.id)) continue
           let dim = 0; for (const [o, cost] of rings) if (b[0] < o[0] + o[2] + 1 && b[0] + b[2] + 1 > o[0] && b[1] < o[1] + o[3] && b[1] + b[3] > o[1]) dim += cost; if (dim && !ends.has(q.id)) continue
           if (!geo && !must && foreign(b, q)) continue
-          const u = cover(b), c = u + on * .2 + dim + (a === own ? 0 : .15) - (held.get(q.id) === a ? .15 : 0) + (this.room(b) < 4 ? ends.has(q.id) ? 9 : .5 : 0)
+          const u = cover(b), close = tight(b); if (close && !must && q.rank < 30) continue
+          const c = u + (close ? 1 : 0) + (geo && u > most ? 3 : 0) + on * .2 + dim + (a === own ? 0 : .15) - (held.get(q.id) === a ? .15 : 0) + (this.room(b) < 4 ? ends.has(q.id) ? 9 : .5 : 0)
           if (c < cost) { cost = c; under = u; best = b; side = a }
         }
-        if (!best || under > (must ? 1 : geo ? q.rank > 15 ? .5 : .25 : q.rank > 15 ? .2 : .08)) continue
-        hit(best, true)
+        if (!best || under > most) continue
+        hit(best, true); named.push(best)
       }
       const key = q.id + '|' + side, old = this.names.get(key); next.add(key)
       if (old) {

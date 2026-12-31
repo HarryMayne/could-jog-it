@@ -6,7 +6,7 @@ import { sameName } from '../people'
 import type { Entry, Log, Run } from '../types'
 import { markDate } from '../ui/helpers'
 import { steady } from '../ui/steady'
-import { failed, forgetTaps, giveBack, lay as layTaps, load as loadTaps, loose, merged, pending, sendTaps, setTaps, tap, tapsFor, whole } from './coming.svelte'
+import { adopt, failed, forgetTaps, giveBack, lay as layTaps, load as loadTaps, loose, merged, pending, sendTaps, setTaps, tap, tapsFor, whole } from './coming.svelte'
 import { dropDraft, listDrafts, loadDraft, loadPhoto, remember, saveDraft, type Kept, type Left } from './draft'
 import { newDay } from './day.svelte'
 import { Gate, signal } from './gate.svelte'
@@ -163,6 +163,7 @@ async function run() {
   const stuck = new Set<string>(); let wait = 0
   clearTimeout(timer)
   for (;;) {
+    adopt(truth().planned)
     const o = ops.find(o => !stuck.has(o.run)), t = o ? undefined : pending(stuck), f = o || t ? undefined : nextForm(stuck), id = o?.run ?? t?.run ?? f?.[1]!.run
     if (!id) { if (stuck.size) again(wait); else bad = 0; return }
     if (unheard() && (o || t)) post.late = true     // no need to try for ten seconds first
@@ -177,7 +178,7 @@ async function run() {
         const raw = await send(o, gate.repo)
         if (o.kind === 'mark') { if (!o.taps) forgetTaps(o.run) } else write(dayKey(o.entry.id), undefined)
         gate.show(raw); drop(o.n)
-      } else if (t) gate.show(await sendTaps(gate.repo, t.key))
+      } else if (t) await sendTaps(gate.repo, t.key, gate.show)
       else { const repo = gate.repo; await alone(() => sendForm(f![0], repo)) }
       delete failed[id]
       if (idle()) post.late = false
@@ -216,7 +217,7 @@ export async function keepUp(w: World, first: () => Log): Promise<(l: Log) => vo
   up = false
   let raw = $state.raw(first())
   const shown = $derived(laid(raw))
-  const set = (l: Log) => { raw = l; looked = Date.now() }
+  const set = (l: Log) => { raw = l; looked = Date.now(); if (up) { adopt(l.planned); if (pending()) flush() } }
   truth = () => raw
   Object.defineProperty(w, 'log', { get: () => shown, set, enumerable: true, configurable: true })
   looked = Date.now()
@@ -231,7 +232,7 @@ export async function keepUp(w: World, first: () => Log): Promise<(l: Log) => vo
   steady()
   const woken = () => back(true)
   addEventListener('online', woken); addEventListener('pageshow', woken); document.addEventListener('visibilitychange', woken)
-  up = true
+  up = true; if (!demo) adopt(raw.planned)
   if (ops.length || pending()) post.late = true
   if (post.late || nextForm()) flush()
   return set

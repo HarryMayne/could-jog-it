@@ -328,7 +328,7 @@
   .more { justify-self: start; min-height: 48px; padding: 0; border: 0; background: none; font-weight: 600; cursor: pointer }
   .pickfile { display: block; position: relative }
   .pickfile input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer }
-  .pickfile:focus-within span { outline: 3px solid var(--focus); outline-offset: 2px }
+  .pickfile:has(:focus-visible) span { outline: 3px solid var(--focus); outline-offset: 2px }
   .busy span { opacity: .45 } [role='alert']:empty { display: none }
   .photos { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem .7rem; margin: 0; padding: 0 } .photos li { min-width: 0 }
   .photos img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 22px; background: var(--unrun) }

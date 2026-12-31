@@ -8,7 +8,7 @@ export { whole } from './log'
 
 /** Where a tap belongs, in case the run has moved on by the time it is sent: the day it was planned for, or the stretch that was run. */
 export interface Spot { day?: string; done?: [number, number][] }
-/** Taps not saved yet: a name and whether they are in. Without `saves` there is nothing to save them on, and they are only for an invite. */
+/** Taps not saved yet: a name and whether they are in. Without `saves` there is no plan to save them on: they wait on this phone until the run gets a date or is marked. */
 interface Taps extends Spot { run: string; entry?: string; saves: boolean; names: Names }
 const KEY = 'could-jog-it.taps'
 /** By run or entry id. */
@@ -22,7 +22,7 @@ const stored = (): Record<string, Taps> => { try { const x = JSON.parse(localSto
 function put(key: string, t?: Taps) {
   if (t) taps[key] = t; else delete taps[key]
   if (isDemo()) return
-  const l = stored(); if (t?.saves) l[key] = t; else delete l[key]
+  const l = stored(); if (t) l[key] = t; else delete l[key]
   try { if (Object.keys(l).length) localStorage.setItem(KEY, JSON.stringify(l)); else localStorage.removeItem(KEY) } catch { /* private window, or full */ }
   const now = stored(); loose.taps = Object.entries(taps).some(([k, t]) => t?.saves && JSON.stringify(now[k]?.names) !== JSON.stringify(t.names))
 }
@@ -39,6 +39,8 @@ export function forgetTaps(key: string) { put(key) }
 export function pending(not?: Set<string>) { const f = Object.entries(taps).find(([, t]) => t?.saves && !not?.has(t.run)); return f && { key: f[0], run: f[1]!.run } }
 /** Taps that were on their way with something that is not being sent after all. */
 export function giveBack(run: string, names: Names, saves: boolean, day?: string) { put(run, Object.keys(names).length ? { run, saves, names, day } : undefined) }
+/** These runs have a plan now, so what was tapped before can be saved. */
+export function adopt(planned: { runId: string; date: string }[]) { for (const p of planned) { const t = taps[p.runId]; if (t && !t.saves) put(p.runId, { ...t, saves: true, day: p.date }) } }
 /** Turn `was` into `now`, as if each change had been tapped. */
 export function setTaps(run: string, was: string[], now: string[], saves: boolean, day?: string) {
   giveBack(run, Object.fromEntries([...now.filter(n => !has(was, n)).map(n => [n, true]), ...was.filter(n => !has(now, n)).map(n => [n, false])]), saves, day)
@@ -69,10 +71,11 @@ export function lay(log: Log): Log {
   return log
 }
 /** Taps made while these are on their way stay for the next time. */
-export async function sendTaps(repo: PhotoRepo, key: string): Promise<RawLog> {
-  const t = $state.snapshot(taps[key]!) as Taps, sent = t.names
+export async function sendTaps(repo: PhotoRepo, key: string, show: (raw: RawLog) => void) {
+  if (!taps[key]) return
+  const t = $state.snapshot(taps[key]) as Taps, sent = t.names
   const raw = await repo.commit({ message: `Who ${t.entry ? 'came on' : 'is coming to'} ${t.run}`, plan: r => write(r, t) })
+  show(raw)     // before the tap goes, or its tick would go and come back
   const now = taps[key], rest = Object.fromEntries(Object.entries(now?.names ?? {}).filter(([n, on]) => sent[n] !== on))
   put(key, now && Object.keys(rest).length ? { ...now, names: rest } : undefined)
-  return raw
 }

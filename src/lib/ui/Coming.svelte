@@ -5,7 +5,7 @@
   import type { World } from '../data'
   import { board, invitation, reveal, sameName, type Face } from '../people'
   import type { Entry, Run } from '../types'
-  import { failed, forgetTaps, merged, tap, unsaved } from '../upload/coming.svelte'
+  import { failed, merged, tap, unsaved } from '../upload/coming.svelte'
   import { Gate } from '../upload/gate.svelte'
   import { flush, post, waiting, wording } from '../upload/outbox.svelte'
   import PersonForm from '../upload/PersonForm.svelte'
@@ -41,8 +41,7 @@
     said = r === 'copied' ? 'Copied' : r === 'failed' ? 'Could not copy' : ''
   }
   async function done() {
-    if (!saves) forgetTaps(key)
-    else if (failed[run.id]) { delete failed[run.id]; await flush(); if (failed[run.id] || gate.view !== 'open') return }
+    if (failed[run.id]) { delete failed[run.id]; await flush(); if (failed[run.id] || gate.view !== 'open') return }
     else flush()
     picking = false; plus?.focus({ preventScroll: true })
   }
@@ -83,6 +82,8 @@
   i { position: absolute; right: -4px; bottom: -2px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px var(--page); animation: pop .3s var(--spring) } @keyframes pop { from { scale: 0 } }
   svg { width: 16px; fill: none; stroke: var(--page); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round } .going svg { animation: going .6s ease-in-out infinite alternate } @keyframes going { to { opacity: .2 } }
   .acts { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem } .acts > .btn { min-width: 0; padding-inline: .3rem } .acts > :last-child:nth-child(odd) { grid-column: 1 / -1 }
+  /* Always in reach, however many faces there are. On a phone held sideways it would cover half of them. */
+  @media (min-height: 450px) { .acts { position: sticky; bottom: 0; z-index: 1; margin-block: -.6rem; padding-block: .6rem; background: var(--page); box-shadow: 0 0 0 1px var(--page) } }
   .part { display: grid; grid-template-columns: 1fr 1fr; gap: 3px }
   select { width: 100%; min-width: 0; min-height: 48px; padding: 0 1.1rem; border: 0; border-right: .8rem solid transparent; border-radius: 24px 6px 6px 24px; background: var(--soft); color: var(--ink); font-size: 1.0625rem; text-overflow: ellipsis } select + select { border-radius: 6px 24px 24px 6px }
 </style>

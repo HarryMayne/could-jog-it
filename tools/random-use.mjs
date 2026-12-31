@@ -314,8 +314,8 @@ function inPage() {
     }
   }
   const box = r => r && [Math.round(r.l ?? r.left), Math.round(r.t ?? r.top), Math.round(r.r ?? r.right), Math.round(r.b ?? r.bottom)]
-  // A run opened at the very bottom goes up just enough to show its first buttons, or until its name is at the top, and one near the top has no room to be held still. Anything else is a jump.
-  const slid = (el, dy) => { const s = el.closest('.scroll'), b = el.closest('.item.open')?.querySelector('.acts .btn'); if (!s || !b || dy > 0) return false; const over = Math.min(s.getBoundingClientRect().bottom, innerHeight) - b.getBoundingClientRect().bottom; return s.scrollTop <= 1 || over >= 0 && over < 40 || Math.abs(el.getBoundingClientRect().top - s.getBoundingClientRect().top - 8) < 3 }
+  // A run opened at the very bottom goes up just enough to show its buttons, or until its name is at the top, and one near the top has no room to be held still. Anything else is a jump.
+  const slid = (el, dy) => { const s = el.closest('.scroll'), b = el.closest('.item.open')?.querySelector('.mark .acts'); if (!s || !b || dy > 0) return false; const over = Math.min(s.getBoundingClientRect().bottom, innerHeight) - b.getBoundingClientRect().bottom; return s.scrollTop <= 1 || over >= 0 && over < 40 || Math.abs(el.getBoundingClientRect().top - s.getBoundingClientRect().top - 8) < 3 }
   C.audit = ({ jump = false, phone = true } = {}) => {
     const out = [], add = (check, el, detail, r) => out.push({ check, key: `${check}|${el.closest?.('nav,.controls,.views') || /grip|zoom/.test(el) ? 'any page' : C.where()}|${typeof el === 'string' ? el : C.kind(el)}`, name: typeof el === 'string' ? el : C.name(el), detail, rect: box(r ?? (el.getBoundingClientRect?.() ?? null)), where: location.hash })
     const root = top(), de = document.documentElement

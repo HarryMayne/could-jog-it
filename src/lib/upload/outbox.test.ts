@@ -130,3 +130,7 @@ test('6: somebody taken off stays off when the other phone marks it too, and who
   down = false; const a = await open(); a.mark(a.w, run, all); await a.sent(); a.tap(RUN, a.w.log.entries[0].id, 'Dom', false, true); await a.flush(); expect(names(gh.log().entries[0])).toEqual(['Griffiths'])
   back(); b = await open(); await b.sent(); expect(names(gh.log().entries[0])).toEqual(['Griffiths', 'Zoe'])
 })
+test('somebody ticked on a run with no date waits on the phone, and comes along when it gets one', async () => {
+  gh.push({ 'log.json': JSON.stringify({ version: 1, rev: 3, entries: [], planned: [] }) }); let p = await open(); p.tickOn(p.w, run, 'Dom'); await p.flush(); expect(gh.log().planned).toEqual([])
+  p = await open(); gh.push({ 'log.json': JSON.stringify({ version: 1, rev: 4, entries: [], planned: [{ runId: RUN, date: '2027-01-09', guests: ['Zoe'] }] }) }); p = await open(); await p.sent(); expect(names(plan())).toEqual(['Dom', 'Zoe'])
+})

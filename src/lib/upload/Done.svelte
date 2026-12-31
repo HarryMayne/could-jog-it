@@ -89,19 +89,27 @@
         onsaved={(r, at) => { show(r); forgetTaps(base!.id); delete failed[id]; just[id] = { id: at, quiet: true } }} onproblem={problem} onclose={close} />{/key}
     {:else if view === 'date'}<Plans repo={gate.repo} begin={then => gate.ready(then)} waiting={gate.busy} off={gate.error} {run} was={plan ?? ''} onsaved={show} onproblem={problem} onclose={close} />
     {:else}
-      <!-- The main button is always the first, so it stays where it is when a run is marked as done. -->
+      <!-- On a card: See more and Card never move, and the two between them change in their own places. On a run's own page the main button is always the first. -->
       <div class="acts">
-        {#if unsent}<button class="btn" disabled={!!busy} onclick={() => open(unsent)}>{busy || 'Carry on'}</button>
-        {:else if fresh}{@render photos(fresh, false)}{/if}
-        {#if fresh && slip}<button class="btn plain" onclick={takeBack}>Undo</button>{:else if fresh && more && !unsent}{@render edits([fresh])}{/if}
-        {#if more}<a class={["btn", (unsent || fresh) && 'plain']} href={more}>See more</a>{/if}
-        {#if !done}<button class={["btn", (more || unsent) && 'plain']} disabled={!!busy} onclick={marked}>{mine.length ? 'Mark rest as done' : 'Mark as done'}</button>{/if}
-        {#if !done && !more}<button class="btn plain" disabled={!!busy} onclick={() => ready('date', () => view = 'date')}>{label('date', plan ? 'Change date' : 'Set a date')}</button>{/if}
-        {#if !more && !fresh && !unsent && last}{@render photos(last, !done)}{/if}
-        {#if slip && !fresh}<button class="btn plain" disabled={!!busy} onclick={takeBack}>Undo</button>{/if}
-        {#if gpx && !fresh && (!done || slip)}<a class="btn plain" href="gpx/{id}.gpx" download="could-jog-it-{id}.gpx">Download GPX</a>{/if}
-        {#if card}<CardButton {world} {run} />{/if}
-        {@render edits(editable.filter(e => e.id !== unsent && (!more || drafts[e.id] !== undefined && e !== fresh)))}
+        {#if more}
+          <a class="btn" href={more}>See more</a>
+          {#if !done}<button class="btn plain" disabled={!!busy} onclick={marked}>{mine.length ? 'Mark rest as done' : 'Mark as done'}</button>
+          {:else if slip}<button class="btn plain" disabled={!!busy} onclick={takeBack}>Undo</button>
+          {:else if last}<button class="btn plain" disabled={!!busy} onclick={() => open(last.id)}>{label('edit', 'Edit')}</button>{/if}
+          {#if unsent}<button class="btn plain" disabled={!!busy} onclick={() => open(unsent)}>{busy || 'Carry on'}</button>
+          {:else if done && (fresh ?? last)}{@render photos((fresh ?? last)!, true)}
+          {:else if gpx}<a class="btn plain" href="gpx/{id}.gpx" download="could-jog-it-{id}.gpx">Download GPX</a>{/if}
+          {#if card}<CardButton {world} {run} />{/if}
+        {:else}
+          {#if unsent}<button class="btn" disabled={!!busy} onclick={() => open(unsent)}>{busy || 'Carry on'}</button>
+          {:else if fresh}{@render photos(fresh, false)}{/if}
+          {#if fresh && slip}<button class="btn plain" onclick={takeBack}>Undo</button>{/if}
+          {#if !done}<button class={["btn", unsent && 'plain']} disabled={!!busy} onclick={marked}>{mine.length ? 'Mark rest as done' : 'Mark as done'}</button>{/if}
+          {#if !done}<button class="btn plain" disabled={!!busy} onclick={() => ready('date', () => view = 'date')}>{label('date', plan ? 'Change date' : 'Set a date')}</button>{/if}
+          {#if !fresh && !unsent && last}{@render photos(last, !done)}{/if}
+          {#if slip && !fresh}<button class="btn plain" disabled={!!busy} onclick={takeBack}>Undo</button>{/if}
+          {@render edits(editable.filter(e => e.id !== unsent))}
+        {/if}
       </div>
       {#if trouble[id] || failed[id] || gate.error}<p class="problem" role="alert" {@attach seen}>{trouble[id] || failed[id] || gate.error}</p>
       {:else if gate.view === 'off'}<p class="off" role="status" {@attach seen}>Uploads are not set up yet.</p>
@@ -142,5 +150,5 @@
   /* Something is being saved: the button breathes until it is. */
   .acts > .going { opacity: 1; animation: going .7s ease-in-out infinite alternate } @keyframes going { to { opacity: .4 } }
   @media (prefers-reduced-motion: reduce) { .acts > .going { animation: none; opacity: .6 } }
-  .pick { position: relative; cursor: pointer } .pick:focus-within { outline: 3px solid var(--focus); outline-offset: 2px } .wait { opacity: .45; cursor: default }
+  .pick { position: relative; cursor: pointer } .pick:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px } .wait { opacity: .45; cursor: default }
 </style>
