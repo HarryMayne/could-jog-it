@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { decode, nearest, spots, track, weights, worldMetres, wx, wy, type LatLon } from './geo'
+import { decode, door, nearest, spots, track, weights, worldMetres, wx, wy, type LatLon } from './geo'
 
 test('decodes a line written by tools/route-streets', () => {
   const p = decode('_p~iF~ps|U_ulLnnqC')   // the example from Google's description of the format
@@ -21,4 +21,10 @@ test('names go on straight stretches, the right way up, or nowhere', () => {
   const [s] = spots([100, 0, 0, 0], 40, 300); expect(s.x).toBeCloseTo(50); expect(Math.abs(s.a)).toBeLessThan(.01)
   expect(spots([0, 0, 30, 0], 40, 300)).toEqual([])
   expect(spots([0, 0, 20, 0, 20, 20, 0, 20, 0, 1], 60, 300)).toEqual([])
+})
+
+test('the circle at each end of a run is where the line ends, unless the line stops far from the station', () => {
+  const t = track([[51.5, -.2], [51.51, -.2]]), m = 300 / worldMetres(51.5), at = (lat: number) => [wx(-.2), wy(lat)] as const
+  expect(door(t, ...at(51.4985), false, m).y).toBeCloseTo(at(51.5)[1], 9); expect(door(t, ...at(51.5115), true, m).y).toBeCloseTo(at(51.51)[1], 9)
+  expect(door(t, ...at(51.53), true, m).y).toBe(at(51.53)[1])
 })

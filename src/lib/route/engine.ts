@@ -1,6 +1,6 @@
 // Draws one run's route over its streets, on a single canvas. The streets are painted once into square
 // tiles, a few per frame, so moving about only ever copies pictures and draws the line and the names.
-import { nearest, spots, track, wx, wy, worldMetres, type LatLon, type Track } from './geo'
+import { door, nearest, spots, track, wx, wy, worldMetres, type LatLon, type Track } from './geo'
 import { CELL, type Area, type Box, type Label, type Main, type Streets, type Way, type Wide } from './streets'
 
 export interface Stop { id: string; name: string; lat: number; lon: number }
@@ -38,7 +38,7 @@ export class RouteView {
     this.t = track(o.route, o.km); this.mpw = worldMetres(o.route[0][0])
     const all = o.stops, first = all[0].id, end = all[all.length - 1].id, seen = new Set<string>()
     this.pins = all.filter(s => !seen.has(s.id) && seen.add(s.id)).map((s, i) => {
-      const x = wx(s.lon), y = wy(s.lat), q = nearest(this.t, x, y)
+      const px = wx(s.lon), py = wy(s.lat), { x, y } = !o.part && (s.id === first || s.id === end) ? door(this.t, px, py, s.id !== first, 300 / this.mpw) : { x: px, y: py }, q = nearest(this.t, x, y)
       return { id: s.id, name: s.name, x, y, tx: q.x, ty: q.y, far: q.d * this.mpw > 22, end: s.id === first ? first === end ? 'Start and finish' : 'Start' : s.id === end ? 'Finish' : '', rank: s.id === first || s.id === end ? -1 : i, w: 0 }
     }).sort((a, b) => a.rank - b.rank)
     const b: Box = [1, 1, 0, 0], add = (x: number, y: number) => { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y) }
@@ -359,6 +359,8 @@ export class RouteView {
     for (const { p, at: [x, y] } of seen.sort((a, b) => (a.p.id === this.hot ? -2 : a.p.rank) - (b.p.id === this.hot ? -2 : b.p.rank))) {
       const two = !still && p.end, g = r + (p.id === this.hot ? 13 : 7), tw = Math.max(p.w ||= this.width(p.name, font), two ? this.width(p.end, small) : 0), th = two ? 36 : 19
       const places: [number, number, number][] = [[x + g, y - th / 2, 0], [x - g - tw, y - th / 2, 1], [x - tw / 2, y - g - th, .5], [x - tw / 2, y + g, .5], [x + g * .6, y - g * .6 - th, 0], [x + g * .6, y + g * .6, 0], [x - g * .6 - tw, y - g * .6 - th, 1], [x - g * .6 - tw, y + g * .6, 1]]
+      // An end by the edge of the screen: above or below, moved in until it fits.
+      if (p.rank < 0 && tw < w - 24) { const cx = clamp(x - tw / 2, 12, w - 12 - tw), side = x < w / 2 ? 0 : 1; places.push([cx, y - g - th, side], [cx, y + g, side]) }
       const boxOf = (q: [number, number, number]): Box => [q[0] - 3, q[1] - 1, q[0] + tw + 3, q[1] + th + 1], ok = places.filter(q => { const b = boxOf(q); return clear(b) && (p.rank >= 0 && !still || b[0] > 4 && b[2] < w - 4 && b[1] > 4 && b[3] < h - 4) })
       // The side with least of the route behind it reads best.
       const pick = p.id === this.hot || p.rank < 0 || ok.length ? (ok.length ? ok : p.rank < 0 && !still ? places : ok).map(q => ({ q, s: this.covers(boxOf(q)) + hidden(boxOf(q)) + 2 * rings.filter(o => hit(o, boxOf(q))).length })).sort((a, b) => a.s - b.s)[0] : undefined

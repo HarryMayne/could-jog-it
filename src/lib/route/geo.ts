@@ -87,3 +87,9 @@ export function spots(p: ArrayLike<number>, len: number, gap: number): Spot[] {
   }
   return out
 }
+
+/** Where a run's first or last circle goes. A run starts and ends at a station's door, which can be a street away from its pin: then the circle is at the end of the line. */
+export function door(t: Track, x: number, y: number, last: boolean, reach: number): { x: number; y: number } {
+  const i = last ? t.n - 1 : 0, ex = t.p[i * 2], ey = t.p[i * 2 + 1]
+  return Math.hypot(ex - x, ey - y) < reach ? { x: ex, y: ey } : { x, y }
+}
