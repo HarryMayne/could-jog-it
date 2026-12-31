@@ -3,7 +3,7 @@
   let layout: Promise<Schematic> | undefined
   const get = (file: string) => fetch(`data/${file}`).then(r => { if (!r.ok) throw new Error(`${file}: ${r.status}`); return r.json() })
   const loadLayout = () => layout ??= get('schematic.json').catch(e => { layout = undefined; throw e })
-  // Parks and water, only wanted once somebody opens the real map.
+  // Parks and water for the real map.
   let london: Promise<any> | undefined
   const loadLondon = () => london ??= get('london.json').catch(e => { london = undefined; throw e })
 </script>
@@ -13,14 +13,14 @@
   import type { Progress } from '../progress'
   import { MapEngine, type State } from './engine'
   type Inset = { top: number; right: number; bottom: number; left: number }
-  let { world, progress, view = $bindable('diagram'), selectedRun = null, selectedStation = null, planned = [], inset, interactive = true, animateRun = null, at = null, part = null, onrun, onstation }: {
+  let { world, progress, view = $bindable('diagram'), selectedRun = null, selectedStation = null, planned = [], inset, interactive = true, animateRun = null, part = null, onrun, onstation }: {
     world: World; progress: Progress; view?: 'diagram' | 'geographic'; selectedRun?: string | null; selectedStation?: string | null; planned?: string[]
-    inset?: Inset; interactive?: boolean; animateRun?: string | null; at?: number | null; part?: [number, number] | null; onrun?: (id: string) => void; onstation?: (id: string) => void
+    inset?: Inset; interactive?: boolean; animateRun?: string | null; part?: [number, number] | null; onrun?: (id: string) => void; onstation?: (id: string) => void
   } = $props()
   let box: HTMLDivElement, canvas: HTMLCanvasElement
-  let engine = $state.raw<MapEngine>(), failed = $state(false), atFit = $state(false), backdrop = $state(false)
+  let engine = $state.raw<MapEngine>(), failed = $state(false), atFit = $state(false)
   const names = $derived([...world.net.stations].sort((a, b) => a.name.localeCompare(b.name)))
-  const current = (): State => ({ progress, view, selectedRun, selectedStation, planned, inset: inset ?? { top: 0, right: 0, bottom: 0, left: 0 }, interactive, animateRun, at, part })
+  const current = (): State => ({ progress, view, selectedRun, selectedStation, planned, inset: inset ?? { top: 0, right: 0, bottom: 0, left: 0 }, interactive, animateRun, part })
 
   onMount(() => {
     let gone = false
@@ -31,8 +31,14 @@
     return () => { gone = true; engine?.destroy() }
   })
   $effect(() => { const s = current(); engine?.update(s) })
-  // Without it the map still works, on a plain page with the drawn river.
-  $effect(() => { const e = engine; if (e && view === 'geographic' && !untrack(() => backdrop)) loadLondon().then(d => { if (engine === e && !backdrop) { e.setBackdrop(d); backdrop = true } }).catch(() => {}) })
+  // Fetched once the page is quiet, so it is there when the real map is opened. Without it the map still works, with the drawn river.
+  $effect(() => {
+    const e = engine; if (!e) return
+    const fetchIt = () => { loadLondon().then(d => { if (engine === e) e.setBackdrop(d) }).catch(() => {}) }
+    if (view === 'geographic') { untrack(fetchIt); return }
+    if (!interactive || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return
+    const id = setTimeout(fetchIt, 1500); return () => clearTimeout(id)
+  })
 
   function key(e: KeyboardEvent) {
     if (!interactive || !engine || e.target !== box) return
@@ -49,7 +55,6 @@
   aria-label={`Map of the lines, ${view === 'diagram' ? 'drawn as a diagram' : 'drawn to scale'}. ${progress.stations.size} of ${progress.stationsTotal} stations run.${interactive ? ' Arrow keys move it, plus and minus zoom.' : ''}`}>
   <canvas bind:this={canvas} aria-hidden="true"></canvas>
   {#if failed}<p class="failed">The map drawing did not load. Refresh to try again.</p>{/if}
-  {#if view === 'geographic' && backdrop}<a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style:left="{(inset?.left ?? 0) + 12}px" style:bottom="{(inset?.bottom ?? 0) + 8}px">© OpenStreetMap contributors</a>{/if}
   {#if interactive}
     <label class="jump">Go to a station
       <select onchange={e => { const id = e.currentTarget.value; if (id) { engine?.focusStation(id); onstation?.(id) } }}>
@@ -78,8 +83,6 @@
   .controls button:focus-visible { outline-offset: -3px; border-radius: 22px }
   .controls svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round }
   @media (max-width: 759px) { .controls .zoom { display: none } }
-  .credit { position: absolute; padding: .25rem 0; color: var(--muted); font-size: .75rem; text-decoration: none }
-  .credit:hover { text-decoration: underline }
   .jump { position: absolute; left: 12px; top: 12px; z-index: 2; background: var(--card); color: var(--ink); padding: .6rem .8rem; border-radius: 22px }
   .jump:not(:focus-within) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
   .jump select { min-height: 44px; margin-left: .5rem; background: var(--card) }
