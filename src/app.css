@@ -22,5 +22,8 @@ p { margin: 0 }
 b, strong { font-weight: 600 }
 button, input, select, textarea { font: inherit; color: inherit }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+/* How far a phone page runs on below the screen's usable part, behind Safari's toolbar */
+:root { --under: 0px } @media (max-width: 759px) { :root { --under: 120px } }
+html:has(.app), html:has(.app) body { height: 100%; overflow: hidden }
 .boot { padding: 2rem }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important } }

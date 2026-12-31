@@ -8,10 +8,10 @@
   let { children, top, stop = $bindable('half'), inset = $bindable(), scroller = $bindable(), label }: { children: Snippet; top?: Snippet; stop?: Stop; inset?: Inset; scroller?: HTMLElement; label: string } = $props()
   let vw = $state(innerWidth), vh = $state(innerHeight), sheet: HTMLElement,  dragY = $state<number | null>(null)
   const phone = $derived(vw < 760)
-  const PEEK = 186
+  const PEEK = 186, UNDER = 120 // the same as --under in app.css
   // The stage, not the window: the demo bar takes some of the height.
   $effect(() => { const el = sheet.parentElement!, ro = new ResizeObserver(() => { vh = el.clientHeight }); ro.observe(el); return () => ro.disconnect() })
-  const shown = $derived<Record<Stop, number>>({ peek: PEEK, half: Math.round(vh * .6), full: vh - 60 })
+  const shown = $derived<Record<Stop, number>>({ peek: PEEK, half: Math.round(vh * .6), full: vh - 70 })
   const height = $derived(dragY ?? shown[stop])
   $effect(() => { inset = phone ? { top: 64, right: 0, bottom: shown[stop], left: 0 } : { top: 20, right: 20, bottom: 20, left: Math.min(460, vw * .44) + 26 } })
   const order: Stop[] = ['peek', 'half', 'full']
@@ -50,6 +50,8 @@
   })
   // A phone keyboard covers the page without resizing it. While someone types, the sheet opens fully, gets room to scroll past the keyboard, and keeps the box and its buttons above it.
   let keys = $state(0)
+  /** How much of the scroller is off the bottom of the screen or behind the keyboard. */
+  const low = $derived(shown.full - shown[stop] + keys + UNDER)
   async function clear() {
     const v = visualViewport, el = document.activeElement as HTMLElement | null
     if (!v || !phone || !scroller) { keys = 0; return }
@@ -60,7 +62,7 @@
     await tick()
     if (window.scrollY || v.offsetTop) window.scrollTo(0, 0)
     // Measured from the scroller, so it holds while the sheet is still sliding up.
-    const top = el!.getBoundingClientRect().top - scroller.getBoundingClientRect().top, room = scroller.clientHeight - keys
+    const top = el!.getBoundingClientRect().top - scroller.getBoundingClientRect().top, room = scroller.clientHeight - UNDER - keys
     if (top < 8 || top + el!.offsetHeight + 130 > room) scroller.scrollTop += top - 16
   }
   $effect(() => { const v = visualViewport; v?.addEventListener('resize', clear); return () => v?.removeEventListener('resize', clear) })
@@ -68,15 +70,15 @@
   function focus(e: FocusEvent) { clear(); const t = e.target as HTMLElement; if (phone && stop !== 'full' && t.matches(':focus-visible') && t.getBoundingClientRect().bottom > innerHeight) stop = 'full' }
 </script>
 <svelte:window bind:innerWidth={vw} />
-<main bind:this={sheet} class:phone class:dragging={dragY !== null} aria-label={label} style={phone ? `height:${shown.full}px;transform:translateY(${shown.full - height}px)` : ''} onfocusin={focus}>
+<main bind:this={sheet} class:phone class:dragging={dragY !== null} aria-label={label} style={phone ? `height:${shown.full + UNDER}px;transform:translateY(${shown.full - height}px)` : ''} onfocusin={focus}>
   {#if phone}<button class="grip" onpointerdown={grip} onclick={tap} aria-label={stop === 'full' ? 'Show more of the map' : 'Show more of the panel'}><span></span></button>{/if}
   {@render top?.()}
-  <div class="scroll" bind:this={scroller} style={phone ? `padding-bottom:${shown.full - shown[stop] + keys}px` : ''}>{@render children()}</div>
+  <div class="scroll" bind:this={scroller} style={phone ? `padding-bottom:${low}px;scroll-padding-bottom:${low}px` : ''}>{@render children()}</div>
 </main>
 <style>
   main { position: absolute; z-index: 2; inset: 12px auto auto 12px; max-height: calc(100% - 24px); width: min(460px, 44vw); border-radius: 28px; background: var(--page); box-shadow: 0 2px 24px rgb(18 19 23 / .15); display: flex; flex-direction: column; overflow: clip }
   .scroll { flex: 0 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none }
-  .phone { inset: auto 0 0; width: auto; max-height: none; border-radius: 28px 28px 0 0; overflow: visible; box-shadow: 0 -4px 24px rgb(18 19 23 / .14); transition: transform .4s cubic-bezier(.2, 1.1, .3, 1); will-change: transform }
+  .phone { inset: auto 0 calc(-1 * var(--under)); width: auto; max-height: none; border-radius: 28px 28px 0 0; overflow: visible; box-shadow: 0 -4px 24px rgb(18 19 23 / .14); transition: transform .4s cubic-bezier(.2, 1.1, .3, 1); will-change: transform }
   .phone .scroll { flex: 1 }
   .phone.dragging { transition: none }
   .grip { flex: none; height: 26px; margin-bottom: -4px; border: 0; background: none; display: grid; place-items: center; cursor: grab; touch-action: none; border-radius: 28px; position: relative; z-index: 1 }

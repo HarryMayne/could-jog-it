@@ -24,6 +24,7 @@
     said = r === 'copied' ? 'Copied' : r === 'failed' ? 'Could not copy' : ''
   }
 </script>
+<svelte:window onscroll={() => { if (scrollY) scrollTo(0, 0) }} />
 <svelte:head><title>{run ? `Run a bit of the ${lineName(line!)}` : 'Invitation'} - {SITE.name}</title><meta name="robots" content="noindex" /></svelte:head>
 <div class="app"><DemoBar />
   <div class="stage">
@@ -46,7 +47,7 @@
     <div class="map"><TubeMap {world} progress={p} selectedRun={run?.id ?? null} part={bit} {inset} /></div>
   </div></div>
 <style>
-  .app { position: fixed; inset: 0; height: 100dvh; display: flex; flex-direction: column; overflow: clip } .stage { position: relative; flex: 1; min-height: 0; overflow: clip } .map { position: absolute; inset: 0; z-index: 0 }
+  .app { position: absolute; inset: 0 0 auto; height: calc(100dvh + var(--under)); padding-bottom: var(--under); display: flex; flex-direction: column; overflow: clip; touch-action: pan-x pan-y } .stage { position: relative; flex: 1; min-height: 0 } .map { position: absolute; inset: 0; z-index: 0; overflow: clip }
   .pad { padding: 1.4rem }
   article { border-radius: 28px; overflow: clip; background: var(--line); color: var(--on-line) }
   h1 { font-size: clamp(2.2rem, 9.6vw, 2.9rem); line-height: 1; letter-spacing: -.035em; font-weight: 680; overflow-wrap: break-word } .lost { margin: .6rem 0 1.4rem }

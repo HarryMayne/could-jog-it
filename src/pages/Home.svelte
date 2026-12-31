@@ -36,9 +36,12 @@
       tick().then(() => { scroller?.scrollTo(0, main && deep ? places.get(k) ?? 0 : 0); if (!main) scroller?.querySelector('h1')?.focus({ preventScroll: true }) })
     })
   })
+  const still = () => { if (scrollY) scrollTo(0, 0) }
+  $effect(still)
   const esc = (e: KeyboardEvent) => { if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return; if (run || station) location.hash = back.slice(1); else picked = null }
 </script>
-<svelte:window onkeydown={esc} />
+<!-- The page runs on under Safari's toolbar, so it is a little taller than the screen. It must never scroll itself. -->
+<svelte:window onkeydown={esc} onscroll={still} />
 <svelte:head><title>{run ? `${runName(world, run)}, ${SITE.name}` : station ? `${station.name}, ${SITE.name}` : SITE.name}</title></svelte:head>
 <div class="app">
   <DemoBar />
@@ -59,8 +62,9 @@
   </div>
 </div>
 <style>
-  .app { position: fixed; inset: 0; height: 100dvh; display: flex; flex-direction: column; overflow: clip }
-  .stage { position: relative; flex: 1; min-height: 0; overflow: clip } .map { position: absolute; inset: 0; z-index: 0 }
+  /* Not fixed: Safari cuts fixed things off above its toolbar and paints the rest a flat colour. Pinching belongs to the map alone, or a page zoomed from the sheet cannot be zoomed back. */
+  .app { position: absolute; inset: 0 0 auto; height: calc(100dvh + var(--under)); padding-bottom: var(--under); display: flex; flex-direction: column; overflow: clip; touch-action: pan-x pan-y }
+  .stage { position: relative; flex: 1; min-height: 0 } .map { position: absolute; inset: 0; z-index: 0; overflow: clip }
   .pad { padding: .2rem 1rem 1.2rem } .pad > h1 { margin: 2rem 0 1.2rem; font-size: 2rem }
   .views { position: absolute; z-index: 1; top: 16px; right: 16px; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 99px; background: var(--page); box-shadow: 0 2px 14px rgb(18 19 23 / .17) }
   .views button { position: relative; z-index: 1; min-height: 44px; padding: 0 1.2rem; border: 0; border-radius: 99px; background: none; font-weight: 600; white-space: nowrap; cursor: pointer; transition: color .3s } .views button[aria-pressed=true] { color: var(--page) }
