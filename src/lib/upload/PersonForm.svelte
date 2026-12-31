@@ -75,8 +75,8 @@
   {#if pic}{#key pic.url}<Crop src={pic.url} w={pic.w} h={pic.h} bind:crop />{/key}{:else if reading}<div class="wait"></div>{/if}
   {#if !who}<input bind:this={field} bind:value={name} aria-label="Their first name" class={{ missing: error === NAME }} placeholder={error === NAME ? NAME : 'First name'} maxlength="40" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" readonly={saving} enterkeyhint="done" oninput={() => error = ''} onkeydown={e => { if (e.key === 'Enter') { e.preventDefault(); save() } }} />{/if}
   <div class="acts">
-    {#if !who || pic || reading}<button type="button" class="btn full" disabled={saving || reading || !!gate.busy} onclick={save}>Save</button>{/if}
-    <label class={["btn plain", (reading || saving) && "off"]}>{reading ? 'Reading' : pic ? 'Another photo' : who ? 'Choose photo' : 'Add photo'}<input class="sr" type="file" accept="image/*" disabled={reading || saving} onchange={e => { read(e.currentTarget.files?.[0]); e.currentTarget.value = '' }} /></label>
+    <label class={["btn plain", (!who || pic || reading) && "full", (reading || saving) && "off"]}>{reading ? 'Reading' : pic ? 'Another photo' : who ? 'Choose photo' : 'Add photo'}<input class="sr" type="file" accept="image/*" disabled={reading || saving} onchange={e => { read(e.currentTarget.files?.[0]); e.currentTarget.value = '' }} /></label>
+    {#if !who || pic || reading}<button type="button" class="btn" disabled={saving || reading || !!gate.busy} onclick={save}>Save</button>{/if}
     <button type="button" class="btn plain" disabled={saving} onclick={onclose}>Cancel</button>
   </div>
   <!-- Under the buttons, so they stay where they are. -->
@@ -88,7 +88,7 @@
   .wait { justify-self: center; width: min(100%, 220px); aspect-ratio: 1; border-radius: 50%; background: var(--soft); animation: wait .7s infinite alternate } @keyframes wait { to { opacity: .4 } } @media (prefers-reduced-motion: reduce) { .wait { animation: none } }
   /* One block: rounded outside, square inside. */
   .acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; border-radius: 26px; overflow: clip } .acts > * { min-height: 52px; padding-inline: .8rem; border-radius: 6px; white-space: nowrap } .acts > .full { grid-column: 1 / -1 }
-  .acts > :is(:focus-visible, :focus-within) { outline: 3px solid var(--focus); outline-offset: -5px }
+  .acts > :is(:focus-visible, :has(:focus-visible)) { outline: 3px solid var(--focus); outline-offset: -5px }
   .off { opacity: .45; cursor: default }
   input:not(.sr) { width: 100%; min-height: 52px; padding: 0 1.2rem; border: 0; border-radius: 26px; background: var(--soft); color: var(--ink); font-size: 1.0625rem } ::placeholder { color: var(--muted); opacity: 1 } .missing::placeholder { color: var(--signal); font-weight: 600 }
   label { position: relative } p { font-weight: 600 } [role='alert'] { color: var(--signal) }

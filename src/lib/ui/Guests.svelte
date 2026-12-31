@@ -46,6 +46,7 @@
   function pick(f: Face) { if (jobs.some(j => j.name === f.name && (j.new || j.mark === 'gone'))) return; const now = performance.now(), again = open === f.name; if (again && now - at < 400) return; at = now; show(again ? null : f.name) }
   function add() { if (adding) page?.querySelector<HTMLElement>('.person input:not(.sr)')?.focus(); else { show(null); form = {} } }
   function invite() { runId = next?.id ?? todo[0].id; said = ''; inviting = true; at = performance.now() }
+  function back(e: MouseEvent) { inviting = false; said = ''; if (!e.detail) page?.querySelector<HTMLElement>('.who .acts > button')?.focus() }
   // Keep lands where Remove was, so a double tap is harmless. A keyboard moves on to the new buttons.
   async function ask(to: boolean, e: MouseEvent) { sure = to; gate.error = ''; if (!e.detail) { await tick(); page?.querySelector<HTMLElement>('.acts [data-first]')?.focus() } }
   async function send(f: Face) {
@@ -109,9 +110,11 @@
       <div class="acts">
         {#if canInvite(f)}
           <button class="btn full" aria-live="polite" onclick={() => inviting ? send(f) : invite()}>{inviting ? said || 'Share invite' : 'Invite to a run'}</button>
-          {#if inviting}<select class="full" aria-label="Which run" bind:value={runId} onchange={() => said = ''}>{#each todo as r (r.id)}<option value={r.id}>{runName(world, r)}</option>{/each}</select>{/if}
         {/if}
-        {#if sure}
+        {#if inviting}
+          <!-- In the place of the row below, so nothing moves. -->
+          <div class="full which"><select aria-label="Which run" bind:value={runId} onchange={() => said = ''}>{#each todo as r (r.id)}<option value={r.id}>{runName(world, r)}</option>{/each}</select><button class="btn plain" onclick={back}>Back</button></div>
+        {:else if sure}
           <button class="btn plain sure" onclick={() => remove(f)}>Yes, remove</button><button class="btn plain" data-first onclick={e => ask(false, e)}>Keep</button>
         {:else}{@const gone = f.saved && (!!f.photo || !f.host && !f.did.length)}
           <label class={["btn plain", !gone && "full"]}>{f.photo ? 'Change photo' : 'Add photo'}<input class="sr" type="file" accept="image/*" onchange={e => { const file = e.currentTarget.files?.[0]; gate.error = ''; if (file) form = { who: { name: f.name, host: f.host }, file } }} /></label>
@@ -141,9 +144,10 @@
   a { display: grid; grid-template-columns: 64px 1fr; column-gap: 1rem; align-content: center; color: inherit; line-height: 1.25; text-decoration: none }
   .pic { grid-row: 1 / 3; width: 64px; height: 64px; border-radius: 18px; overflow: hidden; background: var(--line) } .pic :global(img), .pic :global(.broken) { height: 64px; aspect-ratio: 1; border-radius: 0 }
   strong { align-self: end } strong:last-child { align-self: center; grid-row: 1 / 3 }
-  select { width: 100%; min-height: 52px; border: 0; border-right: .8rem solid transparent; background: var(--soft); color: var(--ink); font-size: 1.0625rem; text-overflow: ellipsis }
+  select { width: 100%; min-width: 0; min-height: 52px; padding-inline: .8rem; border-radius: 6px; border: 0; border-right: .8rem solid transparent; background: var(--soft); color: var(--ink); font-size: 1.0625rem; text-overflow: ellipsis }
   /* One block: rounded outside, square inside. */
   .acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; border-radius: 26px; overflow: clip } .acts > * { min-height: 52px; padding-inline: .8rem; border-radius: 6px; white-space: nowrap } .acts > .full { grid-column: 1 / -1 }
-  .acts > :is(:focus-visible, :focus-within) { outline: 3px solid var(--focus); outline-offset: -5px }
+  .acts > .which { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px; padding: 0 } .which .btn { min-height: 52px; border-radius: 6px }
+  .which > :focus-visible, .acts > :is(:focus-visible, :has(:focus-visible)) { outline: 3px solid var(--focus); outline-offset: -5px }
   label { position: relative } .sure { color: var(--signal) }
 </style>

@@ -17,20 +17,22 @@
   const geo = $derived(fetch(`geo/${run.id}.json`).then(r => r.ok ? r.json() : null).catch(() => null) as Promise<{ line: [number, number][] } | null>)
   const been = $derived(covered(run, entries)), pics = $derived(entries.flatMap(e => shots(run, e)))
   const place = (p: { at: number; loose: boolean }) => (p.loose ? 'Near ' : '') + stName(world, run.stations[Math.floor(p.at)])
+  /** A number stays on the same line as its unit. */
+  const whole = (t: string) => t.replaceAll(' ', '\u00a0')
   let open = $state<number | null>(null)
 </script>
 <article style={lineStyle(line)}>
   <header class="on-line">
     <div class="ends"><a class="btn plain" href={back}>Close</a><CardButton {world} {run} /></div>
     <h1 tabindex="-1">{runName(world, run)}</h1>
-    <p>Run {run.order}, {lineName(line)}, {runKm(world, run)} km, {run.stations.length} stations</p>
-    {#each entries as e (e.id)}<p><b>{longDate(e.date)}</b>{e.km || e.minutes ? `, ${[e.km && `${n1(e.km)} km`, e.minutes && `${e.km ? 'in ' : ''}${duration(e.minutes)}`].filter(Boolean).join(' ')}` : ''}{#if e.done.length && !e.done.some(([a, b]) => isWhole(run, a, b))}, {list(e.done.map(([a, b]) => stretch(world, run, a, b)))}{/if}{#if e.guests.length}, with {list(e.guests.map(g => isWhole(run, g.from, g.to) ? g.name : `${g.name} from ${stretch(world, run, g.from, g.to)}`))}{/if}</p>{/each}
+    <p>{whole(`Run ${run.order}`)}, {lineName(line)}, {whole(`${runKm(world, run)} km`)}, {whole(`${run.stations.length} stations`)}</p>
+    {#each entries as e (e.id)}<p><b>{longDate(e.date)}</b>{e.km || e.minutes ? `, ${[e.km && whole(`${n1(e.km)} km`), e.minutes && `${e.km ? 'in ' : ''}${whole(duration(e.minutes))}`].filter(Boolean).join(' ')}` : ''}{#if e.done.length && !e.done.some(([a, b]) => isWhole(run, a, b))}, {list(e.done.map(([a, b]) => stretch(world, run, a, b)))}{/if}{#if e.guests.length}, with {list(e.guests.map(g => isWhole(run, g.from, g.to) ? g.name : `${g.name} from ${stretch(world, run, g.from, g.to)}`))}{/if}</p>{/each}
     {#if next}<p>Planned for <b>{longDate(next)}</b></p>{:else if !entries.length}<!-- Room for its date, so marking it as done moves nothing. --><p aria-hidden="true">&nbsp;</p>{/if}
   </header>
   <div class="mark"><Done {world} {run} /></div>
   {#await geo then g}{#if g}<div class="row do"><Gpx id={run.id} /></div>{/if}{/await}
   {#if s !== 'done'}<div class="who"><Coming {world} {run} start={inviting} parts /></div>{/if}
-  {#if info?.warnings?.length}<ul>{#each info.warnings as w}<li>{w}</li>{/each}</ul>{/if}
+  {#if s !== 'done' && info?.warnings?.length}<ul>{#each info.warnings as w}<li>{w}</li>{/each}</ul>{/if}
   {#if s !== 'done'}{@render route()}{/if}
   {#each entries as e (e.id)}{#if e.note}<p class="note">{e.note}</p>{/if}{/each}
   {#if pics.length}
