@@ -15,6 +15,7 @@
   import { Gate } from '../upload/gate.svelte'
   import { dropPerson } from '../upload/log'
   import { say } from '../upload/names'
+  import { tickOn } from '../upload/outbox.svelte'
   import PersonForm from '../upload/PersonForm.svelte'
   import Unlock from '../upload/Unlock.svelte'
   import Faces from './Faces.svelte'
@@ -52,7 +53,8 @@
   async function send(f: Face) {
     if (sharing || performance.now() - at < 400) return
     sharing = true
-    try { const r = await share(invitation(world, world.run.get(runId)!, [f.name])); said = r === 'copied' ? 'Copied' : r === 'failed' ? 'Could not copy' : '' } finally { sharing = false }
+    const run = world.run.get(runId)!
+    try { const r = await share(invitation(world, run, [f.name])); if (r === 'shared' || r === 'copied') tickOn(world, run, f.name); said = r === 'copied' ? 'Copied' : r === 'failed' ? 'Could not copy' : '' } finally { sharing = false }
   }
   function run(job: Job, way: Gate, work: () => Promise<void>, failed: (error: string) => void) {
     jobs = [...jobs, job]
