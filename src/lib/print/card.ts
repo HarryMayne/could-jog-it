@@ -164,6 +164,10 @@ function drawRoute(c: C, d: CardData, done: Set<number>, b: Box, fg: string, bg:
   const pts = stationPts(d.world.net), st = d.run.stations.map(s => pts.get(s)!)
   const route = d.geo && d.geo.length > 1 ? d.geo.map(([la, lo]) => flat(la, lo)) : st
   const at = route === st ? st.map((_, i) => i) : locate(route, st)
+  // The run starts and ends at a station's door, which can be past the point nearest its pin.
+  const near = (j: number, i: number) => Math.hypot(route[j][0] - st[i][0], route[j][1] - st[i][1]) < 300 / 111_320, end = at.length - 1
+  if (near(0, 0)) at[0] = 0
+  if (near(route.length - 1, end)) at[end] = route.length - 1
   const xs = route.map(p => p[0]), ys = route.map(p => p[1])
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
   const padX = 34, padY = 52 // room for the end labels
@@ -189,7 +193,7 @@ function drawRoute(c: C, d: CardData, done: Set<number>, b: Box, fg: string, bg:
   // A part run is ringed and named where it stopped, with the rest of the line trailing off
   const stops = d.entry?.done.length === 1 ? [...d.entry.done[0]] : [0, at.length - 1]
   // A route not finished yet may stop well short of a station: no ring or name there, or both ends would share one spot. Degrees of latitude: about 300 m.
-    .filter(i => Math.hypot(route[at[i]][0] - st[i][0], route[at[i]][1] - st[i][1]) < 300 / 111_320), ends = stops.map(i => P(route[at[i]]))
+    .filter(i => near(at[i], i)), ends = stops.map(i => P(route[at[i]]))
   at.forEach((j, i) => { if (!dots || !on(i) || i === 0 || i === at.length - 1 || stops.includes(i)) return; const [x, y] = P(route[j]); c.fillStyle = bg; c.beginPath(); c.arc(x, y, lw * 0.27, 0, 7); c.fill() })
   for (const [x, y] of ends) { c.fillStyle = bg; c.lineWidth = 9; c.beginPath(); c.arc(x, y, 19, 0, 7); c.fill(); c.stroke() }
 
