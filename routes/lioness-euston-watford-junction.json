@@ -1,10 +1,10 @@
-{"title": "Primrose Hill to Watford", "blurb": "", "highlights": [], "warnings": [],
+{"title": "Primrose Hill to Watford", "blurb": "Goes over Primrose Hill, then out through north-west London's parks and back streets to the fields before Watford.", "highlights": ["Regent's Park", "Primrose Hill", "Queen's Park", "Brent River Park", "Headstone Manor"], "warnings": ["Regent's Park opens at 5am and closes earlier in winter, about 4.30pm in midwinter.", "There are two stiles between Hatch End and Carpenders Park."],
 "points":[
 ["s", "euston", 51.5279, -0.1322],
 ["v", 51.52886, -0.14658, "Regent's Park"],
 ["v", 51.53598, -0.15202, "Regent's Canal"],
 ["v", 51.53967, -0.1606, "Primrose Hill"],
-["s", "south-hampstead", 51.5412, -0.17922],
+["s", "south-hampstead", 51.5408, -0.1791],
 ["v", 51.5388, -0.1845, "Rowley Way"],
 ["s", "kilburn-high-road", 51.53718, -0.19232],
 ["v", 51.5359, -0.1985, "Brondesbury Villas"],

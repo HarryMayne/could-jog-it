@@ -57,13 +57,14 @@ export function cleanPeople(x: unknown): Person[] {
   }
   return out
 }
+const names = (x: unknown) => { const guests = list(x).filter((n): n is string => typeof n === 'string' && !!n.trim()); return guests.length ? { guests } : {} }
 export function cleanLog(x: any, net: Network): Log {
   const runs = new Map(net.runs.map(r => [r.id, r]))
   const seen = new Set<string>()
   return {
     version: 1,
     entries: list(x?.entries).flatMap(e => { const c = cleanEntry(e, runs); if (!c || seen.has(c.id)) return []; seen.add(c.id); return [c] }),
-    planned: list(x?.planned).flatMap((p): Planned[] => runs.has(p?.runId) && isDate(p?.date) ? [{ runId: p.runId, date: p.date }] : []),
+    planned: list(x?.planned).flatMap((p): Planned[] => runs.has(p?.runId) && isDate(p?.date) ? [{ runId: p.runId, date: p.date, ...names(p.guests) }] : []),
     ...(Array.isArray(x?.people) && { people: cleanPeople(x.people) }),
   }
 }
@@ -137,9 +138,11 @@ export const removeEntry = (raw: RawLog, id: string): Change => ({
   log: { ...raw, entries: raw.entries.filter(e => e?.id !== id) }, files: [],
   remove: ID.test(id) ? [`photos/${id}/`] : [],
 })
-export function setPlan(raw: RawLog, runId: string, date: string | null): Change {
+/** Leave `guests` out to keep whoever was already coming. */
+export function setPlan(raw: RawLog, runId: string, date: string | null, guests?: string[]): Change {
+  const who = guests ?? raw.planned.find(p => p?.runId === runId)?.guests
   const planned = raw.planned.filter(p => p?.runId !== runId)
-  if (date) planned.push({ runId, date })
+  if (date) planned.push({ runId, date, ...Array.isArray(who) && who.length ? { guests: who } : {} })
   return { log: { ...raw, planned }, files: [], remove: [] }
 }
 /** Put someone on the board, or give them a new photo. `hash` names the file, so a new photo never shows an old cached one. */

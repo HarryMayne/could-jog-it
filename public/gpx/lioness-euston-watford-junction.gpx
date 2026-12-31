@@ -2,7 +2,7 @@
 <gpx version="1.1" creator="tube-run-planner" xmlns="http://www.topografix.com/GPX/1/1">
 <metadata><name>Euston to Watford Junction</name></metadata>
 <wpt lat="51.527900" lon="-0.132200"><name>Euston</name></wpt>
-<wpt lat="51.541200" lon="-0.179220"><name>South Hampstead</name></wpt>
+<wpt lat="51.540800" lon="-0.179100"><name>South Hampstead</name></wpt>
 <wpt lat="51.537180" lon="-0.192320"><name>Kilburn High Road</name></wpt>
 <wpt lat="51.534580" lon="-0.204600"><name>Queen's Park</name></wpt>
 <wpt lat="51.530700" lon="-0.225300"><name>Kensal Green</name></wpt>
@@ -313,13 +313,7 @@
 <trkpt lat="51.540761" lon="-0.178891"><ele>40.2</ele></trkpt>
 <trkpt lat="51.540746" lon="-0.178978"><ele>40.2</ele></trkpt>
 <trkpt lat="51.540760" lon="-0.178994"><ele>40.2</ele></trkpt>
-<trkpt lat="51.540852" lon="-0.179059"><ele>39.5</ele></trkpt>
-<trkpt lat="51.540998" lon="-0.179152"><ele>35.8</ele></trkpt>
-<trkpt lat="51.541035" lon="-0.179165"><ele>34.8</ele></trkpt>
-<trkpt lat="51.541198" lon="-0.179228"><ele>33.0</ele></trkpt>
-<trkpt lat="51.541035" lon="-0.179165"><ele>34.8</ele></trkpt>
-<trkpt lat="51.540998" lon="-0.179152"><ele>35.8</ele></trkpt>
-<trkpt lat="51.540852" lon="-0.179059"><ele>39.5</ele></trkpt>
+<trkpt lat="51.540817" lon="-0.179035"><ele>39.5</ele></trkpt>
 <trkpt lat="51.540760" lon="-0.178994"><ele>40.2</ele></trkpt>
 <trkpt lat="51.540584" lon="-0.179952"><ele>40.5</ele></trkpt>
 <trkpt lat="51.540482" lon="-0.180463"><ele>37.0</ele></trkpt>

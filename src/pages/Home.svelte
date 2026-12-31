@@ -51,7 +51,7 @@
         {:else if page === 'runs'}<RunsList {world} progress={p} bind:picked />
         {:else if page === 'guests'}<Guests {world} progress={p} />
         {:else if page}<h1 tabindex="-1">That link does not match a run or a station</h1><p class="row"><a class="btn" href="#/">See the map</a></p>
-        {:else}<Front {world} progress={p} bind:picked />{/if}
+        {:else}<Front {world} progress={p} />{/if}
       </div>
     </Sheet>
     <div class="map"><TubeMap {world} progress={p} bind:view selectedRun={run?.id ?? picked} selectedStation={station?.id ?? null} {planned} {inset} onrun={(r: string) => go(`/run/${r}`)} onstation={(s: string) => go(`/station/${s}`)} /></div>

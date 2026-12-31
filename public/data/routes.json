@@ -169,12 +169,21 @@
   ]
  },
  "lioness-euston-watford-junction": {
-  "km": 36.7,
-  "ascent": 185,
+  "km": 36.6,
+  "ascent": 183,
   "title": "Primrose Hill to Watford",
-  "blurb": "",
-  "highlights": [],
-  "warnings": []
+  "blurb": "Goes over Primrose Hill, then out through north-west London's parks and back streets to the fields before Watford.",
+  "highlights": [
+   "Regent's Park",
+   "Primrose Hill",
+   "Queen's Park",
+   "Brent River Park",
+   "Headstone Manor"
+  ],
+  "warnings": [
+   "Regent's Park opens at 5am and closes earlier in winter, about 4.30pm in midwinter.",
+   "There are two stiles between Hatch End and Carpenders Park."
+  ]
  },
  "metropolitan-chalfont-and-latimer-amersham": {
   "km": 5.4,
@@ -246,12 +255,21 @@
   ]
  },
  "mildmay-stratford-clapham-junction": {
-  "km": 41.9,
+  "km": 42.1,
   "ascent": 191,
   "title": "Olympic Park, Heath, Holland Park",
-  "blurb": "",
-  "highlights": [],
-  "warnings": []
+  "blurb": "Runs west from the Olympic Park over Parliament Hill, along two canals and through Holland Park to the Thames at Battersea.",
+  "highlights": [
+   "Victoria Park",
+   "Regent's Canal",
+   "Parliament Hill",
+   "Wormwood Scrubs",
+   "Holland Park"
+  ],
+  "warnings": [
+   "Holland Park is open 7.30am to dusk.",
+   "Brompton Cemetery opens at 7am and closes between 4pm in midwinter and 8pm in summer. Running is allowed."
+  ]
  },
  "northern-battersea-power-station-edgware": {
   "km": 32.7,
@@ -278,12 +296,22 @@
   ]
  },
  "northern-morden-high-barnet": {
-  "km": 53.5,
-  "ascent": 274,
-  "title": "",
-  "blurb": "",
-  "highlights": [],
-  "warnings": []
+  "km": 52.8,
+  "ascent": 277,
+  "title": "River Wandle to Dollis Brook",
+  "blurb": "Follows the Wandle out of Morden, crosses central London by quiet streets, canal and parks, then climbs through Highgate to the Dollis Brook.",
+  "highlights": [
+   "Morden Hall Park",
+   "Clapham Common",
+   "Regent's Canal",
+   "Waterlow Park",
+   "Highgate Wood"
+  ],
+  "warnings": [
+   "Waterlow Park is open 7.30am to dusk.",
+   "Regent's Park opens at 5am and closes earlier in winter, about 4.30pm in midwinter.",
+   "Highgate Wood's closing time changes with the season."
+  ]
  },
  "piccadilly-acton-town-heathrow-terminal-5": {
   "km": 26.0,

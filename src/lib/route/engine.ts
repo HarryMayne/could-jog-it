@@ -8,7 +8,7 @@ export interface Inset { top: number; right: number; bottom: number; left: numbe
 interface Options { route: LatLon[]; stops: Stop[]; km?: number; inset: Inset; still?: boolean; onview?: (v: { fit: boolean; in: boolean; out: boolean }) => void }
 interface Cam { x: number; y: number; z: number }
 interface Pin { id: string; name: string; x: number; y: number; tx: number; ty: number; far: boolean; end: string; rank: number; w: number }
-interface Name { x: number; y: number; a: number; on: boolean; text: string; w: number; side: number }
+interface Name { x: number; y: number; a: number; on: boolean; text: string; w: number; aside: number /* how far the route is to one side of the street, in world units */ }
 
 const T = 512, MAX = 18.5, FONT = '"Google Sans Flex", system-ui, sans-serif'
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x))
@@ -16,6 +16,8 @@ const ease = (t: number) => 1 - (1 - t) ** 3
 const hit = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
 /** Real widths in metres, drawn a bit generously, and the zoom each kind of way first shows at. */
 const ROAD = [17, 13, 9.5, 5, 0, 0], LEAST = [1.6, 1.2, .9, .8, 0, 0], FROM = [9, 11, 13, 14, 14, 14, 8, 13]
+/** How near the route has to be to count as running along a street: it may be on the pavement. */
+const ON = [22, 19, 14, 9, 6, 6, 0, 0]
 
 export class RouteView {
   private ctx: CanvasRenderingContext2D; private t: Track; private pins: Pin[]; private cam: Cam = { x: .5, y: .35, z: 10 }; private w = 0; private h = 0; private dpr = 1
@@ -311,10 +313,12 @@ export class RouteView {
     for (const [set, colour, f] of [[on, this.css.ink, '600 13.5px'], [rest, this.css.muted, '500 12.5px']] as const) {
       ctx.font = `${f} ${FONT}`
       for (const q of set) {
-        const [x, y] = this.xy(q.x, q.y), same = where.get(q.text); if (same?.some(([a, b]) => Math.hypot(a - x, b - y) < 260)) continue
-        const ca = Math.cos(q.a), sa = Math.sin(q.a), off = q.on ? q.side * (lw / 2 + 11) : 0, X = x - sa * off, Y = y + ca * off, n = Math.ceil(q.w / 16), boxes: Box[] = []
-        for (let i = 0; i <= n; i++) { const d = (i / n - .5) * q.w; boxes.push([X + ca * d - 8, Y + sa * d - 8, X + ca * d + 8, Y + sa * d + 8]) }
-        if (!boxes.every(clear)) continue
+        const [x, y] = this.xy(q.x, q.y), same = where.get(q.text); if (same?.some(([a, b]) => Math.hypot(a - x, b - y) < (q.on ? 260 : 340))) continue
+        const ca = Math.cos(q.a), sa = Math.sin(q.a), n = Math.ceil(q.w / 16), gap = lw / 2 + 11, mid = q.aside * k
+        const at = (off: number) => { const X = x - sa * off, Y = y + ca * off, boxes: Box[] = []; for (let i = 0; i <= n; i++) { const d = (i / n - .5) * q.w; boxes.push([X + ca * d - 8, Y + sa * d - 8, X + ca * d + 8, Y + sa * d + 8]) } return { X, Y, boxes } }
+        // On the side of the line the street is, or else the other one.
+        const way = mid > 0 ? -1 : 1, put = (q.on ? [mid + way * gap, mid - way * gap] : [0]).map(at).find(o => o.boxes.every(clear)); if (!put) continue
+        const { X, Y, boxes } = put
         taken.push(...boxes); if (same) same.push([x, y]); else where.set(q.text, [[x, y]])
         ctx.save(); ctx.translate(X, Y); ctx.rotate(q.a); this.say(q.text, -q.w / 2, .5, colour, 3.5, q.on ? undefined : this.css.road); ctx.restore()
       }
@@ -329,17 +333,19 @@ export class RouteView {
   private covers(b: Box) { let n = 0; const k = this.k(); for (let i = 0; i <= 4; i++) for (let j = 0; j <= 2; j++) { const q = this.close((b[0] + (b[2] - b[0]) * i / 4 - this.w / 2) / k + this.cam.x, (b[1] + (b[3] - b[1]) * j / 2 - this.h / 2) / k + this.cam.y); if (q.d * k < this.lw / 2 + 5) n++ } return n }
   /** The nearest bit of route, looking only in the next cells along. */
   private close(x: number, y: number) {
-    const c = this.cell, X = Math.floor(x / c), Y = Math.floor(y / c), p = this.t.p; let d = Infinity, a = 0, side = 1
-    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const s of this.grid.get(X + i + ' ' + (Y + j)) ?? []) { const ax = p[s * 2], ay = p[s * 2 + 1], dx = p[s * 2 + 2] - ax, dy = p[s * 2 + 3] - ay, l2 = dx * dx + dy * dy, t = l2 ? clamp(((x - ax) * dx + (y - ay) * dy) / l2, 0, 1) : 0, q = Math.hypot(ax + t * dx - x, ay + t * dy - y); if (q < d) { d = q; a = Math.atan2(dy, dx); side = (x - ax) * dy - (y - ay) * dx > 0 ? 1 : -1 } }
-    return { d, a, side }
+    const c = this.cell, X = Math.floor(x / c), Y = Math.floor(y / c), p = this.t.p; let d = Infinity, a = 0, fx = 0, fy = 0
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const s of this.grid.get(X + i + ' ' + (Y + j)) ?? []) { const ax = p[s * 2], ay = p[s * 2 + 1], dx = p[s * 2 + 2] - ax, dy = p[s * 2 + 3] - ay, l2 = dx * dx + dy * dy, t = l2 ? clamp(((x - ax) * dx + (y - ay) * dy) / l2, 0, 1) : 0, q = Math.hypot(ax + t * dx - x, ay + t * dy - y); if (q < d) { d = q; a = Math.atan2(dy, dx); fx = ax + t * dx; fy = ay + t * dy } }
+    return { d, a, fx, fy }
   }
   private placeNames(v: Way, z: number): Name[] {
     const k = this.k(z), tw = this.width(v.name, '600 13.5px'), out: Name[] = []
-    for (const q of spots(v.p, (tw + 6) / k, 420 / k)) {
-      const c = this.close(q.x, q.y), turn = Math.abs(Math.sin(c.a - q.a)), on = c.d * this.mpw < 14 && turn < .35
+    // A name beside the line may overhang the end of a short street; one on the road has to fit.
+    for (const over of [true, false]) for (const q of spots(v.p, (over ? tw * .7 : tw + 6) / k, 300 / k)) {
+      const c = this.close(q.x, q.y), turn = Math.abs(Math.sin(c.a - q.a)), on = c.d * this.mpw < ON[v.c] && turn < .35, aside = (c.fy - q.y) * Math.cos(q.a) - (c.fx - q.x) * Math.sin(q.a)
+      if (on !== over) continue
       // A name lying across the line hides both.
       if (!on && [-.5, -.25, 0, .25, .5].some(f => this.close(q.x + Math.cos(q.a) * f * tw / k, q.y + Math.sin(q.a) * f * tw / k).d * k < 13)) continue
-      out.push({ ...q, on, text: v.name, w: on ? tw : this.width(v.name, '500 12.5px'), side: Math.cos(q.a) >= 0 ? -1 : 1 })
+      out.push({ ...q, on, text: v.name, w: on ? tw : this.width(v.name, '500 12.5px'), aside })
     }
     return out
   }

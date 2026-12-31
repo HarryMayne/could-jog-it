@@ -1,4 +1,4 @@
-{"title": "Olympic Park, Heath, Holland Park", "blurb": "", "highlights": [], "warnings": [],
+{"title": "Olympic Park, Heath, Holland Park", "blurb": "Runs west from the Olympic Park over Parliament Hill, along two canals and through Holland Park to the Thames at Battersea.", "highlights": ["Victoria Park", "Regent's Canal", "Parliament Hill", "Wormwood Scrubs", "Holland Park"], "warnings": ["Holland Park is open 7.30am to dusk.", "Brompton Cemetery opens at 7am and closes between 4pm in midwinter and 8pm in summer. Running is allowed."],
 "points":[
 ["s", "stratford"],
 ["v", 51.5428, -0.0165, "Olympic Park"],
@@ -37,7 +37,9 @@
 ["v", 51.50709, -0.2106, "Norland Square"],
 ["v", 51.50263, -0.20456, "Holland Park"],
 ["s", "kensington-olympia", 51.4973, -0.21],
-["v", 51.4935, -0.1985, "Nevern Square"],
+["v", 51.4968, -0.2016, "Edwardes Square"],
+["v", 51.4944, -0.19932, "Cromwell Crescent"],
+["v", 51.49157, -0.19708, "Nevern Square"],
 ["s", "west-brompton", 51.48794, -0.19425],
 ["v", 51.485, -0.1912, "Brompton Cemetery"],
 ["s", "imperial-wharf", 51.47581, -0.18321],

@@ -45,7 +45,7 @@
     {/if}
   </div>
 {/snippet}
-<h1 class="say" tabindex="-1">{#if came}<b>{came}</b> {came === 1 ? 'guest' : 'guests'} so far{:else}No guests yet{/if}</h1>
+<h1 class="say" tabindex="-1">{#if came}<b>{came}</b> {came === 1 ? 'guest' : 'guests'} so far{:else}Guests{/if}</h1>
 <Faces {faces} {open} panel={person} onpick={f => show(open === f.name ? null : f.name)} onnew={() => { show(null); adding = true }} />
 {#if adding}<div class="new"><PersonForm {world} onsaved={name => show(name)} onclose={() => adding = false} /></div>{/if}
 <style>

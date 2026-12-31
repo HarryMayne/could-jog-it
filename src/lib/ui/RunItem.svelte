@@ -26,8 +26,8 @@
   </div></div>
 </div>
 <style>
-  .item { --bg: var(--soft); --fg: var(--ink); border-radius: var(--r-start, 8px) var(--r-start, 8px) var(--r-end, 8px) var(--r-end, 8px); background: var(--bg); color: var(--fg); overflow: clip; transition: background .3s, color .2s, border-radius .4s }
-  .done, .open { --bg: var(--line); --fg: var(--on-line) } .open { border-radius: 26px }
+  .item { --bg: var(--soft); --fg: var(--ink); border-radius: var(--r-start, 0) var(--r-start, 0) var(--r-end, 0) var(--r-end, 0); background: var(--bg); color: var(--fg); overflow: clip; transition: background .3s, color .2s }
+  .done, .open { --bg: var(--line); --fg: var(--on-line) }
   /* Part done: the row is filled as far as they have got. */
   .part:not(.open) { background: linear-gradient(90deg, color-mix(in oklab, var(--line) 34%, var(--soft)) var(--part), var(--soft) var(--part)) }
   button { display: grid; grid-template-columns: 14px 1fr auto; gap: .8rem; align-items: center; width: 100%; min-height: 54px; padding: .7rem 1.2rem; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; border-radius: 26px; transition: padding .4s var(--spring), grid-template-columns .4s var(--spring), gap .4s var(--spring) } button:focus-visible { outline-offset: -5px }

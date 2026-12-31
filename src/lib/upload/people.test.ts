@@ -5,7 +5,7 @@ import { board, runCount } from '../people'
 import type { Log, Network } from '../types'
 import { FakeGitHub } from './fake'
 import { PhotoRepo } from './github'
-import { cleanLog, dropPerson, parseRaw, putPerson } from './log'
+import { cleanLog, dropPerson, parseRaw, putPerson, setPlan } from './log'
 const net = network as unknown as Network, runs = new Map(net.runs.map(r => [r.id, r]))
 const run = net.runs.find(r => r.id === 'victoria-brixton-walthamstow-central')!
 const old = { version: 1, entries: [{ id: 'a', runId: run.id, date: '2027-01-02', done: [[0, 3]], guests: [{ name: 'Sam', from: 0, to: 3 }, { name: 'dom', from: 0, to: 3 }], photos: [] }], planned: [] }
@@ -30,4 +30,10 @@ test('two names with the same letters get different ids, and junk is dropped', (
 test('a photo reaches the repo and the old one leaves it', async () => {
   const gh = new FakeGitHub(); gh.push({ 'log.json': JSON.stringify(old) }); const repo = new PhotoRepo('t', gh.fetch), add = (h: string) => repo.commit({ message: 'x', plan: r => putPerson(r, { name: 'Sam' }, h), photos: [{ key: 'face', bytes: () => new Uint8Array([1, 2]) }] })
   await add('aa'); await add('bb'); expect(Object.keys(gh.files()).sort()).toEqual(['log.json', 'people/sam-bb.jpg']); expect(gh.log().entries).toEqual(old.entries)
+})
+test('keeps who is coming when only the date of a plan changes', () => {
+  const at = (raw: any) => (raw.log as any).planned
+  const a = setPlan({ version: 1, entries: [], planned: [] }, run.id, '2027-01-02', ['Dom']); expect(at(a)).toEqual([{ runId: run.id, date: '2027-01-02', guests: ['Dom'] }])
+  const b = setPlan(a.log as any, run.id, '2027-01-09'); expect(at(b)).toEqual([{ runId: run.id, date: '2027-01-09', guests: ['Dom'] }])
+  expect(at(setPlan(b.log as any, run.id, '2027-01-09', []))).toEqual([{ runId: run.id, date: '2027-01-09' }])
 })

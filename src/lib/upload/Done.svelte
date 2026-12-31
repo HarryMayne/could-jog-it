@@ -54,7 +54,7 @@
     const w = waiting.get(run.id) ?? { entry: { id: newEntryId(today(), run.id), runId: run.id, date: today(), done: left(), guests: [], photos: [] }, progress: { blobs: {} } }
     waiting.set(run.id, w)
     const id = run.id, { photos: _, ...rest } = w.entry, planned = world.log.planned, was = plan
-    saving = 'Saving'; came = []; just[id] = { id: rest.id, plan: was }
+    saving = 'Saving'; came = [...world.log.planned.find(p => p.runId === id)?.guests ?? []]; just[id] = { id: rest.id, plan: was }
     world.log = { ...world.log, entries: [...world.log.entries, { ...rest, photos: [] }] }
     try {
       show(await saveEntry(gate.repo!, { entry: w.entry, base: null, runs: world.run, progress: w.progress, bytes: () => new Uint8Array(), message: `Add ${rest.id}` }))
@@ -109,14 +109,14 @@
       <Faces faces={guests} picked={came} onpick={f => came = came.some(n => sameName(n, f.name)) ? came.filter(n => !sameName(n, f.name)) : [...came, f.name]} />
     {/if}
     <div class="acts">
+      {#if more}<a class={["btn", undoable && 'plain']} href={more}>See more</a>{/if}
       {#if undoable && came.length && !just[run.id]?.asked}<button class="btn" disabled={!!busy} onclick={() => ready(join)}>Save</button>{/if}
       {#if !done && !undoable}
-        <button class="btn" disabled={!!busy} onclick={() => ready(mark)}>Mark as done</button>
+        <button class={["btn", more && 'plain']} disabled={!!busy} onclick={() => ready(mark)}>Mark as done</button>
         {#if !more}<button class="btn plain" disabled={!!busy} onclick={() => ready(() => view = 'date')}>{plan ? 'Change date' : 'Set a date'}</button>{/if}
       {/if}
       {#each more && !just[run.id] ? [] : editable as e (e.id)}<button class="btn plain" disabled={!!busy} onclick={() => ready(() => edit(e.id))}>Edit{editable.length > 1 ? ` ${list(e.done.map(([a, b]) => stretch(world, run, a, b)))}` : ''}</button>{/each}
       {#if undoable}<button class="btn plain" disabled={!!busy} onclick={() => ready(undo)}>Undo</button>{/if}
-      {#if more}<a class="btn plain" href={more}>See more</a>{/if}
     </div>
     {#if gate.view === 'off'}<p class="off" role="status">Uploads are not set up yet.</p>{/if}
     <p class="sr" role="status">{busy || (undoable ? 'Marked as done' : '')}</p>
