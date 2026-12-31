@@ -3,8 +3,9 @@
   import { photoUrl } from '../data'
   let { name, photo }: { name: string; photo?: string } = $props()
   let broken = $state<string>()
+  const src = $derived(photo && photoUrl(photo))
 </script>
-<span class="portrait" aria-hidden="true"><b>{[...name][0]?.toUpperCase()}</b>{#if photo && broken !== photo}<img src={photoUrl(photo)} alt="" onerror={() => broken = photo} />{/if}</span>
+<span class="portrait" aria-hidden="true"><b>{[...name][0]?.toUpperCase()}</b>{#if src && broken !== src}<img {src} alt="" onerror={() => broken = src} />{/if}</span>
 <style>
   .portrait { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; position: relative; background: var(--soft); container-type: inline-size }
   img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }

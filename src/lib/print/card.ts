@@ -51,7 +51,7 @@ export function drawCard(canvas: HTMLCanvasElement, d: CardData, sizeId: SizeId,
   let y = story ? 262 : square ? 96 : 112
   const small = square ? 36 : 40
   text(c, lineTitle(line), M, y, 600, small, fg)
-  text(c, entry ? `Run ${num.get(entry.id)} of ${world.net.runs.length}` : 'Next', W - M, y, 600, small, fg, 'right')
+  text(c, `Run ${run.order} of ${world.net.runs.length}`, W - M, y, 600, small, fg, 'right')
   const l1 = name(a), l2 = `to ${name(b)}`
   let t = story ? 132 : square ? 98 : 124
   for (; t > 40; t -= 2) { face(c, 680, t); if (Math.max(c.measureText(l1).width, c.measureText(l2).width) <= W - 2 * M) break }
@@ -69,7 +69,7 @@ export function drawCard(canvas: HTMLCanvasElement, d: CardData, sizeId: SizeId,
     if (part) sub.push(...wrap(c, one ? `Part of ${name(0)} to ${name(last)}` : 'Some of it, with the rest to come', W - 2 * M))
   } else {
     const plan = world.log.planned.find(p => p.runId === run.id)
-    sub.push(plan ? `Planned for ${longDate(plan.date)}` : 'Not run yet')
+    if (plan) sub.push(longDate(plan.date))
   }
   y += t * 0.16 + (square ? 8 : 12) // clear of a descending g
   for (const s of sub) { y += square ? 42 : 48; text(c, s, M, y, 500, ss, fg) }
@@ -102,6 +102,8 @@ export function drawCard(canvas: HTMLCanvasElement, d: CardData, sizeId: SizeId,
   if (mins) { const m = Math.round(mins); stats.push(m < 60 ? [String(m), 'min'] : [`${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`, 'hours']) }
   if (mins && dist) { const s = Math.round(mins * 60 / dist); stats.push([`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, 'per km']) }
   stats.push([String(visited.size), visited.size === 1 ? 'station' : 'stations'])
+  const climb = entry ? 0 : Math.round(world.routes[run.id]?.ascent ?? 0)
+  if (climb) stats.push([String(climb), 'm up'])
   const rows = n && stats.length > 2 ? 2 : 1, cols = Math.ceil(stats.length / rows)
   const sw = right - M, rowH = square ? 66 : 84
   let size = square ? 58 : 72

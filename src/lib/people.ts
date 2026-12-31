@@ -24,6 +24,13 @@ export function board(log: Log, runs: Map<string, Run>): Face[] {
   }
   return out
 }
+/** Scroll the sheet just enough to show `el`, without losing the top of `from`. The sheet can hang below the screen or behind the keyboard, so scrollIntoView is not enough. */
+export function reveal(el: Element, from = el) {
+  const s = el.closest('.scroll'); if (!s) return el.scrollIntoView({ block: 'nearest' })
+  const box = s.getBoundingClientRect(), v = visualViewport, floor = v ? v.offsetTop + v.height : innerHeight, up = from.getBoundingClientRect().top - box.top - 12, down = el.getBoundingClientRect().bottom - Math.min(box.bottom, floor) + 14
+  const by = up < 0 ? up : down > 0 ? Math.min(down, up) : 0
+  if (by) s.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+}
 export const runCount = (f: Face) => new Set(f.did.map(d => d.run.id)).size
 /** What gets sent. Each guest is their own `name`, so one link can greet several. */
 export function invitation(world: World, run: Run, names: string[], from = 0, to = run.stations.length - 1) {

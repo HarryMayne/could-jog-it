@@ -49,7 +49,7 @@
     })()
   })
 
-  const file = $derived(blob && run ? new File([blob], `could-jog-it-${entry ? `run-${num.get(entry.id)}-` : ''}${run.id}-${size}.png`, { type: 'image/png' }) : null)
+  const file = $derived(blob && run ? new File([blob], `could-jog-it-run-${run.order}-${size}.png`, { type: 'image/png' }) : null)
   const canShare = $derived(!!file && !!navigator.canShare?.({ files: [file] }))
   const canCopy = typeof ClipboardItem !== 'undefined' && !!navigator.clipboard?.write
 
@@ -58,8 +58,11 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 60000); said = 'Image saved'
   }
+  // Words and a link go with the picture, so whoever gets it can open the run.
+  const words = $derived(run ? `Run ${run.order}, ${title(run)}\n${location.href.split('#')[0]}#/run/${run.id}` : '')
   async function share() {
-    try { await navigator.share({ files: [file!] }) } catch (e) { if ((e as Error).name !== 'AbortError') said = 'Sharing did not work here. Save the image instead.' }
+    const all = { files: [file!], text: words }
+    try { await navigator.share(navigator.canShare(all) ? all : { files: [file!] }) } catch (e) { if ((e as Error).name !== 'AbortError') said = 'Sharing did not work here. Save the image instead.' }
   }
   async function copy() {
     try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob! })]); said = 'Image copied' } catch { said = 'Copying did not work here. Save the image instead.' }
@@ -74,12 +77,12 @@
     <div class="layout">
       <div class="preview" style:--ratio={SIZES[size].w / SIZES[size].h}>
         <canvas bind:this={canvas} width={SIZES[size].w} height={SIZES[size].h}
-          aria-label="Share image for {lineTitle(world.line.get(run.line)!)}, {title(run)}{entry ? `, run ${num.get(entry.id)}, ${longDate(entry.date)}` : ', next up'}"></canvas>
+          aria-label="Share image for {lineTitle(world.line.get(run.line)!)}, {title(run)}{`, run ${run.order}`}{entry ? `, ${longDate(entry.date)}` : ''}"></canvas>
       </div>
       <div class="side">
-        <h1>Share {entry ? 'this run' : 'the next run'}</h1>
-        <div class="row">
-          {#if canShare}<button class="btn" onclick={share}>Share</button>{/if}
+        <h1>Share run {run.order}</h1>
+        <div class="acts">
+          {#if canShare}<button class="btn main" onclick={share}>Share</button>{/if}
           <button class={['btn', canShare && 'plain']} disabled={!blob} onclick={save}>Save image</button>
           {#if canCopy}<button class="btn plain" disabled={!blob} onclick={copy}>Copy image</button>{/if}
         </div>
@@ -107,8 +110,8 @@
     <h1>Share a run</h1>
     {#if id}<p>There is no run called “{id}”. Pick one here.</p>{/if}
     <ul>
-      {#each newest as e}<li><a href="#/card/{encodeURIComponent(e.id)}">Run {num.get(e.id)}, {title(world.run.get(e.runId)!)}</a></li>{/each}
-      {#each world.log.planned.filter(p => world.run.has(p.runId) && !newest.some(e => e.runId === p.runId)) as p}<li><a href="#/card/{p.runId}">Next, {title(world.run.get(p.runId)!)}</a></li>{/each}
+      {#each newest as e}<li><a href="#/card/{encodeURIComponent(e.id)}">Run {world.run.get(e.runId)!.order}, {title(world.run.get(e.runId)!)}</a></li>{/each}
+      {#each world.log.planned.filter(p => world.run.has(p.runId) && !newest.some(e => e.runId === p.runId)) as p}<li><a href="#/card/{p.runId}">Run {world.run.get(p.runId)!.order}, {title(world.run.get(p.runId)!)}</a></li>{/each}
     </ul>
   {/if}
 </main>
@@ -120,7 +123,7 @@
   .preview { display: grid; justify-items: center; align-content: start }
   canvas { display: block; height: auto; width: min(100%, calc(60svh * var(--ratio))); border-radius: 28px }
   .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.3rem; align-content: start }
-  .row .btn { flex: 1 0 auto }
+  .acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .5rem } .acts .btn { min-height: 52px } .acts .main { grid-column: 1 / -1 }
   [role='status']:empty { display: none }
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0 }
   legend { font-weight: 600; font-size: 1.15rem; padding: 0; margin-bottom: .5rem }

@@ -39,6 +39,6 @@
   <img {src} alt="" draggable="false" style="width:{w * k}px;height:{h * k}px;transform:translate({-x * k}px,{-y * k}px)" />
 </div>
 <style>
-  .crop { position: relative; width: min(100%, 260px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: var(--soft); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none } .crop:active { cursor: grabbing }
+  .crop { position: relative; width: min(100%, 220px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: var(--soft); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none } .crop:active { cursor: grabbing }
   img { position: absolute; top: 0; left: 0; max-width: none; transform-origin: 0 0; pointer-events: none }
 </style>
