@@ -1,7 +1,9 @@
 // Draws the map on a canvas and handles touch. All geometry is ready before the first frame: a frame only blends two sets of points.
+// Switching between the diagram and the real map is worked out in morph.ts: the middle of the clear part of the map stays put and the rest changes round it.
 import type { World } from '../data'
 import { edgeKey, type Progress } from '../progress'
 import { buildEdges, buildRiver, labelLayout, parseSide, project, KM, type Edge, type Schematic } from './geometry'
+import { Morph, Warp, alongRiver, densify, ramp, type Cam, type View } from './morph'
 
 export interface State {
   progress: Progress; view: 'diagram' | 'geographic'; selectedRun: string | null; selectedStation: string | null; planned: string[]
@@ -9,21 +11,22 @@ export interface State {
   /** Station indices of the stretch of the selected run to colour. The rest of it stays as faint as other track. */
   part: [number, number] | null
 }
-interface Cam { x: number; y: number; z: number }
 interface MapEdge extends Edge { key: string; run: string; twin: boolean; at: Float32Array; w: number }
-interface Stop { id: string; name: string; d: number[]; g: [number, number]; side: [string, string]; pin: [number, number]; big: boolean; rank: number; tick: [number, number]; at: number[]; line: string; ends: { e: MapEdge; i: number; pin: number }[]; rings: Seg[]; ring: Seg }
+interface Stop { id: string; name: string; d: number[]; g: [number, number]; side: [string, string]; pin: [number, number]; big: boolean; rank: number; tick: [number, number]; at: number[]; line: string; ends: { e: MapEdge; i: number; pin: number }[]; rings: Seg[]; ring: Seg; /** How far towards the real map it is, 0 to 1. */ k: number }
 type Box = [number, number, number, number]
 type Seg = [number, number, number, number]
 /** A name's place as sums of three parts: nudge x zoom, gap, and text size. Order: x, box (x, y, w, h), then a baseline per line. */
-interface Shape { lines: string[]; align: CanvasTextAlign; nudge: number[]; gap: number[]; size: number[] }
+interface Shape { lines: string[]; align: CanvasTextAlign; nudge: number[]; gap: number[]; size: number[]; pin: number }
 /** A name on the map. `zoom` is where it was chosen; ds and dg are what is left of a change of size and gap, melting away. */
-interface Name { q: Stop; side: string; solved: boolean; on: boolean; wanted: boolean; alpha: number; zoom: number; ds: number; dg: number }
+interface Name { q: Stop; side: string; solved: boolean; on: boolean; wanted: boolean; alpha: number; zoom: number; ds: number; dg: number; /** Between the two drawings: shown in the one being left, and its size and gap in that one (a) and in the one ahead (b). */ from: boolean; a?: number[]; b?: number[] }
 
 /** Real London, already projected to map units. Widths are in map units too. */
-interface Backdrop { park: Path2D; water: Path2D; boundary: Path2D; rivers: { w: number; p: Path2D }[] }
-interface Geo { features: { properties: { kind: string; width?: number }; geometry: { type: string; coordinates: any } }[] }
+interface Backdrop { park: Path2D; water: Path2D; boundary: Path2D; rivers: { w: number; p: Path2D }[]; soft: Soft[] }
+/** A shape of the real map with its points in both drawings, so it can be drawn part way between. `c` is its middle: diagram x, y, then real x, y. */
+interface Soft { kind: 'park' | 'boundary' | 'water' | 'river'; thames: boolean; w: number; rings: { d: Float32Array; g: Float32Array }[]; c: number[] }
+interface Geo { features: { properties: { kind: string; width?: number; name?: string }; geometry: { type: string; coordinates: any } }[] }
 
-const MORPH = 1250, DRAW = 2400, MAX_Z = 24
+const DRAW = 2400, MAX_Z = 24
 // Sizes in map units, the ones the label solver in tools/schematic works with.
 const TRACK = .74, PITCH = 1.05, TEXT = 1.12
 const FONT = '"Google Sans Flex", system-ui, sans-serif'
@@ -41,7 +44,7 @@ export class MapEngine {
   private ctx: CanvasRenderingContext2D; private edges: MapEdge[]; private byRun = new Map<string, { e: MapEdge; back: boolean }[]>(); private stops: Stop[]; private stop = new Map<string, Stop>()
   private river: { d: Float32Array; g: Float32Array }; private backdrop: Backdrop | null = null; private backdropFade = 0; private bounds: { d: Box; g: Box }; private core: { d: number[]; g: number[] }
   private cam: Cam = { x: 85, y: 52, z: 5 }; private w = 0; private h = 0; private dpr = 1
-  private t = 0; private morph: { from: number; to: number; t0: number; cam0: Cam; cam1: Cam } | null = null
+  private t = 0; private mo!: Morph; private retitle = false; private titled = false; private pr = { zd: 1, xd0: 0, yd0: 0, zg: 1, xg0: 0, yg0: 0 }; private lz = 1
   private fly: { t0: number; ms: number; a: Cam; b: Cam } | null = null; private vel = { x: 0, y: 0 }; private draw0 = 0; private labelFade = 1
   private raf = 0; private dirty = true; private dead = false; private off: (() => void)[] = []
   private css = {} as Record<'page' | 'ink' | 'unrun' | 'river' | 'northern' | 'focus', string>; private dark = false; private tint = new Map<string, string>()
@@ -68,41 +71,51 @@ export class MapEngine {
       let tick: [number, number] = [-dy / l, dx / l]; const want = [a.side.includes('e') ? 1 : a.side.includes('w') ? -1 : 0, a.side.includes('s') ? 1 : a.side.includes('n') ? -1 : 0]
       if (tick[0] * want[0] + tick[1] * want[1] < 0) tick = [-tick[0], -tick[1]]
       const rank = (LANDMARKS.has(st.id) ? 20 : 0) + st.lines.length * 2 + (ends.has(st.id) ? 4 : 0)
-      return { id: st.id, name: st.name, d: m.p, g: project(st.lon, st.lat), side: [m.d, m.g], pin: [a.pin, 0], big: st.lines.length > 1 || m.p.length > 2 || (degree.get(st.id) ?? 0) > 2, rank, tick, at: m.p.map(() => 0), line: e.line, ends: this.edges.flatMap(e => e.a === st.id ? [{ e, i: 0, pin: near(m.p, e, 0) }] : e.b === st.id ? [{ e, i: e.n - 1, pin: near(m.p, e, e.n - 1) }] : []), rings: [], ring: [0, 0, 0, 0] }
+      return { id: st.id, name: st.name, d: m.p, g: project(st.lon, st.lat), side: [m.d, m.g], pin: [a.pin, 0], big: st.lines.length > 1 || m.p.length > 2 || (degree.get(st.id) ?? 0) > 2, rank, tick, at: m.p.map(() => 0), line: e.line, ends: this.edges.flatMap(e => e.a === st.id ? [{ e, i: 0, pin: near(m.p, e, 0) }] : e.b === st.id ? [{ e, i: e.n - 1, pin: near(m.p, e, e.n - 1) }] : []), rings: [], ring: [0, 0, 0, 0], k: 0 }
     })
     for (const q of this.stops) this.stop.set(q.id, q)
     this.river = buildRiver(sch)
     const span = (f: (q: Stop) => number[]): Box => { const p = this.stops.flatMap(f), x = p.filter((_, i) => i % 2 === 0), y = p.filter((_, i) => i % 2); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)] }
     this.bounds = { d: span(q => q.d), g: span(q => q.g) }
     const hubs = this.stops.filter(q => world.station.get(q.id)!.lines.length > 2), middle = (f: (q: Stop) => number[]) => [0, 1].map(k => hubs.reduce((n, q) => n + f(q)[k], 0) / hubs.length); this.core = { d: middle(q => q.d), g: middle(q => q.g) }
-    this.t = s.view === 'diagram' ? 0 : 1; if (s.animateRun) this.draw0 = performance.now() + 350
+    this.t = s.view === 'diagram' ? 0 : 1; this.mo = new Morph(Warp.from(this.edges), this.t as View); if (s.animateRun) this.draw0 = performance.now() + 350
     this.theme(); this.listen(); this.resize(); document.fonts?.load(`500 12px ${FONT}`).then(() => { this.widths.clear(); this.shapes.clear(); this.names.clear(); this.choice = null; this.wake() })
   }
   /** Hand over public/data/london.json once it has loaded. Projected once; after that each frame only strokes ready-made paths. */
   setBackdrop(data: Geo) {
     if (this.backdrop) return
-    const b: Backdrop = { park: new Path2D(), water: new Path2D(), boundary: new Path2D(), rivers: [] }, rivers = new Map<number, Path2D>()
+    const b: Backdrop = { park: new Path2D(), water: new Path2D(), boundary: new Path2D(), rivers: [], soft: [] }, rivers = new Map<number, Path2D>()
     const add = (p: Path2D, c: any, closed: boolean) => {
       if (typeof c[0][0] !== 'number') { for (const q of c) add(p, q, closed); return }
       c.forEach((q: number[], i: number) => { const [x, y] = project(q[0], q[1]); i ? p.lineTo(x, y) : p.moveTo(x, y) }); if (closed) p.closePath()
     }
-    for (const { properties: { kind, width }, geometry: g } of data.features) {
-      if (kind === 'park' || kind === 'water' || kind === 'boundary') add(b[kind], g.coordinates, true)
-      else { const w = width ?? 10; if (!rivers.has(w)) rivers.set(w, new Path2D()); add(rivers.get(w)!, g.coordinates, false) }
+    // For the move between drawings every shape also gets a place on the diagram: the Thames along the drawn river, the rest wherever the stations round it go.
+    const warp = Warp.from(this.edges, 1e9, this.river, 4), order = ['park', 'boundary', 'water', 'river']
+    const rings = (c: any): number[][] => typeof c[0][0] === 'number' ? [c.flatMap((q: number[]) => project(q[0], q[1]))] : c.flatMap(rings)
+    for (const { properties: { kind, width, name }, geometry: g } of data.features) {
+      const w = width ?? 10, line = !(kind === 'park' || kind === 'water' || kind === 'boundary'), thames = line && w > 100
+      if (!line) add(b[kind], g.coordinates, true); else { if (!rivers.has(w)) rivers.set(w, new Path2D()); add(rivers.get(w)!, g.coordinates, false) }
+      const rs = rings(g.coordinates).map(p => { const q = densify(p, thames ? .6 : 3), d = thames ? alongRiver(this.river, q) : Float32Array.from(q, (_, i) => 0); if (!thames) for (let i = 0; i < q.length; i += 2) { const r = warp.at(q[i], q[i + 1], 0, 1.5); d[i] = r.x; d[i + 1] = r.y } return { d, g: Float32Array.from(q) } })
+      const mid = (a: Float32Array, o: number) => { let v = 0; for (let i = o; i < a.length; i += 2) v += a[i]; return v / (a.length / 2) }
+      b.soft.push({ kind: (line ? 'river' : kind) as Soft['kind'], thames, w: w / 1000 * KM, rings: rs, c: [mid(rs[0].d, 0), mid(rs[0].d, 1), mid(rs[0].g, 0), mid(rs[0].g, 1)] })
     }
+    b.soft.sort((p, q) => order.indexOf(p.kind) - order.indexOf(q.kind))
     b.rivers = [...rivers].map(([w, p]) => ({ w: w / 1000 * KM, p })); this.backdrop = b; this.wake()
   }
   destroy() { this.dead = true; cancelAnimationFrame(this.raf); clearTimeout(this.tapTimer); clearTimeout(this.wheelTimer); this.off.forEach(f => f()) }
 
   update(s: State) {
     const o = this.s, open = s.selectedRun ?? s.selectedStation, was = o.selectedRun ?? o.selectedStation; this.s = s; this.choice = null
-    if (open && !was) this.before = { cam: { ...(this.morph?.cam1 ?? this.fly?.b ?? this.cam) }, home: this.home, view: o.view }
+    if (open && !was) this.before = { cam: { ...(this.fly?.b ?? this.cam) }, home: this.home, view: o.view }
     const inset = (['top', 'right', 'bottom', 'left'] as const).some(k => o.inset[k] !== s.inset[k])
     if (s.animateRun !== o.animateRun && s.animateRun) this.draw0 = performance.now() + 350
     if (s.view !== o.view) {
-      const to = s.view === 'diagram' ? 0 : 1, cam1 = s.selectedRun ? this.runCam(this.s.selectedRun!) : this.home === 'free' ? this.carry(o.view === 'diagram' ? 0 : 1, to) : this.homeCam()
+      // The middle of the clear part of the map stays where it is, at the size it is, and the rest changes round it. Nothing is refitted.
+      const still = this.reduced.matches || !this.w, mid = this.mo.moving; if (still && this.w) this.crossfade()
       this.fly = null; this.vel = { x: 0, y: 0 }
-      if (this.reduced.matches || !this.w) { this.t = to; this.morph = null; this.cam = cam1; this.labelFade = 1 } else this.morph = { from: this.t, to, t0: performance.now(), cam0: { ...this.cam }, cam1 }
+      this.cam = this.mo.turn(s.view === 'diagram' ? 0 : 1, this.cam, this.pivot(), this.reach(), z => this.clampZ(z))
+      if (still) this.mo.finish(); else if (mid) for (const n of this.names.values()) [n.from, n.wanted, n.a, n.b] = [n.wanted, n.from, n.b, n.a]; else this.retitle = true
+      if (this.w && this.home !== 'free') this.setHome('free')
     } else if (was && !open) this.restore()
     else if (s.selectedStation && (s.selectedStation !== o.selectedStation || inset)) this.reveal(s.selectedStation)
     else if (s.selectedRun !== o.selectedRun || (s.selectedRun && inset)) { if (s.selectedRun) this.go(this.runCam(this.s.selectedRun!)); else if (this.home !== 'free') this.go(this.homeCam()) }
@@ -114,7 +127,7 @@ export class MapEngine {
   private restore() {
     const b = this.before, v = this.s.view; this.before = null
     if (!b) { this.setHome('centre'); this.go(this.homeCam()) }
-    else if (b.view !== v) { this.setHome('free'); this.go(this.carry(b.view === 'diagram' ? 0 : 1, v === 'diagram' ? 0 : 1, b.cam)) }
+    else if (b.view !== v) { this.setHome('free'); this.go(this.mo.across(b.cam, v === 'diagram' ? 0 : 1, this.pivot(), this.reach(), z => this.clampZ(z))) }
     else { this.setHome(b.home); this.go(b.home === 'free' ? b.cam : this.homeCam()) }
   }
   /** For people who ask for less motion: the old picture fades out over the new one, in place of a glide. */
@@ -124,6 +137,9 @@ export class MapEngine {
   }
 
   // ---- camera
+  /** The middle of the clear part of the map, from the middle of the canvas, and how far the clear part reaches from it. */
+  private pivot() { const a = this.area(); return { x: a.cx - this.w / 2, y: a.cy - this.h / 2 } }
+  private reach() { const a = this.area(); return Math.min(a.w, a.h) / 2 }
   private area() { const i = this.s.inset, w = Math.max(80, this.w - i.left - i.right), h = Math.max(80, this.h - i.top - i.bottom); return { w, h, cx: i.left + w / 2, cy: i.top + h / 2 } }
   /** Camera that puts a world box inside the clear part of the map. */
   private fitBox(b: Box, pad: number, max = 14): Cam {
@@ -151,14 +167,8 @@ export class MapEngine {
     const keys = new Set<string>(); for (let i = Math.min(...p); i < Math.max(...p) && i + 1 < run.stations.length; i++) keys.add(edgeKey(run.stations[i], run.stations[i + 1]))
     return es.filter(q => keys.has(q.e.key))
   }
-  /** Same place in the other view, judged by the nearest stations. */
-  private carry(from: number, to: number, c = this.cam): Cam {
-    const a = this.area(), px = c.x + (a.cx - this.w / 2) / c.z, py = c.y + (a.cy - this.h / 2) / c.z; let sx = 0, sy = 0, sw = 0
-    for (const q of this.stops) { const f = from ? q.g : q.d, g = to ? q.g : q.d, w = 1 / ((f[0] - px) ** 2 + (f[1] - py) ** 2 + 4) ** 2; sx += (px + (g[0] - f[0])) * w; sy += (py + (g[1] - f[1])) * w; sw += w }
-    const z = this.clampZ(c.z * (to ? 1.15 : 1 / 1.15)); return { z, x: sx / sw - (a.cx - this.w / 2) / z, y: sy / sw - (a.cy - this.h / 2) / z }
-  }
   private clampZ(z: number) { return clamp(z, Math.min(this.fitCam().z * .8, 4), MAX_Z) }
-  private go(b: Cam, ms = 700) { this.vel = { x: 0, y: 0 }; if (this.morph) { this.morph.cam1 = b; return } if (this.reduced.matches || !this.w) { if (ms > 250) this.crossfade(); this.cam = { ...b }; this.fly = null } else this.fly = { t0: performance.now(), ms, a: { ...this.cam }, b }; this.wake() }
+  private go(b: Cam, ms = 700) { this.vel = { x: 0, y: 0 }; if (this.reduced.matches || !this.w) { if (ms > 250) this.crossfade(); this.cam = { ...b }; this.fly = null } else this.fly = { t0: performance.now(), ms, a: { ...this.cam }, b }; this.wake() }
   private static between(a: Cam, b: Cam, t: number): Cam { const z = a.z * (b.z / a.z) ** t, k = Math.abs(b.z - a.z) < 1e-6 ? t : (1 / a.z - 1 / z) / (1 / a.z - 1 / b.z); return { z, x: mix(a.x, b.x, k), y: mix(a.y, b.y, k) } }
   private setHome(h: typeof this.home) { this.home = h; this.on.fit(h === 'fit') }
   toggleFit() { this.setHome(this.home === 'fit' ? 'centre' : 'fit'); this.go(this.homeCam()) }
@@ -180,16 +190,15 @@ export class MapEngine {
     add(matchMedia('(prefers-color-scheme: dark)'), 'change', () => { this.theme(); this.wake() })
     if (!this.s.interactive) return
     const c = this.canvas, pos = (e: PointerEvent | WheelEvent) => { const r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } }
-    add(c, 'wheel', (e: WheelEvent) => { e.preventDefault(); if (this.morph) return; const p = pos(e), k = e.deltaMode ? 16 : 1; this.wheelEnd = performance.now() + 200; clearTimeout(this.wheelTimer); this.wheelTimer = window.setTimeout(() => this.wake(), 220); this.vel = { x: 0, y: 0 }; this.zoomAt(p.x, p.y, Math.exp(-clamp(e.deltaY * k, -120, 120) * (e.ctrlKey ? .012 : .0028))) }, { passive: false })
+    add(c, 'wheel', (e: WheelEvent) => { e.preventDefault(); const p = pos(e), k = e.deltaMode ? 16 : 1; this.wheelEnd = performance.now() + 200; clearTimeout(this.wheelTimer); this.wheelTimer = window.setTimeout(() => this.wake(), 220); this.vel = { x: 0, y: 0 }; this.zoomAt(p.x, p.y, Math.exp(-clamp(e.deltaY * k, -120, 120) * (e.ctrlKey ? .012 : .0028))) }, { passive: false })
     add(c, 'pointerdown', (e: PointerEvent) => {
-      if (e.button) return; c.setPointerCapture(e.pointerId); const p = pos(e); this.ptr.set(e.pointerId, p); this.vel = { x: 0, y: 0 }; if (!this.morph) this.fly = null
+      if (e.button) return; c.setPointerCapture(e.pointerId); const p = pos(e); this.ptr.set(e.pointerId, p); this.vel = { x: 0, y: 0 }; this.fly = null
       if (this.ptr.size === 1) this.press = { ...p, t: performance.now(), moved: false, multi: false }; else if (this.press) this.press.multi = this.press.moved = true
     })
     let last = 0
     add(c, 'pointermove', (e: PointerEvent) => {
       const p = pos(e), old = this.ptr.get(e.pointerId)
       if (!old) { if (e.pointerType === 'mouse') c.classList.toggle('over', !!this.hit(p.x, p.y, 9)); return }
-      if (this.morph) { this.ptr.set(e.pointerId, p); return }
       const all = [...this.ptr.values()]
       if (all.length >= 2) {
         const other = all.find(q => q !== old)!, d0 = Math.hypot(old.x - other.x, old.y - other.y), d1 = Math.hypot(p.x - other.x, p.y - other.y)
@@ -216,7 +225,7 @@ export class MapEngine {
   }
   /** What is under a point: a station if it is close, else the nearest track. */
   private hit(x: number, y: number, reach: number): { station?: string; run?: string } | null {
-    if (this.morph) return null
+    if (this.mo.moving) return null
     let bs = '', ds = Infinity
     for (const q of this.stops) { const d = segment(x, y, ...q.ring); if (d < ds) { ds = d; bs = q.id } }
     if (ds < Math.min(reach * .7, Math.max(6, this.cam.z * 1.1))) return { station: bs }
@@ -248,7 +257,7 @@ export class MapEngine {
   private resize() {
     const w = this.box.clientWidth, h = this.box.clientHeight; if (!w || !h) return
     const first = !this.w; this.w = w; this.h = h; this.dpr = Math.min(devicePixelRatio || 1, this.s.interactive ? 2.5 : 3); this.canvas.width = Math.round(w * this.dpr); this.canvas.height = Math.round(h * this.dpr)
-    if (first || this.home !== 'free' || this.s.selectedRun) { this.fly = null; const c = this.s.selectedRun ? this.runCam(this.s.selectedRun!) : this.homeCam(); if (this.morph) this.morph.cam1 = c; else this.cam = c }
+    if (first || this.home !== 'free' || this.s.selectedRun) { this.fly = null; const c = this.s.selectedRun ? this.runCam(this.s.selectedRun!) : this.homeCam(); this.cam = c }
     if (first && this.s.selectedStation && !this.s.selectedRun) { this.reveal(this.s.selectedStation); if (this.fly) { this.cam = (this.fly as { b: Cam }).b; this.fly = null } }
     this.choice = null; this.dirty = true; cancelAnimationFrame(this.raf); this.raf = 0; this.frame(performance.now())
   }
@@ -257,40 +266,54 @@ export class MapEngine {
   private frame = (now: number) => {
     this.raf = 0; if (this.dead || !this.w) return
     const dt = Math.min(40, now - this.lastT); this.lastT = now; this.dt = dt; let more = false
-    if (this.morph) {
-      const m = this.morph, p = clamp((now - m.t0) / MORPH, 0, 1), k = ease(p); this.t = mix(m.from, m.to, k); this.cam = MapEngine.between(m.cam0, m.cam1, k)
-      if (p >= 1) { this.t = m.to; this.cam = { ...m.cam1 }; this.morph = null } more = true
-    } else if (this.fly) { const f = this.fly, p = clamp((now - f.t0) / f.ms, 0, 1); this.cam = MapEngine.between(f.a, f.b, 1 - (1 - p) ** 3); if (p >= 1) { this.cam = { ...f.b }; this.fly = null } more = true }
+    if (this.mo.moving) { this.mo.step(dt); more = true }
+    if (this.fly) { const f = this.fly, p = clamp((now - f.t0) / f.ms, 0, 1); this.cam = MapEngine.between(f.a, f.b, 1 - (1 - p) ** 3); if (p >= 1) { this.cam = { ...f.b }; this.fly = null } more = true }
     else if (!this.ptr.size && Math.hypot(this.vel.x, this.vel.y) > .02) { this.cam.x -= this.vel.x * dt / this.cam.z; this.cam.y -= this.vel.y * dt / this.cam.z; const f = Math.exp(-dt / 190); this.vel.x *= f; this.vel.y *= f; this.limit(); more = true }
     // Names are chosen afresh once the map is still, so where they rest depends only on the camera.
     const moving = more || this.ptr.size > 0 || now < this.wheelEnd; if (moving !== this.moving) { this.moving = moving; this.dirty = true }
-    const want = this.morph ? 0 : 1; if (this.labelFade !== want) { this.labelFade = this.reduced.matches ? want : clamp(this.labelFade + (want ? dt / 260 : -dt / 140), 0, 1); more = true }
+    const want = 1; if (this.labelFade !== want) { this.labelFade = this.reduced.matches ? want : clamp(this.labelFade + (want ? dt / 260 : -dt / 140), 0, 1); more = true }
     if (this.draw0 && now < this.draw0 + DRAW) more = true
-    if (this.backdrop && this.backdropFade < 1 && this.t > 0) { this.backdropFade = this.reduced.matches ? 1 : Math.min(1, this.backdropFade + dt / 400); more = true }
+    if (this.backdrop && this.backdropFade < 1 && this.mo.p > 0) { this.backdropFade = this.reduced.matches ? 1 : Math.min(1, this.backdropFade + dt / 400); more = true }
     if (this.dirty || more) { this.dirty = this.busy = false; this.render(now) }
     if (more || this.busy) this.wake()
   }
-  private line(z: number) { return Math.max(z * TRACK, 1.7) * mix(1, .85, this.t) }
-
-  private render(now: number) {
-    const { ctx, cam, w, h, t, s } = this, z = cam.z, W = this.line(z), pitch = W * PITCH, ox = w / 2 - cam.x * z, oy = h / 2 - cam.y * z
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); ctx.fillStyle = this.css.page; ctx.fillRect(0, 0, w, h); ctx.lineJoin = 'round'; ctx.lineCap = 'round'
-    // The drawn river gives way to the real one, with the parks, as the map turns geographic.
-    const real = this.backdrop ? this.backdropFade * clamp((t - .35) / .65, 0, 1) : 0
-    if (real > 0) this.drawBackdrop(real, z, ox, oy)
-    if (real < 1) {
-      const { d, g } = this.river; ctx.beginPath(); for (let i = 0; i < d.length; i += 2) { const x = mix(d[i], g[i], t) * z + ox, y = mix(d[i + 1], g[i + 1], t) * z + oy; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y) }
-      ctx.globalAlpha = 1 - real; ctx.strokeStyle = this.css.river; ctx.lineWidth = Math.max(3, mix(2.6, 1, t) * z); ctx.stroke(); ctx.globalAlpha = 1
-    }
-    // track
+  /** Puts every point of track and every station on screen. Each lies between where the diagram's camera and the real map's camera put it,
+   *  so the place both cameras agree on never moves. `end` holds the whole picture at one drawing, to choose the names it will have. Returns the width of a line. */
+  private place(cam: Cam, end?: View): number {
+    const { w, h, mo } = this, [cd, cg] = mo.cams(cam); mo.frame(cam, w, h)
+    const t = this.t = end ?? mo.centre, W = mix(Math.max(cd.z * TRACK, 1.7), Math.max(cg.z * TRACK, 1.7) * .85, t), pitch = W * PITCH
+    const zd = cd.z, xd0 = w / 2 - cd.x * zd, yd0 = h / 2 - cd.y * zd, zg = cg.z, xg0 = w / 2 - cg.x * zg, yg0 = h / 2 - cg.y * zg
+    this.pr = { zd, xd0, yd0, zg, xg0, yg0 }; this.lz = mix(zd, zg, t)
     for (const e of this.edges) {
       const a = e.at, d = e.d, g = e.g; let vis = 0
       for (let i = 0, j = 0; j < a.length; i += 4, j += 2) {
-        const x = a[j] = mix(d[i], g[i], t) * z + mix(d[i + 2], g[i + 2], t) * pitch + ox, y = a[j + 1] = mix(d[i + 1], g[i + 1], t) * z + mix(d[i + 3], g[i + 3], t) * pitch + oy
+        const xd = d[i] * zd + d[i + 2] * pitch + xd0, yd = d[i + 1] * zd + d[i + 3] * pitch + yd0, xg = g[i] * zg + g[i + 2] * pitch + xg0, yg = g[i + 1] * zg + g[i + 3] * pitch + yg0, k = end ?? mo.k(xd, yd, xg, yg)
+        const x = a[j] = xd + (xg - xd) * k, y = a[j + 1] = yd + (yg - yd) * k
         vis |= (x > -20 ? 1 : 0) | (x < w + 20 ? 2 : 0) | (y > -20 ? 4 : 0) | (y < h + 20 ? 8 : 0)
       }
       e.w = vis === 15 ? 1 : 0
     }
+    for (const q of this.stops) {
+      const xg = q.g[0] * zg + xg0, yg = q.g[1] * zg + yg0
+      for (let i = 0; i < q.d.length; i += 2) { const xd = q.d[i] * zd + xd0, yd = q.d[i + 1] * zd + yd0, k = end ?? mo.k(xd, yd, xg, yg); if (!i) q.k = k; q.at[i] = xd + (xg - xd) * k; q.at[i + 1] = yd + (yg - yd) * k }
+      this.span(q, W)
+    }
+    return W
+  }
+
+  private render(now: number) {
+    const { ctx, cam, w, h, s, mo } = this
+    if (this.retitle) this.plan()
+    const W = this.place(cam), t = this.t, { zd, xd0, yd0, zg, xg0, yg0 } = this.pr, z = this.lz
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); ctx.fillStyle = this.css.page; ctx.fillRect(0, 0, w, h); ctx.lineJoin = 'round'; ctx.lineCap = 'round'
+    // The drawn river gives way to the real one, with the parks, as the map turns geographic.
+    const real = this.backdrop && (mo.moving || t === 1) ? this.backdropFade : 0
+    if (real > 0) mo.moving ? this.drawSoft(real) : this.drawBackdrop(real, zg, xg0, yg0)
+    if (real < 1) {
+      const { d, g } = this.river; ctx.beginPath(); for (let i = 0; i < d.length; i += 2) { const xd = d[i] * zd + xd0, yd = d[i + 1] * zd + yd0, xg = g[i] * zg + xg0, yg = g[i + 1] * zg + yg0, k = mo.k(xd, yd, xg, yg), x = xd + (xg - xd) * k, y = yd + (yg - yd) * k; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y) }
+      ctx.globalAlpha = 1 - real; ctx.strokeStyle = this.css.river; ctx.lineWidth = Math.max(3, mix(2.6 * zd, zg, t)); ctx.stroke(); ctx.globalAlpha = 1
+    }
+    // track
     const sel = s.selectedRun, plan = new Set(s.planned), animating = s.animateRun, grow = animating ? (this.reduced.matches || !this.draw0 ? 1 : clamp((now - this.draw0) / DRAW, 0, 1)) : 1
     const path = (es: MapEdge[]) => { ctx.beginPath(); for (const e of es) { const a = e.at; ctx.moveTo(a[0], a[1]); for (let j = 2; j < a.length; j += 2) ctx.lineTo(a[j], a[j + 1]) } }
     const stroke = (es: MapEdge[], c: string, wide: number, twin: boolean, casing = 0) => {
@@ -309,8 +332,25 @@ export class MapEngine {
     }
     if (strong.size && sel !== animating) { const es = [...strong]; stroke(es, this.color(es[0].line), W * 1.2, es[0].twin, 2) }
     if (animating) this.grow(animating, ease(grow), W * (sel === animating ? 1.2 : 1))
-    this.stations(z, W, t, sel); this.labels(z, W)
+    this.stations(z, W, sel); this.labels(z, W)
     if (this.ghost) { const k = (now - this.ghost.t0) / 260; if (k >= 1) this.ghost = null; else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1 - clamp(k, 0, 1); ctx.drawImage(this.ghost.c, 0, 0); ctx.globalAlpha = 1; this.busy = true } }
+  }
+  /** The real map part way to the diagram. Every point moves with the track near it; the Thames is the drawn river unbending, and parks come up as their part of the map arrives. */
+  private drawSoft(fade: number) {
+    const { ctx, mo, t } = this, { zd, xd0, yd0, zg, xg0, yg0 } = this.pr
+    for (const s of this.backdrop!.soft) {
+      const a = fade * (s.thames ? 1 : s.kind === 'boundary' ? ramp(t, .3, 1) : ramp(mo.k(s.c[0] * zd + xd0, s.c[1] * zd + yd0, s.c[2] * zg + xg0, s.c[3] * zg + yg0), .1, .8)); if (a <= 0) continue
+      ctx.beginPath()
+      for (const { d, g } of s.rings) {
+        for (let i = 0; i < d.length; i += 2) { const xd = d[i] * zd + xd0, yd = d[i + 1] * zd + yd0, xg = g[i] * zg + xg0, yg = g[i + 1] * zg + yg0, k = mo.k(xd, yd, xg, yg), x = xd + (xg - xd) * k, y = yd + (yg - yd) * k; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y) }
+        if (s.kind !== 'river') ctx.closePath()
+      }
+      ctx.globalAlpha = a
+      if (s.kind === 'park' || s.kind === 'water') { ctx.fillStyle = s.kind === 'park' ? this.look.park : this.css.river; ctx.fill('evenodd') }
+      else if (s.kind === 'boundary') { ctx.strokeStyle = this.look.edge; ctx.lineWidth = 1.2; ctx.stroke() }
+      else { ctx.strokeStyle = this.css.river; ctx.lineWidth = s.thames ? mix(Math.max(3, 2.6 * zd), Math.max(3, s.w * zg), t) : Math.max(1, s.w * zg); ctx.stroke() }
+    }
+    ctx.globalAlpha = 1
   }
   private drawBackdrop(alpha: number, z: number, ox: number, oy: number) {
     const { ctx, dpr } = this, b = this.backdrop!; ctx.save(); ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * ox, dpr * oy); ctx.globalAlpha = alpha
@@ -333,13 +373,12 @@ export class MapEngine {
     if (es[0].e.twin && wide > 2.2) { ctx.strokeStyle = this.css.page; ctx.lineWidth = wide * .34; ctx.stroke() }
     if (f < 1) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, wide * 1.3, 0, 7); ctx.fill() }
   }
-  private stations(z: number, W: number, t: number, sel: string | null) {
-    const { ctx, cam, w, h, s } = this, ox = w / 2 - cam.x * z, oy = h / 2 - cam.y * z, on = this.lit(), small = clamp((z - 2.2) / 1.2, 0, 1)
+  private stations(z: number, W: number, sel: string | null) {
+    const { ctx, w, h, s } = this, on = this.lit(), small = clamp((z - 2.2) / 1.2, 0, 1)
     const { ring: ink } = this.look, page = this.css.page, soft = blend(ink, page, .5), link = [new Path2D(), new Path2D()], ring = [new Path2D(), new Path2D()], core = [new Path2D(), new Path2D()], ticks = new Map<string, Path2D>()
-    const r = Math.max(1.9, W), rim = Math.max(1.3, W * .34), tick = clamp(1 - t * 2, 0, 1), dot = 1 - tick, dots = new Path2D(), pitch = W * PITCH
+    const r = Math.max(1.9, W), rim = Math.max(1.3, W * .34), dots = new Path2D(); let anyDot = false
     for (const q of this.stops) {
-      for (let i = 0; i < q.d.length; i += 2) { q.at[i] = mix(q.d[i], q.g[0], t) * z + ox; q.at[i + 1] = mix(q.d[i + 1], q.g[1], t) * z + oy }
-      this.span(q, W); const [x0, y0, x1, y1] = q.ring, k = on && !on.has(q.id) ? 1 : 0; if (Math.max(x0, x1) < -40 || Math.min(x0, x1) > w + 40 || Math.max(y0, y1) < -40 || Math.min(y0, y1) > h + 40) continue
+      const [x0, y0, x1, y1] = q.ring, tick = clamp(1 - q.k * 2, 0, 1), dot = 1 - tick, k = on && !on.has(q.id) ? 1 : 0; if (Math.max(x0, x1) < -40 || Math.min(x0, x1) > w + 40 || Math.max(y0, y1) < -40 || Math.min(y0, y1) > h + 40) continue
       if (q.big) q.rings.forEach((g, i) => {
         for (const p of [ring[k], core[k]]) { p.moveTo(g[0], g[1]); p.lineTo(g[2] + .01, g[3]) }
         if (i) { const o = q.rings[i - 1]; link[k].moveTo((o[0] + o[2]) / 2, (o[1] + o[3]) / 2); link[k].lineTo((g[0] + g[2]) / 2, (g[1] + g[3]) / 2) }
@@ -351,11 +390,11 @@ export class MapEngine {
           let p = ticks.get(k && run ? blend(full, page, .6) : c); if (!p) ticks.set(k && run ? blend(full, page, .6) : c, p = new Path2D())
           p.moveTo(X + q.tick[0] * a, Y + q.tick[1] * a); p.lineTo(X + q.tick[0] * l, Y + q.tick[1] * l)
         }
-        if (dot > 0) { const a = W * .27 * dot; dots.moveTo(X + a, Y); dots.arc(X, Y, a, 0, 7) }
+        if (dot > 0) { const a = W * .27 * dot; dots.moveTo(X + a, Y); dots.arc(X, Y, a, 0, 7); anyDot = true }
       }
     }
     ctx.globalAlpha = small; ctx.lineCap = 'butt'; ctx.lineWidth = Math.max(1.2, W * .62); for (const [c, p] of ticks) { ctx.strokeStyle = c; ctx.stroke(p) }
-    if (dot > 0) { ctx.fillStyle = page; ctx.fill(dots) } ctx.globalAlpha = 1; ctx.lineCap = 'round'
+    if (anyDot) { ctx.fillStyle = page; ctx.fill(dots) } ctx.globalAlpha = 1; ctx.lineCap = 'round'
     for (const k of [1, 0]) { ctx.strokeStyle = k ? soft : ink; ctx.lineWidth = rim * 1.25; ctx.stroke(link[k]); ctx.lineWidth = r * 2; ctx.stroke(ring[k]); ctx.strokeStyle = page; ctx.lineWidth = r * 2 - rim * 2; ctx.stroke(core[k]) }
     const q = s.selectedStation && this.stop.get(s.selectedStation)
     if (q) { ctx.beginPath(); for (const g of q.rings) { ctx.moveTo(g[0], g[1]); ctx.lineTo(g[2] + .01, g[3]) } for (const [wide, c] of [[r * 2 + 10, ink], [r * 2 + 6, this.css.focus], [r * 2 - 2, ink]] as const) { ctx.lineWidth = Math.max(2, wide); ctx.strokeStyle = c; ctx.stroke() } }
@@ -373,11 +412,11 @@ export class MapEngine {
     const k = name + '|' + side; let f = this.shapes.get(k); if (f) return f
     const at = (size: number, gap: number) => { const l = labelLayout(name, side, 0, 0, size, gap, t => this.width(t) * size); return { l, v: [l.x, ...l.box, ...l.ys] } }
     const o = at(0, 0), g = at(0, 1), z = at(1, 0), less = (v: number[]) => v.map((q, i) => q - o.v[i])
-    f = { lines: o.l.lines, align: o.l.anchor === 'middle' ? 'center' : o.l.anchor === 'end' ? 'right' : 'left', nudge: o.v, gap: less(g.v), size: less(z.v) }; this.shapes.set(k, f); return f
+    f = { lines: o.l.lines, align: o.l.anchor === 'middle' ? 'center' : o.l.anchor === 'end' ? 'right' : 'left', nudge: o.v, gap: less(g.v), size: less(z.v), pin: parseSide(side).pin * 2 }; this.shapes.set(k, f); return f
   }
   /** x, box and baselines on screen. */
-  private put(q: Stop, f: Shape, size: number, gap: number, geo: number): number[] {
-    const z = this.cam.z, i = q.pin[geo] * 2, X = q.at[i], Y = q.at[i + 1]
+  private put(q: Stop, f: Shape, size: number, gap: number): number[] {
+    const z = this.lz, i = Math.min(f.pin, q.at.length - 2), X = q.at[i], Y = q.at[i + 1]
     return f.nudge.map((n, k) => n * z + f.gap[k] * gap + f.size[k] * size + (k < 2 ? X : k === 2 || k > 4 ? Y : 0))
   }
   private textSize(z: number) { return clamp(z * TEXT, 10.5, 19) }
@@ -389,8 +428,10 @@ export class MapEngine {
   }
   /** Draws the names. Which ones, and on which side, is settled in choose(); between choices they only follow their stations, so nothing pops while the map moves. */
   private labels(z: number, W: number) {
-    this.shown = []; const { ctx, cam, dpr } = this, geo = this.t > .5 ? 1 : 0, c = this.choice
-    if (!this.morph) {
+    this.shown = []; const { ctx, cam, dpr, mo } = this, geo = mo.target, c = this.choice
+    if (!mo.moving) {
+      // arrived: each name carries on from the size and gap it came in with
+      if (this.titled) { this.titled = false; for (const n of this.names.values()) { if (n.wanted && n.b) { const f = this.fit(n, z, W, geo); n.ds = n.b[0] - f[0]; n.dg = n.b[1] - f[1] } n.a = n.b = undefined; n.from = false } }
       if (this.names.size && c?.geo !== geo && this.labelFade === 0) this.names.clear()
       const far = !c || c.geo !== geo || (this.moving ? Math.abs(Math.log(z / c.z)) > .3 || Math.abs(cam.x - c.x) * z > this.w * .3 || Math.abs(cam.y - c.y) * z > this.h * .3 : !c.rest || c.x !== cam.x || c.y !== cam.y || c.z !== z)
       if (far) this.choose(z, W, geo)
@@ -401,11 +442,13 @@ export class MapEngine {
     for (const [key, n] of this.names) {
       n.ds = Math.abs(n.ds) < .02 ? 0 : n.ds * melt; n.dg = Math.abs(n.dg) < .05 ? 0 : n.dg * melt
       // zooming out, text shrinks with the map until names are chosen again, so they never run into each other
-      const base = Math.min(full, this.textSize(n.zoom) * z / n.zoom), size = base + n.ds, f = this.shape(n.q.name, n.side), v = this.put(n.q, f, size, this.gap(n.q, z, W, n.solved, geo) * (n.solved ? 1 : base / full) + n.dg, geo)
-      const box = v.slice(1, 5) as Box, room = this.room(box), goal = n.wanted && room >= 4 ? n.on ? 1 : .5 : 0
+      // Between the drawings a name that both have rides on its station, changing size as it goes. One that only the old drawing has fades as its station sets off; a new one arrives as its station does.
+      const u = geo ? n.q.k : 1 - n.q.k, between = this.titled && (n.a ?? n.b), [size, gap] = between ? n.a && n.b ? [mix(n.a[0], n.b[0], u), mix(n.a[1], n.b[1], u)] : between : this.fit(n, z, W, geo).map((v, i) => v + (i ? n.dg : n.ds))
+      const f = this.shape(n.q.name, n.side), v = this.put(n.q, f, size, gap), box = v.slice(1, 5) as Box, room = this.room(box); let goal = n.wanted && room >= 4 ? n.on ? 1 : .5 : 0
+      if (this.titled) goal = (room >= 4 ? n.on ? 1 : .5 : 0) * (n.wanted ? n.from ? 1 : ramp(u, .55, 1) : n.from ? 1 - ramp(u, 0, .45) : 0)
       n.alpha = n.alpha < goal ? Math.min(goal, n.alpha + step) : Math.max(goal, n.alpha - step)
       if (n.alpha !== goal || n.ds || n.dg) this.busy = true
-      if (!n.wanted && n.alpha === 0) { this.names.delete(key); continue }
+      if (!n.wanted && n.alpha === 0 && !(this.titled && n.from)) { this.names.delete(key); continue }
       const alpha = n.alpha * this.labelFade * clamp(1 + room / 12, 0, 1); if (alpha <= 0) continue
       if (n.wanted) this.shown.push({ id: n.q.id, box })
       ctx.globalAlpha = alpha; ctx.textAlign = f.align; const k = size / 16 * dpr
@@ -413,13 +456,24 @@ export class MapEngine {
     }
     ctx.globalAlpha = 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   }
-  private choose(z: number, W: number, geo: number) {
+  /** Names for the drawing the map has just set off for, chosen with every station where it will come to rest. */
+  private plan() {
+    this.retitle = false; if (!this.mo.moving) return
+    const now = { z: this.lz, W: mix(Math.max(this.pr.zd * TRACK, 1.7), Math.max(this.pr.zg * TRACK, 1.7) * .85, this.t), geo: 1 - this.mo.target }, moving = this.moving
+    for (const n of this.names.values()) { n.from = n.wanted; n.a = n.wanted ? this.fit(n, now.z, now.W, now.geo).map((v, i) => v + (i ? n.dg : n.ds)) : undefined; n.b = undefined; n.ds = n.dg = 0 }
+    const to = this.mo.target, W = this.place(this.cam, to); this.moving = false; this.choose(this.cam.z, W, to, null); this.moving = moving; this.titled = true
+    for (const n of this.names.values()) if (n.wanted) n.b = this.fit(n, this.cam.z, W, to)
+  }
+  /** The size and gap a name is drawn with, before what is left of its last change. */
+  private fit(n: { q: Stop; zoom: number; solved: boolean }, z: number, W: number, geo: number) { const full = this.textSize(z), base = Math.min(full, this.textSize(n.zoom) * z / n.zoom); return [base, this.gap(n.q, z, W, n.solved, geo) * (n.solved ? 1 : base / full)] }
+  /** `now` is how names are being drawn at this moment, when that is not the picture being chosen for; null leaves their size and gap alone. */
+  private choose(z: number, W: number, geo: number, now: { z: number; W: number; geo: number } | null = { z, W, geo }) {
     const { w, h, s } = this, on = this.lit(), size = this.textSize(z), grid = new Map<number, Box[]>(), next = new Set<string>(), first = !this.names.size
     const hit = (b: Box, add: boolean, pad = 1) => { for (let x = Math.floor((b[0] - pad) / 64); x <= Math.floor((b[0] + b[2] + pad) / 64); x++) for (let y = Math.floor((b[1] - pad) / 64); y <= Math.floor((b[1] + b[3] + pad) / 64); y++) { const k = x * 4096 + y, c = grid.get(k); if (add) c ? c.push(b) : grid.set(k, [b]); else if (c?.some(q => b[0] < q[0] + q[2] + pad && b[0] + b[2] + pad > q[0] && b[1] < q[1] + q[3] && b[1] + b[3] > q[1])) return true } return false }
     // a label may not cover another interchange
     for (const q of this.stops) if (q.big) for (const [x0, y0, x1, y1] of q.rings) { if (Math.max(x0, x1) < -w || Math.min(x0, x1) > w * 2 || Math.max(y0, y1) < -h || Math.min(y0, y1) > h * 2) continue; const r = W * .85, m = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / r) || 1; for (let i = 0; i <= m; i++) hit([mix(x0, x1, i / m) - r, mix(y0, y1, i / m) - r, r * 2, r * 2], true) }
     // The drawn positions are solved for the diagram at reading size. Elsewhere text looks for the side with least track under it.
-    const free = geo === 1 || z < 9, track = free ? this.trackCells(z) : null, ox = w / 2 - this.cam.x * z, oy = h / 2 - this.cam.y * z
+    const free = geo === 1 || z < 9, track = free ? this.trackCells(z) : null, ox = w / 2 - this.cam.x * z, oy = h / 2 - this.cam.y * z, lz = this.lz; this.lz = z
     const cover = (b: Box) => { let n = 0, all = 0; for (let x = Math.floor((b[0] - ox) / CELL); x <= Math.floor((b[0] + b[2] - ox) / CELL); x++) for (let y = Math.floor((b[1] - oy) / CELL); y <= Math.floor((b[1] + b[3] - oy) / CELL); y++) { all++; if (track!.has((x + 8192) * 16384 + y + 8192)) n++ } return n / all }
     const held = new Map<string, string>(); if (this.moving) for (const n of this.names.values()) if (n.wanted) held.set(n.q.id, n.side)
     const score = (q: Stop) => q.rank + (q.id === s.selectedStation ? 1000 : 0) + (on?.has(q.id) ? 200 : 0) + (held.has(q.id) ? 1.5 : 0)
@@ -433,7 +487,7 @@ export class MapEngine {
       if (free) {
         let best: Box | null = null, cost = Infinity, under = 0
         for (const a of [own, ...SIDES]) {
-          const v = this.put(q, this.shape(q.name, a), size, gap, geo), b: Box = [v[1], v[2] + size * .1, v[3], v[4] - size * .2]; if (hit(b, false)) continue
+          const v = this.put(q, this.shape(q.name, a), size, gap), b: Box = [v[1], v[2] + size * .1, v[3], v[4] - size * .2]; if (hit(b, false)) continue
           const u = cover(b), c = u + (a === own ? 0 : .15) - (held.get(q.id) === a ? .15 : 0) + (this.room(b) < 4 ? .5 : 0)
           if (c < cost) { cost = c; under = u; best = b; side = a }
         }
@@ -443,12 +497,12 @@ export class MapEngine {
       const key = q.id + '|' + side, old = this.names.get(key); next.add(key)
       if (old) {
         // carry on from the size and gap it has now
-        const full = this.textSize(z), was = Math.min(full, this.textSize(old.zoom) * z / old.zoom), g = this.gap(q, z, W, old.solved, geo) * (old.solved ? 1 : was / full)
-        old.ds += was - size; old.dg += g - gap; old.zoom = z; old.solved = !free; old.on = !on || on.has(q.id); old.wanted = true
-      } else this.names.set(key, { q, side, solved: !free, on: !on || on.has(q.id), wanted: true, alpha: first ? 1 : 0, zoom: z, ds: 0, dg: 0 })
+        const a = now && this.fit(old, now.z, now.W, now.geo); old.zoom = z; old.solved = !free
+        if (a) { const b = this.fit(old, now.z, now.W, geo); old.ds += a[0] - b[0]; old.dg += a[1] - b[1] } old.on = !on || on.has(q.id); old.wanted = true
+      } else this.names.set(key, { q, side, solved: !free, on: !on || on.has(q.id), wanted: true, alpha: first ? 1 : 0, zoom: z, ds: 0, dg: 0, from: false })
     }
     for (const [k, n] of this.names) if (!next.has(k)) n.wanted = false
-    this.choice = { ...this.cam, rest: !this.moving, geo }
+    this.lz = lz; this.choice = { ...this.cam, rest: !this.moving, geo }
   }
   /** Cells of a coarse grid with track in them. The grid is fixed to the map, so panning does not move labels from side to side. */
   private trackCells(z: number) {

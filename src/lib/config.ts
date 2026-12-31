@@ -7,4 +7,4 @@ export const SITE = {
 export const DATA_BASE = `https://raw.githubusercontent.com/${SITE.owner}/${SITE.dataRepo}/main/`
 export const PEOPLE = ['Harry', 'Hal']
 /** On the board until somebody edits it. This file is public: the name they go by and nothing else. */
-export const GUESTS = ['Dom', 'Griffiths', 'Dowie', 'Alfie']
+export const GUESTS = ['Dom', 'Griffiths']

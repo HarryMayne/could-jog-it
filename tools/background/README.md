@@ -1,35 +1,30 @@
-# London background geometry
+# The real map's parks and water
 
-T014 supplies `public/data/london.json` for the geographic map view. It is data only; this tool does not change the map renderer or visual design.
+`public/data/london.json` holds the green space, water and names behind the "Real map" view. How to draw it: `agents/reports/claude/real-map-data.md`.
 
 ## Build
 
 ```sh
-uv run tools/background/build.py
+uv run tools/background/extract.py    # slow, once: about 450 MB of OpenStreetMap county extracts from Geofabrik
+uv run tools/background/build.py      # under a minute: chooses, cleans, simplifies, names, writes london.json
+uv run tools/background/validate.py   # independent checks on the file the site loads
+uv run tools/background/preview.py out.png -0.12 51.51 9   # longitude, latitude, pixels per 200 m
 ```
 
-Python dependencies are declared in the script; `uv` provides the environment. The first build makes five sequential Overpass requests, with a pause between them. Raw results are cached in ignored `tools/background/cache/`. Rebuilding against that cache is deterministic. Use `--refresh` deliberately to fetch newer source data; `--endpoint URL` selects another compatible Overpass instance. HTTP/query failures stop the build rather than publishing incomplete data. Output is replaced atomically only after geometry and size validation.
+`extract.py --pbf DIR` keeps the downloads somewhere else. Everything downloaded or worked out on the way sits in `cache/`, which Git ignores; delete `cache/pbf` to fetch newer data. `build.py` writes nothing if the result is over 395,000 bytes gzipped.
 
-Run `uv run tools/background/validate.py` for independent coverage, coordinate, size and geometry checks. The build also writes the ignored `tools/background/preview.png` for visual inspection.
-
-## Contract
-
-The output is a standard GeoJSON `FeatureCollection`. Coordinates are **longitude, latitude**, rounded to five decimal places (unlike the existing GPX-side `line` arrays, which use latitude, longitude). Both Polygon/MultiPolygon and LineString/MultiLineString must be handled by a consumer. Polygon holes are retained. Feature properties:
-
-| Property | Meaning |
+| File | What |
 |---|---|
-| `kind` | `park`, `water`, `river`, `canal` or `boundary` |
-| `name` | Original OpenStreetMap name |
-| `osm` | Source element references, e.g. `relation/123` or `way/456` |
-| `width` | River/canal visual stroke width in metres; only on centrelines |
-| `widthEstimated` | True: width is a display estimate, not surveyed bank geometry |
+| `extract.py` | Cuts each county to parks, woods, water and waterways, joins the cuts, then assembles the shapes. Joining first matters: the Thames and Epping Forest cross county borders and are incomplete in any one extract |
+| `build.py` | Size limits by distance from the track, simplification, overlaps, labels, the zoomed-out copy |
+| `places.json` | Hand-kept lists: names to change, names by OpenStreetMap id, well-known places, words that rule a place out, which rivers to draw |
 
-Top-level metadata records the geographic bounds, source data timestamp, simplification tolerance, attribution and licence. Bounds include Reading and the western Thames, Greater London, and the Lea/Epping area. Parks are a deliberately selected set of 64 large or recognisable green spaces, not an exhaustive land-cover layer. The configured candidate list is `parks.json`; administrative districts with matching names are excluded. Epping Forest uses its protected-area geometry, not the district boundary. Its OSM source notes that some forest areas are missing; this background does not assert completeness.
+## What is in and out
 
-Simplification preserves polygon topology and uses an adaptive tolerance in degrees to stay below 150,000 bytes. Coordinates are snapped to 0.00001 degrees. All emitted geometries must remain valid and nonempty. The Thames, Lea and canals are real OSM centrelines, with explicitly estimated visual widths; they are not navigation or legal-access data. No invented basemap roads, park shapes or river bends are included.
+The nearer the track, the smaller the park that gets in: half a hectare in central London, 3 ha within 2 km of a line, 12 ha within 6 km, 120 ha beyond. Woods need more. Sports clubs, schools, golf courses, most cemeteries and places tagged private are left out. Outlines move by at most 4 m in the centre, 6.5 m near the track and 32 m far away, up to 1.8 times that for woods; the Thames above the estuary stays within 8 m.
+
+No two parks overlap, and no two waters: the engine fills each as one even-odd path, so an overlap would show as a hole.
 
 ## Source and licence
 
-Source: [OpenStreetMap](https://www.openstreetmap.org), queried through [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API). This adapted map dataset is distributed under the [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The build script is project code; the dataset's ODbL licence applies to `public/data/london.json`.
-
-Display **© OpenStreetMap contributors**, linked to [OpenStreetMap copyright](https://www.openstreetmap.org/copyright), on the map that uses this data. Keep the embedded licence and source metadata when redistributing the data. The existing route credits do not remove the need for attribution on a browsable map. No Google or TfL map artwork was used.
+[OpenStreetMap](https://www.openstreetmap.org), from [Geofabrik](https://download.geofabrik.de) extracts. `london.json` is under the [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Show **© OpenStreetMap contributors**, linked to the [copyright page](https://www.openstreetmap.org/copyright), on any map that uses it.

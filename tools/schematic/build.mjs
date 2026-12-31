@@ -1,7 +1,10 @@
 // node tools/schematic/build.mjs   Reads layout.mjs and network.json, checks everything, writes public/data/schematic.json.
-import { readFileSync, writeFileSync } from 'node:fs'
-import { FIXED, SHARED, LINES, SIDES, RIVER } from './layout.mjs'
+import { readFileSync, writeFileSync, renameSync } from 'node:fs'
+import { FIXED, SHARED, LINES, SIDES, RIVER, PLAIN } from './layout.mjs'
 import { buildEdges, labelLayout, project } from '../../src/lib/map/geometry.ts'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { placeLabels } from './place-labels.mjs'
 const root = new URL('../../', import.meta.url), net = JSON.parse(readFileSync(new URL('public/data/network.json', root)))
 const station = new Map(net.stations.map(s => [s.id, s])), key = (a, b) => a < b ? `${a}|${b}` : `${b}|${a}`
 const errors = [], warn = [], base = id => id.split('#')[0], pos = { ...FIXED }
@@ -59,6 +62,12 @@ for (const l of net.lines) {
   }
   for (const k of want) errors.push(`${l.id}: missing ${k}`)
 }
+// no line may lie on top of another: shared track sits side by side
+{ const drawn = buildEdges({ stations: {}, lines, river: RIVER }, station), cell = new Map(), hit = new Map()
+  drawn.forEach((e, k) => { for (let i = 1; i < e.n; i++) { const q = j => [e.d[j * 4] + e.d[j * 4 + 2] * .777, e.d[j * 4 + 1] + e.d[j * 4 + 3] * .777], a = q(i - 1), b = q(i), l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.ceil(l / .3); if (l) for (let j = 0; j < m; j++) { const x = a[0] + (b[0] - a[0]) * j / m, y = a[1] + (b[1] - a[1]) * j / m, c = `${Math.floor(x)},${Math.floor(y)}`; (cell.get(c) ?? cell.set(c, []).get(c)).push([x, y, (b[0] - a[0]) / l, (b[1] - a[1]) / l, e.line, k]) } } })
+  for (const [c, own] of cell) { const [cx, cy] = c.split(',').map(Number), near = []; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) near.push(...cell.get(`${cx + i},${cy + j}`) ?? []); for (const p of own) for (const q of near) if (p[4] < q[4] && Math.abs(p[2] * q[3] - p[3] * q[2]) < .1 && Math.hypot(p[0] - q[0], p[1] - q[1]) < .5) { const k = `${p[4]} and ${q[4]}, ${drawn[p[5]].a} to ${drawn[p[5]].b}`; (hit.get(k) ?? hit.set(k, new Set()).get(k)).add(`${p[0].toFixed(1)},${p[1].toFixed(1)}`) } }
+  for (const [k, at] of hit) if (at.size > 4) warn.push(`overlap: ${k} (${at.size} points from ${[...at][0]})`)
+}
 // geographic slots: only where two lines really run between the same neighbours
 const users = new Map()
 for (const id in lines) for (const e of lines[id].flat()) { const q = [e.a, ...(e.via ?? []), e.b]; q.slice(1).forEach((b, i) => { const k = key(q[i], b); (users.get(k) ?? users.set(k, new Set()).get(k)).add(id) }) }
@@ -70,7 +79,7 @@ for (const id in lines) for (const e of lines[id].flat()) {
 const stations = {}
 for (const s of net.stations) {
   const ks = Object.keys(pos).filter(k => base(k) === s.id); if (!ks.length) { errors.push(`not placed: ${s.id}`); continue }
-  stations[s.id] = { p: ks.flatMap(k => pos[k].map(r2)), d: 'e', g: 'e' }
+  stations[s.id] = { p: ks.flatMap(k => pos[k].map(r2)), d: 'e', g: 'e', ...(PLAIN.includes(s.id) ? { plain: true } : {}) }
 }
 const flat = Object.entries(stations).flatMap(([id, s]) => s.p.flatMap((_, i) => i % 2 ? [] : [[id, s.p[i], s.p[i + 1]]]))
 flat.forEach((a, i) => flat.slice(i + 1).forEach(b => { const d = Math.hypot(a[1] - b[1], a[2] - b[2]); if (a[0] !== b[0] && d < 1.5) errors.push(`too close: ${a[0]} and ${b[0]} (${r2(d)})`); else if (a[0] !== b[0] && d < 2.2) warn.push(`tight: ${a[0]} and ${b[0]} (${r2(d)})`) }))
@@ -96,6 +105,10 @@ function label(view, size, scale) {
   for (let pass = 0, moved = 1; moved && pass < 30; pass++) { moved = 0; pick.forEach((q, i) => { let c = cost(i, q); for (const o of opts[i]) { const k = cost(i, o); if (k < c - .01) { c = k; pick[i] = o; moved = 1 } } }) }
   pick.forEach((q, i) => { stations[L[i].s.id][view] = q.d + (q.i || ''); if (view === 'd') pick.slice(i + 1).forEach((r, j) => { if (over(q.b, r.b) > .35) warn.push(`labels touch: ${L[i].s.id} ${q.d} and ${L[i + 1 + j].s.id} ${r.d}`) }) })
 }
-label('d', 1.05, 1); label('g', 1.7, 1)
-writeFileSync(new URL('public/data/schematic.json', root), JSON.stringify(sch))
+const residual = await placeLabels(net, sch, SIDES); label('g', 1.7, 1)
+console.log(residual.map(q => `${q.id}: ${q.side}${q.tracks.length ? ' track ' + q.tracks : ''}${q.stations.length ? ' station ' + q.stations : ''}${q.river ? ' river' : ''}${q.labels.length ? ' name ' + q.labels : ''}${q.far ? ' far ' + q.gap : ''}${q.nearer ? ' nearer ' + q.nearer : ''}${q.askew ? ' askew' : ''}`).join('\n')); console.log(`${residual.length} of ${Object.keys(stations).length} names not clean`)
+// Written whole, then moved into place, so the file always loads. Only a clean layout replaces the published one.
+const out = process.argv.find(a => a.startsWith('--out='))?.slice(6), target = out ? pathToFileURL(resolve(out)) : new URL('public/data/schematic.json', root), temporary = new URL(target.href + '.tmp')
+if (residual.length && !out) { console.log('Not saved. Use --out=file.json to look at it.'); process.exit(1) }
+writeFileSync(temporary, JSON.stringify(sch)); renameSync(temporary, target)
 console.log(warn.join('\n')); console.log(`${Object.keys(stations).length} stations, ${edges.length} edges, ${edges.reduce((a, e) => a + e.n, 0)} points, ${warn.length} warnings`)
