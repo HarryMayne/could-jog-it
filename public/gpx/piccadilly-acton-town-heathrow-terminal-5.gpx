@@ -11,7 +11,7 @@
 <wpt lat="51.473469" lon="-0.386544"><name>Hounslow West</name></wpt>
 <wpt lat="51.466830" lon="-0.422040"><name>Hatton Cross</name></wpt>
 <wpt lat="51.457520" lon="-0.461200"><name>Heathrow Terminals 2 &amp; 3</name></wpt>
-<wpt lat="51.470000" lon="-0.490200"><name>Heathrow Terminal 5</name></wpt>
+<wpt lat="51.472200" lon="-0.489720"><name>Heathrow Terminal 5</name></wpt>
 <trk><name>Acton Town to Heathrow Terminal 5</name><type>running</type><trkseg>
 <trkpt lat="51.503070" lon="-0.280438"><ele>20.0</ele></trkpt>
 <trkpt lat="51.503101" lon="-0.280482"><ele>20.0</ele></trkpt>
@@ -1052,15 +1052,27 @@
 <trkpt lat="51.468163" lon="-0.491064"><ele>22.0</ele></trkpt>
 <trkpt lat="51.469255" lon="-0.490954"><ele>23.2</ele></trkpt>
 <trkpt lat="51.469338" lon="-0.490927"><ele>23.2</ele></trkpt>
-<trkpt lat="51.469403" lon="-0.490920"><ele>23.0</ele></trkpt>
-<trkpt lat="51.469416" lon="-0.490845"><ele>23.0</ele></trkpt>
-<trkpt lat="51.469476" lon="-0.490638"><ele>23.0</ele></trkpt>
-<trkpt lat="51.469529" lon="-0.490499"><ele>23.2</ele></trkpt>
-<trkpt lat="51.469578" lon="-0.490412"><ele>23.2</ele></trkpt>
-<trkpt lat="51.469599" lon="-0.490387"><ele>23.5</ele></trkpt>
-<trkpt lat="51.469649" lon="-0.490325"><ele>23.5</ele></trkpt>
-<trkpt lat="51.469712" lon="-0.490264"><ele>23.8</ele></trkpt>
-<trkpt lat="51.469775" lon="-0.490219"><ele>24.0</ele></trkpt>
-<trkpt lat="51.469937" lon="-0.490104"><ele>24.0</ele></trkpt>
-<trkpt lat="51.470004" lon="-0.490114"><ele>23.8</ele></trkpt>
+<trkpt lat="51.469362" lon="-0.490890"><ele>23.0</ele></trkpt>
+<trkpt lat="51.469417" lon="-0.490617"><ele>22.8</ele></trkpt>
+<trkpt lat="51.469449" lon="-0.490523"><ele>23.0</ele></trkpt>
+<trkpt lat="51.469524" lon="-0.490313"><ele>23.2</ele></trkpt>
+<trkpt lat="51.469606" lon="-0.489918"><ele>24.0</ele></trkpt>
+<trkpt lat="51.469666" lon="-0.489841"><ele>24.0</ele></trkpt>
+<trkpt lat="51.469730" lon="-0.489777"><ele>24.0</ele></trkpt>
+<trkpt lat="51.469810" lon="-0.489750"><ele>24.0</ele></trkpt>
+<trkpt lat="51.469876" lon="-0.489801"><ele>24.0</ele></trkpt>
+<trkpt lat="51.470038" lon="-0.489685"><ele>23.8</ele></trkpt>
+<trkpt lat="51.470080" lon="-0.489654"><ele>23.8</ele></trkpt>
+<trkpt lat="51.470905" lon="-0.489655"><ele>24.0</ele></trkpt>
+<trkpt lat="51.471099" lon="-0.489656"><ele>24.0</ele></trkpt>
+<trkpt lat="51.471100" lon="-0.489540"><ele>24.5</ele></trkpt>
+<trkpt lat="51.471142" lon="-0.489540"><ele>24.5</ele></trkpt>
+<trkpt lat="51.471174" lon="-0.489540"><ele>24.5</ele></trkpt>
+<trkpt lat="51.471429" lon="-0.489536"><ele>24.5</ele></trkpt>
+<trkpt lat="51.471685" lon="-0.489542"><ele>24.5</ele></trkpt>
+<trkpt lat="51.471716" lon="-0.489542"><ele>24.5</ele></trkpt>
+<trkpt lat="51.471744" lon="-0.489543"><ele>24.5</ele></trkpt>
+<trkpt lat="51.471743" lon="-0.489718"><ele>24.0</ele></trkpt>
+<trkpt lat="51.471813" lon="-0.489718"><ele>24.0</ele></trkpt>
+<trkpt lat="51.472200" lon="-0.489720"><ele>24.0</ele></trkpt>
 </trkseg></trk></gpx>

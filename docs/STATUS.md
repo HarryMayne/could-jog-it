@@ -15,7 +15,6 @@
 
 ## Not finished
 - Routes: see `public/data/routes.json` for what exists. The rest are with route agents (agents/BOARD.md). BRouter blocks this machine if asked too fast: one attempt at a time, 20 seconds apart, and stop for 45 minutes after a 403.
-- `piccadilly-acton-town-heathrow-terminal-5` ends about 300 m short of the corrected Terminal 5: rebuild.
 - `public/streets`: street maps for the big route view, one per route, being built. The view works without them.
 - Uploads are off until Harry does the set-up in `docs/uploads.md`. Never create or commit credentials for him.
 - Willesden Green is on our Metropolitan line; TfL's map shows only the Jubilee stopping there. Ask Harry.
