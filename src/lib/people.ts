@@ -8,7 +8,9 @@ import { today } from './upload/names'
 export interface Did { entry: Entry; run: Run; guest: Guest }
 /** `saved` is false for someone who is only a name on a run. */
 export interface Face extends Person { did: Did[]; saved: boolean }
-export const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+/** An accent can be typed as one letter or as two. */
+const plain = (n: string) => n.normalize('NFC').trim().toLowerCase()
+export const sameName = (a: string, b: string) => plain(a) === plain(b)
 export const startPeople = (): Person[] => GUESTS.map(name => ({ id: name.toLowerCase(), name }))
 
 /** The board in its own order, then anyone a run names who is not on it. Until both hosts are on the board they come first. */

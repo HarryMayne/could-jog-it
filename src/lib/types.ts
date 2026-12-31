@@ -22,10 +22,10 @@ export interface Entry {
   guests: Guest[]; note?: string
   photos: Photo[]
   /** The plan it used up, which taking the run back puts back. Older entries may not have it. */
-  plan?: { date: string; guests?: string[] }
+  plan?: { date: string; guests?: string[]; yes?: string[] }
 }
 /** `guests`: the names of who is coming, besides Harry and Hal. */
-export interface Planned { runId: string; date: string; guests?: string[] }
+export interface Planned { runId: string; date: string; guests?: string[]; /** Which of the guests have said themselves that they are in. The rest were only added. */ yes?: string[] }
 /** Someone on the board. Entries know guests by name, so names are how the two meet. */
 export interface Person { id: string; name: string; photo?: string; host?: boolean; /** Their email, locked: see upload/mail.ts. Never a plain one. */ mail?: string }
 /** No `people` means nobody has edited the board yet: see GUESTS in config.ts. */

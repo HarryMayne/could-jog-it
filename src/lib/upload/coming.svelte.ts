@@ -1,9 +1,9 @@
 // Who is coming on a planned run, or came on one that is done. A tap shows at once; outbox.svelte.ts sends it.
 import { isDemo } from '../data'
 import { sameName } from '../people'
-import type { Log, Run } from '../types'
+import type { Log, Planned, Run } from '../types'
 import type { PhotoRepo } from './github'
-import { setPlan, standIn, tapEntry, tapped, withTaps, type Change, type RawLog, type Taps as Names } from './log'
+import { setPlan, standIn, tapEntry, tapped, withTaps, withYes, type Change, type RawLog, type Taps as Names } from './log'
 export { whole } from './log'
 
 /** Where a tap belongs, in case the run has moved on by the time it is sent: the day it was planned for, or the stretch that was run. */
@@ -40,6 +40,10 @@ const has = (l: string[], n: string) => l.some(x => sameName(x, n))
 export const tapsFor = (key: string): Names => ({ ...taps[key]?.names })
 /** These names, with the taps that are not saved yet. */
 export const merged = (key: string, names: string[]) => withTaps(names, taps[key]?.names)
+/** A yes was to one day. If the run has moved since, it only puts them on the list. */
+const dated = (t: Taps | undefined, date: unknown): Names => !t?.day || t.day === date ? t?.names ?? {} : Object.fromEntries(Object.entries(t.names).map(([n, on]) => [n, on && true]))
+/** Which of them have said themselves that they are in. */
+export const sure = (key: string, plan?: Planned) => withYes(plan?.yes ?? [], merged(key, plan?.guests ?? []), dated(taps[key], plan?.date))
 export const unsaved = (key: string, name?: string) => Object.keys(taps[key]?.names ?? {}).some(n => !name || sameName(n, name))
 export function forgetTaps(key: string) { put(key) }
 /** The next taps to send, leaving out these runs. */
@@ -52,7 +56,7 @@ export function adopt(planned: { runId: string; date: string }[]) { for (const p
 export function setTaps(run: string, was: string[], now: string[], saves: boolean, day?: string) {
   giveBack(run, Object.fromEntries([...now.filter(n => !has(was, n)).map(n => [n, true]), ...was.filter(n => !has(now, n)).map(n => [n, false])]), saves, day)
 }
-export function tap(run: string, entry: string | undefined, name: string, on: boolean, saves: boolean, spot: Spot = {}) {
+export function tap(run: string, entry: string | undefined, name: string, on: Names[string], saves: boolean, spot: Spot = {}) {
   catchUp(); const key = entry ?? run
   put(key, { run, entry, saves, day: spot.day ?? taps[key]?.day, done: spot.done ?? taps[key]?.done, names: { ...taps[key]?.names, [name]: on } }); delete failed[run]
 }
@@ -66,14 +70,14 @@ function home<E extends { id: string; runId: string; date: string; done: any; pl
 function write(raw: RawLog, t: Taps): Change {
   const at = home(raw, t)
   if (!at) return { log: raw, files: [], remove: [] }
-  return 'entry' in at ? tapped(raw, at.entry.id, t.names) : setPlan(raw, t.run, at.plan.date, withTaps(Array.isArray(at.plan.guests) ? at.plan.guests : [], t.names))
+  return 'entry' in at ? tapped(raw, at.entry.id, t.names) : setPlan(raw, t.run, at.plan.date, withTaps(Array.isArray(at.plan.guests) ? at.plan.guests : [], t.names), dated(t, at.plan.date))
 }
 /** The log with the taps laid over it, for everything else that shows or uses the names. */
 export function lay(log: Log): Log {
   for (const t of Object.values(taps)) {
     const at = t?.saves && home(log, t); if (!at) continue
     if ('entry' in at) log = { ...log, entries: log.entries.map(e => e === at.entry ? tapEntry(e, t.names) : e) }
-    else log = { ...log, planned: log.planned.map(p => p === at.plan ? { ...p, guests: withTaps(p.guests ?? [], t.names) } : p) }
+    else log = { ...log, planned: log.planned.map(p => p === at.plan ? { ...p, guests: withTaps(p.guests ?? [], t.names), yes: withYes(p.yes ?? [], withTaps(p.guests ?? [], t.names), dated(t, p.date)) } : p) }
   }
   return log
 }

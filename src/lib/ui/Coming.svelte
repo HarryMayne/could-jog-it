@@ -5,7 +5,7 @@
   import type { World } from '../data'
   import { board, invitation, reveal, sameName, type Face } from '../people'
   import type { Entry, Run } from '../types'
-  import { failed, merged, tap, unsaved } from '../upload/coming.svelte'
+  import { failed, merged, sure, tap, unsaved } from '../upload/coming.svelte'
   import { Gate } from '../upload/gate.svelte'
   import { flush, post, waiting, wording } from '../upload/outbox.svelte'
   import PersonForm from '../upload/PersonForm.svelte'
@@ -18,17 +18,19 @@
   const gate = new Gate(world)
   const key = $derived(entry?.id ?? run.id), plan = $derived(world.log.planned.find(p => p.runId === run.id)), saves = $derived(!!entry || !!plan)
   const names = $derived(merged(key, entry?.guests.map(g => g.name) ?? plan?.guests ?? []))
+  /** Added to a run still to come, but they have not said so themselves. */
+  const yes = $derived(!entry && plan ? sure(key, plan) : []), asks = $derived((n: string) => !entry && !!plan && has(names, n) && !has(yes, n))
   const has = (l: string[], n: string) => l.some(x => sameName(x, n))
-  let picking = $state(false), adding = $state(false), extra = $state<string[]>([]), first = $state<string[]>([]), asked = $state<string[]>([]), said = $state(''), part = $state(false), box = $state<HTMLElement>(), plus = $state<HTMLElement>(), from = $state(0), to = $state(0)
+  let picking = $state(false), adding = $state(false), extra = $state<string[]>([]), first = $state<string[]>([]), asked = $state<string[]>([]), sworn = $state<string[]>([]), said = $state(''), part = $state(false), box = $state<HTMLElement>(), plus = $state<HTMLElement>(), from = $state(0), to = $state(0)
   // svelte-ignore state_referenced_locally
   if (start) open()
   const faces = $derived(board(world.log, world.run)), face = (name: string): Face => faces.find(f => sameName(f.name, name)) ?? { id: name, name, did: [], saved: false }
   const hosts = $derived(PEOPLE.map(face))
   // Whoever was in already comes first, and nobody moves while they are tapped.
   const all = $derived([...first, ...[...faces.filter(f => !f.host).map(f => f.name), ...extra, ...names].filter(n => !has(first, n))].filter((n, i, l) => l.findIndex(x => sameName(x, n)) === i).map(face))
-  function open() { first = [...names]; asked = []; said = ''; part = false; from = 0; to = run.stations.length - 1; picking = true }
+  function open() { first = [...names]; sworn = [...yes]; asked = []; said = ''; part = false; from = 0; to = run.stations.length - 1; picking = true }
   async function add() { gate.warm(); open(); await tick(); if (box) reveal(box) }
-  function toggle(n: string) { const on = !has(names, n); said = ''; asked = on ? [...asked, n] : asked.filter(x => !sameName(x, n)); tap(run.id, entry?.id, n, on, saves, { day: plan?.date, done: entry?.done }); clearTimeout(soon); if (saves) soon = setTimeout(flush, 600) }
+  function toggle(n: string) { const on = !has(names, n); said = ''; asked = on ? [...asked, n] : asked.filter(x => !sameName(x, n)); /* Off and on again by a slip: they had still said yes. */ tap(run.id, entry?.id, n, on && has(sworn, n) ? 'yes' : on, saves, { day: plan?.date, done: entry?.done }); clearTimeout(soon); if (saves) soon = setTimeout(flush, 600) }
   let soon: ReturnType<typeof setTimeout> | undefined, told: ReturnType<typeof setTimeout> | undefined
   $effect(() => { if (post.shut && picking && unsaved(key)) untrack(() => gate.ready(() => { flush() })) })
   function added(n: string) { extra = [...extra, n]; closed(); if (!has(names, n)) toggle(n) }
@@ -53,7 +55,7 @@
   <div class="people">
     {#each hosts as f (f.name)}<span class="tile"><Portrait name={f.name} photo={f.photo} /><b>{f.name}</b></span>{/each}
     {#each picking ? all : names.map(face) as f (f.name)}{@const on = has(names, f.name)}
-      <button type="button" class={["tile", !on && "out"]} aria-pressed={picking ? on : undefined} onclick={() => picking ? toggle(f.name) : add()}><span class="pic"><Portrait name={f.name} photo={f.photo} />{#if picking && on}<i class={{ going: saves && unsaved(key, f.name) && !failed[run.id] && !post.late }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" /></svg></i>{/if}</span><b>{f.name}</b></button>
+      <button type="button" class={["tile", (!on || asks(f.name)) && "out"]} aria-pressed={picking ? on : undefined} {...asks(f.name) ? { 'aria-description': 'Not confirmed' } : {}} onclick={() => picking ? toggle(f.name) : add()}><span class="pic"><Portrait name={f.name} photo={f.photo} />{#if picking && on}<i class={{ going: saves && unsaved(key, f.name) && !failed[run.id] && !post.late }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" /></svg></i>{/if}</span><b>{f.name}</b></button>
     {/each}
     <button type="button" class="tile" bind:this={plus} aria-label={picking ? 'New member' : 'Add someone'} onclick={() => picking ? adding = true : add()}><Portrait name="+" /><b>{picking ? 'New' : 'Add'}</b></button>
   </div>

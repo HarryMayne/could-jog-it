@@ -163,7 +163,26 @@ scene('join', async () => { // the button in the email: each puts themselves on 
   await a.tap('Dom'); await a.quiet(); ok(/^You’re in/.test(await a.text()) && coming(hub) === '2027-01-02,Dom', 'already on it: tapping yourself keeps you on', coming(hub))
   await b.tap('Add yourself'); await b.page.getByLabel('Their first name').fill('Zoe'); await b.page.locator('input[type=email]').fill('zoe@example.com'); await b.tap('Save'); await b.settle(2500); await b.quiet()
   const z = (hub.log().people ?? []).find(p => p.name === 'Zoe'); ok(coming(hub) === '2027-01-02,Dom,Zoe', 'somebody new is a member and on the run', coming(hub)); ok(/^[A-Za-z0-9+/]{512}$/.test(z?.mail ?? '') && !JSON.stringify(hub.log()).includes('example.com'), 'with an email nobody can read', z); await b.shot('join/1-in')
-  await a.lose(); await a.tap('Dom'); await a.settle(2500); ok(/^Join us/.test(await a.text()), 'off again with no signal', await a.text()); await a.regain(); await a.kill(link); await a.quiet(); ok(coming(hub) === '2027-01-02,Zoe', 'and it is sent once there is signal', coming(hub)); await a.shot('join/2-off')
+  await a.kill(link); await a.lose(); await a.tap('Dom'); await a.settle(2500); ok(/^Join us/.test(await a.text()), 'off again with no signal', await a.text()); await a.regain(); await a.kill(link); await a.quiet(); ok(coming(hub) === '2027-01-02,Zoe', 'and it is sent once there is signal', coming(hub)); await a.shot('join/2-off')
+})
+scene('confirm', async () => { // somebody added is faded until they say yes themselves
+  const hub = fresh(['Dom', 'Griffiths']), yes = () => (hub.log().planned[0]?.yes ?? []).join(), out = p => p.page.$$eval('.tile.out > b', l => l.map(x => x.textContent).join())
+  const h = await phone('harry', hub, DAY, '#/run/' + RUN), d = await phone('dom', hub, DAY, `#/join/${RUN}?name=Dom&on=2027-01-02`), g = await phone('griffiths', hub, DAY, INVITE)
+  ok(await out(h) === 'Dom,Griffiths', 'both are faded at first', await out(h)); await h.shot('confirm/1-asked')
+  await d.tap('I accept'); await d.quiet(); ok(/^You’re in/.test(await d.text()) && yes() === 'Dom', 'Dom accepts and it is saved', [yes(), await d.text()]); await d.shot('confirm/2-dom')
+  await g.shot('confirm/3-two-names'); await g.tap('Griffiths'); await g.quiet(); ok(/^You’re in/.test(await g.text()) && yes() === 'Dom,Griffiths', 'an invite to two asks which one this is', [yes(), await g.text()])
+  await h.kill('#/run/' + RUN); ok(await out(h) === '', 'then nobody is faded', await out(h))
+  await h.tap('Add someone'); await member(h, 'Zoe'); await h.quiet(); await h.tap('Done'); await h.quiet(); ok(await out(h) === 'Zoe' && yes() === 'Dom,Griffiths', 'somebody added is, and nobody else', [await out(h), yes()]); await h.shot('confirm/4-zoe')
+  await h.go('#/'); await h.tap('Mark as done'); await h.quiet(); ok(came(hub) === 'Dom,Griffiths,Zoe', 'all three came', came(hub)); await h.tap('Undo'); await h.quiet(); ok(coming(hub) === '2027-01-02,Dom,Griffiths,Zoe' && yes() === 'Dom,Griffiths', 'undone: who had said yes is kept', [coming(hub), yes()])
+})
+scene('confirm-slips', async () => { // a yes is to one day, and a slip takes nobody off
+  const hub = fresh(['Dom', 'Griffiths']), yes = () => (hub.log().planned[0]?.yes ?? []).join(), move = date => hub.push({ 'log.json': JSON.stringify({ ...hub.log(), planned: [{ runId: RUN, date, guests: ['Dom', 'Griffiths'] }] }) })
+  const g = await phone('dom', hub, DAY, INVITE); await g.tap('Griffiths'); await g.quiet(); ok(yes() === 'Griffiths', 'the wrong face', yes()); await g.tap('Griffiths'); await g.quiet(); ok(coming(hub) === '2027-01-02,Dom,Griffiths' && yes() === '', 'tapped again: still invited, not confirmed', hub.log().planned)
+  await g.tap('Dom'); await g.quiet(); ok(yes() === 'Dom', 'then the right one', yes())
+  const h = await phone('harry', hub, DAY, '#/run/' + RUN); await h.tap('Add someone'); await h.tap('Dom'); await h.quiet(); ok(coming(hub) === '2027-01-02,Griffiths', 'Harry takes Dom off by a slip', coming(hub)); await h.tap('Dom'); await h.quiet(); ok(coming(hub) === '2027-01-02,Dom,Griffiths' && yes() === 'Dom', 'and back: still confirmed', hub.log().planned)
+  move('2027-01-02'); const d = await phone('dom2', hub, DAY, `#/join/${RUN}?name=Dom&on=2027-01-02`); move('2027-01-09'); await d.tap('I accept'); await d.quiet(); await d.settle(1500)
+  ok(coming(hub) === '2027-01-09,Dom,Griffiths' && yes() === '' && !/^You’re in/.test(await d.text()) && await d.sees('I accept'), 'a yes to the old day is not one to the new day', [hub.log().planned, await d.text()]); await d.shot('confirm-slips/1-moved')
+  await d.tap('I accept'); await d.quiet(); ok(yes() === 'Dom', 'asked again, Dom can say yes to it', yes())
 })
 scene('faults', async () => { // GitHub refuses in every way
   const hub = fresh(['Dom']), a = await phone('harry', hub, NOON)
@@ -224,7 +243,7 @@ scene('late-two-days', async () => { // Hal's phone marks and ticks with no sign
 })
 
 scene('stale-tab', async () => { // open since Thursday evening
-  const hub = fresh(['Dom']), a = await phone('harry', hub, EVE), b = await phone('hal', hub, NOON), c = await phone('dom', hub, EVE, INVITE); await c.shot('stale-tab/0-invite'); note(await c.text()); await c.tap('I accept'); await c.shot('stale-tab/0-accepted'); ok(await c.sees('Reply copied'), 'accepting an invite copies the reply'); note(await c.text(), await c.page.evaluate(() => window.__shared))
+  const hub = fresh(['Dom']), a = await phone('harry', hub, EVE), b = await phone('hal', hub, NOON), c = await phone('dom', hub, EVE, INVITE); await c.shot('stale-tab/0-invite'); note(await c.text()); await c.tap('Dom'); await c.quiet(); await c.shot('stale-tab/0-accepted'); ok(/^You’re in/.test(await c.text()) && hub.log().planned[0].yes?.join() === 'Dom', 'tapping your face on an invite to two says yes', hub.log().planned); note(await c.text())
   await b.tap('Mark as done'); await b.quiet(); hub.thaw(); await a.wake('2027-01-02T13:00:00'); await a.settle(1500); await a.shot('stale-tab/1-harry'); note('harry', await a.text()); ok(/2 of 420/.test(await a.text()), 'a tab open since Thursday shows the run once woken')
   await c.wake('2027-01-02T13:00:00'); await c.settle(1500); await c.shot('stale-tab/2-invite'); note('invite', await c.text()); ok(/run on 2 January/.test(await c.text()), 'the open invite says it was run', await c.text())
   const h2 = fresh(['Dom']), d = await phone('harry2', h2, EVE), i = await phone('dom2', h2, EVE, INVITE); await d.wake(WEEK); await i.wake(WEEK); await d.settle(1200); await d.shot('stale-tab/3-week-later-home'); await i.shot('stale-tab/3-week-later-invite'); const t = await d.text(), u = await i.text(); note(t, u)

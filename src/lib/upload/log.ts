@@ -53,7 +53,7 @@ export function cleanEntry(x: any, runs: Map<string, Run>): Entry | null {
   if (km) e.km = km
   if (minutes) e.minutes = minutes
   if (note) e.note = note
-  if (isDate(x.plan?.date)) e.plan = { date: x.plan.date, ...names(x.plan.guests) }
+  if (isDate(x.plan?.date)) e.plan = { date: x.plan.date, ...coming(x.plan) }
   return e
 }
 const FACE = /^(people\/[A-Za-z0-9][A-Za-z0-9_-]{0,150}\.jpg|demo\/[\w./-]+|data:image\/(jpeg|png|webp|svg\+xml)[;,].*)$/s
@@ -67,6 +67,8 @@ export function cleanPeople(x: unknown): Person[] {
   return out
 }
 const names = (x: unknown) => { const guests = once(list(x).slice(0, 100).map(n => cleanText(n, 40)).filter(n => n && !PEOPLE.some(h => sameName(h, n))), sameName); return guests.length ? { guests } : {} }
+/** Who is coming, and which of them have said so. */
+const coming = (x: any) => { const g = names(x?.guests), yes = names(x?.yes).guests?.filter(n => g.guests?.some(o => sameName(o, n))) ?? []; return { ...g, ...(yes.length && { yes }) } }
 export function cleanLog(x: any, net: Network): Log {
   const runs = new Map(net.runs.map(r => [r.id, r]))
   const seen = new Set<string>(), pics = new Set<string>()
@@ -79,7 +81,7 @@ export function cleanLog(x: any, net: Network): Log {
       seen.add(c.id); c.guests = c.guests.slice(0, guests); c.photos = c.photos.filter(p => !pics.has(p.src) && pics.add(p.src)).slice(0, photos); guests -= c.guests.length; photos -= c.photos.length
       return [c]
     }),
-    planned: once(list(x?.planned).slice(0, 500).flatMap((p): Planned[] => runs.has(p?.runId) && isDate(p?.date) ? [{ runId: p.runId, date: p.date, ...names(p.guests) }] : []), (a, b) => a.runId === b.runId),
+    planned: once(list(x?.planned).slice(0, 500).flatMap((p): Planned[] => runs.has(p?.runId) && isDate(p?.date) ? [{ runId: p.runId, date: p.date, ...coming(p) }] : []), (a, b) => a.runId === b.runId),
     ...(Array.isArray(x?.people) && { people: cleanPeople(x.people) }),
   }
 }
@@ -119,11 +121,16 @@ const has = (l: string[], n: string) => l.some(x => sameName(x, n))
 export const withNames = (e: Entry, names?: string[]): Entry => !names ? e : { ...e, guests: [...e.guests.filter(g => has(names, g.name)), ...whole(names.filter(n => !e.guests.some(g => sameName(g.name, n))), e.done)] }
 /** From end to end of what was run, unless the form says otherwise later. */
 export const whole = (names: string[], parts: [number, number][]): Guest[] => names.map(name => ({ name, from: Math.min(...parts.flat()), to: Math.max(...parts.flat()) }))
-/** Names tapped on or off. */
-export type Taps = Record<string, boolean>
+/** Names tapped on or off. `yes`: they said so themselves. `asked`: on, but they have not. */
+export type Taps = Record<string, boolean | 'yes' | 'asked'>
 export function withTaps(names: string[], taps: Taps = {}) {
   const t = Object.entries(taps)
   return [...names.filter(n => !t.some(([x, on]) => !on && sameName(x, n))), ...t.filter(([x, on]) => on && !has(names, x)).map(([x]) => x)]
+}
+/** Which of `who` have said they are in, with these taps. Putting somebody on says nothing of what they have said. */
+export function withYes(yes: string[], who: string[], taps: Taps = {}) {
+  const t = Object.entries(taps), said = t.filter(([, on]) => on === 'yes').map(([n]) => n)
+  return who.filter(n => has(said, n) || has(yes, n) && !t.some(([x, on]) => (!on || on === 'asked') && sameName(x, n)))
 }
 const called = (guests: unknown): string[] => list(guests).map(g => typeof g === 'string' ? g : g?.name).filter(n => typeof n === 'string')
 /** The entry with these taps on who came. */
@@ -147,7 +154,7 @@ export const worth = (e: any) => !!(e?.photos?.length || e?.note || e?.km || e?.
 export function planBack(planned: any[], runId: string, plan: Entry['plan'], who: string[], day = plan?.date): any[] {
   const there = planned.find(p => p?.runId === runId), before = called(plan?.guests), join = (l: string[]) => [...l, ...who.filter(n => !has(l, n) && (!there || !plan || !has(before, n)))]
   if (there && !plan || !there && !day) return planned
-  const guests = join(there ? called(there.guests) : before), now = { ...there, runId, date: there?.date ?? day, ...(guests.length && { guests }) }
+  const guests = join(there ? called(there.guests) : before), yes = withYes(called((there ?? plan)?.yes), guests), now = { ...there, runId, date: there?.date ?? day, ...(guests.length && { guests }), ...(yes.length && { yes }) }
   return there ? same(there.guests ?? [], guests) ? planned : planned.map(p => p === there ? now : p) : [...planned, now]
 }
 /** Take a run off the log and put its plan back. `known` is the run as this phone has it: the log may already have lost it. */
@@ -195,7 +202,7 @@ export function putEntry(raw: RawLog, mine: DraftEntry, base: Entry | null, runs
   const bg = was?.guests ?? [], tg = now.guests
   const off = (g: Guest) => late && bg.some(h => sameGuest(h, g)) && !tg.some(h => sameGuest(h, g))
   const stay = mine.guests.filter(g => isIn(tg, g) || !isIn(bg, g) && !off(g)), guests = [...stay, ...tg.filter(g => !isIn(bg, g) && !stay.some(m => sameGuest(m, g)))]
-  const due = base ? undefined : raw.planned.find(p => p?.runId === mine.runId && isDate(p.date)), plan = raw.entries[at]?.plan ?? (due ? { date: due.date, ...(called(due.guests).length && { guests: called(due.guests) }) } : mine.plan)
+  const due = base ? undefined : raw.planned.find(p => p?.runId === mine.runId && isDate(p.date)), plan = raw.entries[at]?.plan ?? (due ? { date: due.date, ...(called(due.guests).length && { guests: called(due.guests) }), ...(called(due.yes).length && { yes: called(due.yes) }) } : mine.plan)
   const gave: NonNullable<Change['gave']> = {}, own = Object.fromEntries(FIELDS.map(k => {
     const both = !same(was?.[k], mine[k]) && !same(was?.[k], now[k]) && !same(mine[k], now[k])
     const v = !both ? pick<unknown>(was?.[k], mine[k], now[k]) : k === 'note' ? join(was?.note ?? '', mine.note ?? '', now.note ?? '', '\n\n') : late ? now[k] : mine[k]
@@ -222,11 +229,11 @@ export function removeEntry(raw: RawLog, id: string): Change {
     remove: ID.test(id) ? [`photos/${id}/`] : [],
   }
 }
-/** Leave `guests` out to keep whoever was already coming. */
-export function setPlan(raw: RawLog, runId: string, date: string | null, guests?: string[]): Change {
-  const who = guests ?? raw.planned.find(p => p?.runId === runId)?.guests
+/** Leave `guests` out to keep whoever was already coming. A yes was to one day, so another day asks again. */
+export function setPlan(raw: RawLog, runId: string, date: string | null, guests?: string[], taps?: Taps): Change {
+  const was = raw.planned.find(p => p?.runId === runId), who = guests ?? was?.guests, yes = withYes(was?.date === date ? called(was?.yes) : [], called(who), taps)
   const planned = raw.planned.filter(p => p?.runId !== runId)
-  if (date) planned.push({ runId, date, ...Array.isArray(who) && who.length ? { guests: who } : {} })
+  if (date) planned.push({ runId, date, ...Array.isArray(who) && who.length ? { guests: who } : {}, ...(yes.length && { yes }) })
   return { log: { ...raw, planned }, files: [], remove: [] }
 }
 const peopleIn = (raw: RawLog): any[] => Array.isArray(raw.people) ? raw.people : startPeople()

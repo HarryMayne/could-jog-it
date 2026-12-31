@@ -1,6 +1,6 @@
 <script lang="ts">
   import '../lib/ui/ui.css'
-  import { tick } from 'svelte'
+  import { tick, untrack } from 'svelte'
   import { PEOPLE, SITE } from '../lib/config'
   import type { World } from '../lib/data'
   import { logs } from '../lib/logs.svelte'
@@ -10,7 +10,8 @@
   import TubeMap from '../lib/map/TubeMap.svelte'
   import { board, reveal, sameName, standing } from '../lib/people'
   import AddMe, { me } from '../lib/ui/AddMe.svelte'
-  import { merged, unsaved } from '../lib/upload/coming.svelte'
+  import { failed, sure, tap, unsaved } from '../lib/upload/coming.svelte'
+  import { flush, post, wording } from '../lib/upload/outbox.svelte'
   import Gpx from '../lib/ui/Gpx.svelte'
   import NoLog from '../lib/ui/NoLog.svelte'
   import Portrait from '../lib/ui/Portrait.svelte'
@@ -30,8 +31,10 @@
   const plan = $derived(world.log.planned.find(p => p.runId === id))
   const faces = $derived(board(world.log, world.run)), who = $derived([...PEOPLE, ...ran ? ran.guests.map(g => g.name) : [...invited, ...plan?.guests ?? []]].filter((n, i, all) => all.findIndex(x => sameName(x, n)) === i).map(n => faces.find(f => sameName(f.name, n)) ?? { name: n, photo: undefined }))
   /** An invite to nobody by name, such as the one in the emails: whoever opens it can put themselves on the run. */
-  const anyone = $derived(!!run && !invited.length && !ran && !missed && isWhole(run, ...bit) && (!!plan || logs.at !== 'ready')), mine = $derived(!!me.name && merged(id, plan?.guests ?? []).some(n => sameName(n, me.name)) && !unsaved(id, me.name))
-  $effect(() => { if (anyone) stop = 'full' })
+  const anyone = $derived(!!run && !invited.length && !ran && !missed && isWhole(run, ...bit) && (!!plan || logs.at !== 'ready')), yeses = $derived(sure(id, plan)), said = (n: string) => yeses.some(x => sameName(x, n)), mine = $derived(!!me.name && said(me.name) && !unsaved(id, me.name))
+  /** An invite naming several people asks which of them this is. One that names one person needs only their yes. */
+  const several = $derived(!!plan && !ran && !missed && invited.length > 1), one = $derived(plan && !ran && !missed && invited.length === 1 ? invited[0] : undefined)
+  $effect(() => { if (anyone || several) stop = 'full' })
   // The run may be marked while somebody is still filling in the form.
   let adding = $state(false), held = $state.raw<typeof plan>()
   $effect(() => { if (plan) held = plan })
@@ -47,7 +50,16 @@
   // Remembered by what was said, so a new date asks again.
   const SAID = 'could-jog-it.accepted'
   let sent = $state<string[]>((() => { try { const a = JSON.parse(localStorage.getItem(SAID)!); return Array.isArray(a) ? a.map(String) : [] } catch { return [] } })()), how = $state<'copied' | 'failed'>()
+  /** Pressed before the runs were here: it counts once they are. */
+  let early = $state(false)
+  $effect(() => { if (early && logs.at !== 'loading') untrack(() => { early = false; if (!ran && !missed && !several) yes() }) })
   async function yes() {
+    if (logs.at === 'loading' && !plan) { early = true; return }
+    // With a date there is a list to be on.
+    if (one && plan) {
+      if (failed[id]) delete failed[id]; else if (!said(one)) tap(id, undefined, one, 'yes', true, { day: plan.date })
+      setTimeout(() => { if (unsaved(id)) post.late = true }, 4000); flush(); return
+    }
     const text = reply, r = await copy({ text })
     how = r
     if (r !== 'failed') sent = [...sent.filter(t => t !== text), text].slice(-20)
@@ -63,23 +75,23 @@
       {#if run && line}
         <article class="on-line" style="{lineStyle(line)};--room:{stage - head - acts - foot}px">
           <header bind:offsetHeight={head}>
-            <h1>{#if ran}This was run on {dayMonth(ran.date)}{:else if missed}This run was planned for {dayMonth(missed)}{:else if anyone}{mine ? 'You’re in' : 'Join us'}{:else}{names ? `${names}, do` : 'Do'} you accept the challenge?{/if}</h1>
+            <h1>{#if ran}This was run on {dayMonth(ran.date)}{:else if missed}This run was planned for {dayMonth(missed)}{:else if mine && (anyone || several) || one && said(one) && !unsaved(id, one)}You’re in{:else if anyone}Join us{:else}{names ? `${names}, do` : 'Do'} you accept the challenge?{/if}</h1>
             <p><strong>{where}</strong><br />{lineName(line)}, {n1(stretchKm(world, run, ...bit))} km{#if date}<br />{longDate(date)}{:else if late && !ran && !missed}<br />&nbsp;{/if}</p>
           </header>
-          {#if !anyone}
+          {#if !anyone && !several}
           <div class="acts" bind:offsetHeight={acts}>
-            {#if ran || missed}<a class="btn" href="#/run/{encodeURIComponent(run.id)}">See the run</a>{:else}<button class="btn" onclick={yes}>{!sent.includes(reply) ? 'I accept' : how === 'copied' ? 'Reply copied' : 'Accepted'}</button>{/if}
+            {#if ran || missed}<a class="btn" href="#/run/{encodeURIComponent(run.id)}">See the run</a>{:else}<button class="btn" onclick={yes}>{early ? 'Saving' : one ? failed[id] ? 'Try again' : !said(one) ? 'I accept' : unsaved(id, one) ? 'Saving' : 'Accepted' : !sent.includes(reply) ? 'I accept' : how === 'copied' ? 'Reply copied' : 'Accepted'}</button>{/if}
             <a class="btn plain" href="#/runs">See every run</a>
           </div>
           <div class="foot" bind:offsetHeight={foot}>
-            <div class="note" role="status" bind:this={note}>{#if !ran && !missed && how && (how === 'failed' || sent.includes(reply))}{#if how === 'copied'}<p>Paste it in a message to Harry or Hal.</p>{:else}<p>Copy this and send it to Harry or Hal.</p><p class="reply">{reply}</p>{/if}{/if}</div>
-            <div class="people">{#each who as f (f.name)}<span><Portrait name={f.name} photo={f.photo} /><b>{f.name}</b></span>{/each}</div>
+            <div class="note" role="status" bind:this={note}>{#if one && failed[id]}<p>{failed[id]}</p>{:else if one && post.late && unsaved(id)}<p>{wording()}</p>{:else if !one && !ran && !missed && how && (how === 'failed' || sent.includes(reply))}{#if how === 'copied'}<p>Paste it in a message to Harry or Hal.</p>{:else}<p>Copy this and send it to Harry or Hal.</p><p class="reply">{reply}</p>{/if}{/if}</div>
+            <div class="people">{#each who as f (f.name)}<span class={{ asked: !!plan && !ran && !PEOPLE.some(h => sameName(h, f.name)) && !said(f.name) }}><Portrait name={f.name} photo={f.photo} /><b>{f.name}</b>{#if !!plan && !ran && !PEOPLE.some(h => sameName(h, f.name)) && !said(f.name)}<span class="sr">, not confirmed</span>{/if}</span>{/each}</div>
             <p>Harry and Hal are running every Tube, DLR, Overground and Elizabeth line, with a selfie at every station.</p>
           </div>
           {#await geo then g}{#if g}<div class={["route", stage - head - acts - foot < 220 && "none"]}><RoutePreview {world} {run} route={g.line} part={bit} bare /><Gpx id={run.id} whole={!isWhole(run, ...bit)} /></div>{/if}{/await}
           {/if}
         </article>
-        {#if (anyone && plan) || (adding && held)}<AddMe {world} {run} plan={(plan ?? held)!} bind:adding />
+        {#if ((anyone || several) && plan) || (adding && held)}<AddMe {world} {run} plan={(plan ?? held)!} only={several ? invited : undefined} bind:adding />
         {:else if anyone && (slow || logs.at === 'lost')}<div class="wait"><NoLog /></div>{/if}
       {:else}<h1 class="lost">This link does not match a run</h1><a class="btn" href="#/">See the map</a>{/if}
     </div></Sheet>
@@ -94,6 +106,8 @@
   .route { position: relative } .route > :global(.btn) { position: absolute; right: 12px; bottom: 12px; min-height: 44px; background: light-dark(var(--page), var(--soft)); color: var(--ink) }
   .foot { position: relative; display: grid; gap: 1.2rem; padding: 1.4rem; --soft: var(--tint) } .note:empty { position: absolute } .reply { margin-top: .5rem; font-weight: 680 !important; user-select: all; -webkit-user-select: all } .foot p { font-weight: 500; line-height: 1.4 }
   .people { display: flex; flex-wrap: wrap; gap: .7rem 1rem } .people > span { display: grid; justify-items: center; gap: .35rem; width: 60px; line-height: 1.2 } .people b { max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500 }
+  /* Invited, but they have not said yes. */
+  .asked :global(.portrait) { opacity: .6 }
   .acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; padding: 0 1.4rem } .acts > .btn { min-height: 52px; padding-inline: .6rem }
   /* On a laptop the map gives way, so the buttons are never cut off. */
   @media (min-width: 760px) { .route > :global(a:first-child) { height: max(76px, var(--room) - 24px - 2.8rem) } }

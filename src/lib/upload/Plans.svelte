@@ -17,7 +17,7 @@
     // Whoever was ticked before there was a date comes along.
     const taps = tapsFor(run.id)
     try {
-      const saved = await repo.commit({ message: `${d ? 'Plan' : 'Clear plan for'} ${run.id}${d ? ` on ${d}` : ''}`, plan: raw => { const was = raw.planned.find(p => p?.runId === run.id)?.guests; return setPlan(raw, run.id, d, withTaps(Array.isArray(was) ? was : [], taps)) } })
+      const saved = await repo.commit({ message: `${d ? 'Plan' : 'Clear plan for'} ${run.id}${d ? ` on ${d}` : ''}`, plan: raw => { const was = raw.planned.find(p => p?.runId === run.id)?.guests; return setPlan(raw, run.id, d, withTaps(Array.isArray(was) ? was : [], taps), taps) } })
       if (d) forgetTaps(run.id)     // first, or they would be sent again
       onsaved(saved)
       onclose()

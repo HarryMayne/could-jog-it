@@ -85,7 +85,7 @@ export function tickOn(w: World, run: Run, name: string) {
 /** Done, from this moment, whatever the signal. */
 export function mark(w: World, run: Run, done: [number, number][]) {
   const plan = w.log.planned.find(p => p.runId === run.id), date = markDate(plan?.date), id = markId(date, run.id, done), who = merged(run.id, plan?.guests ?? [])
-  const entry: Entry = { id, runId: run.id, date, done, guests: whole(who, done), photos: [], ...(plan && { plan: { date: plan.date, ...(who.length && { guests: who }) } }) }
+  const entry: Entry = { id, runId: run.id, date, done, guests: whole(who, done), photos: [], ...(plan && { plan: { date: plan.date, ...(who.length && { guests: who }), ...(plan.yes?.length && { yes: plan.yes }) } }) }
   add({ kind: 'mark', n: crypto.randomUUID(), run: run.id, entry, taps: tapsFor(run.id), progress: { blobs: {} } })
   forgetTaps(run.id)     // they go with the mark
   just[run.id] = { id }
@@ -124,7 +124,7 @@ async function send(o: Op, repo: PhotoRepo): Promise<RawLog> {
     // The plan as it is now, which can have people on it that this phone has not heard of.
     const plan = raw.planned.find(p => p?.runId === o.run); if (!plan) return putEntry(raw, o.entry, null, world.run)
     const who = withTaps(Array.isArray(plan.guests) ? plan.guests.filter((n: unknown) => typeof n === 'string') : [], taps)
-    return putEntry(setPlan(raw, o.run, plan.date, who).log, { ...o.entry, guests: whole(who, o.entry.done) }, null, world.run)
+    return putEntry(setPlan(raw, o.run, plan.date, who, taps).log, { ...o.entry, guests: whole(who, o.entry.done) }, null, world.run)
   } })
 }
 

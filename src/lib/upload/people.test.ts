@@ -68,3 +68,17 @@ test('two friends with one name: the second is refused, and a save whose answer 
   expect(() => putPerson(one, { name: 'sam', fresh: true }, 'bbbb')).toThrow('Sam is already a member.')
   expect((putPerson(one, { name: 'Sam', mail: 'B' }, 'bbbb').log as any).people[0]).toMatchObject({ mail: 'B', photo: expect.stringContaining('bbbb') })
 })
+
+test('somebody added is not confirmed until they say so, and a new day asks again', () => {
+  const run = 'waterloo-city-waterloo-bank', none = { version: 1, entries: [], planned: [{ runId: run, date: '2027-01-02' }] } as any
+  const at = (l: any) => l.planned.find((p: any) => p.runId === run)
+  const added = setPlan(none, run, '2027-01-02', ['Dom', 'Sam'], { Dom: true, Sam: true }).log
+  expect(at(added)).toEqual({ runId: run, date: '2027-01-02', guests: ['Dom', 'Sam'] })
+  const yes = setPlan(added, run, '2027-01-02', undefined, { dom: 'yes' }).log
+  expect(at(yes).yes).toEqual(['Dom'])
+  expect(at(setPlan(yes, run, '2027-01-02', undefined, { Dom: true, Sam: true }).log).yes).toEqual(['Dom'])
+  expect(at(setPlan(yes, run, '2027-01-02', undefined, { Dom: 'asked' }).log).yes).toBeUndefined()
+  expect(at(setPlan(yes, run, '2027-01-02', ['Sam'], { Dom: false }).log)).toEqual({ runId: run, date: '2027-01-02', guests: ['Sam'] })
+  expect(at(setPlan(yes, run, '2027-01-09').log)).toEqual({ runId: run, date: '2027-01-09', guests: ['Dom', 'Sam'] })
+  expect(at(cleanLog({ ...yes, planned: [{ ...at(yes), yes: ['Dom', 'Nobody'] }] }, network as unknown as Network))).toMatchObject({ yes: ['Dom'] })
+})
