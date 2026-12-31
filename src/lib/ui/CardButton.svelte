@@ -2,7 +2,8 @@
   // A button that brings up the run's card over the page, to copy or save.
   import { tick } from 'svelte'
   import type { World } from '../data'
-  import { CARD, drawCard } from '../print/card'
+  import { CARD, drawCard, type CardData } from '../print/card'
+  import { loadGround } from '../print/ground'
   import { fontsReady, loadPhoto, spread, type Pt } from '../print/shared'
   import type { Run } from '../types'
   import { cardEntry, runName } from './helpers'
@@ -26,7 +27,11 @@
         const photos = spread(e?.photos ?? [], 4), [geo, got] = await Promise.all([fetch(`geo/${r.id}.json`).then(x => x.ok ? x.json() as Promise<{ km: number; line: Pt[] }> : undefined).catch(() => undefined), Promise.allSettled(photos.map(loadPhoto)), fontsReady()])
         if (old) return
         const el = document.createElement('canvas')
-        drawCard(el, { world, run: r, entry: e, geo: geo?.line, geoKm: geo?.km, images: got.flatMap(x => x.status === 'fulfilled' ? [x.value] : []), caption: photos.length === 1 ? photos[0].caption : undefined })
+        const data: CardData = { world, run: r, entry: e, geo: geo?.line, geoKm: geo?.km, images: got.flatMap(x => x.status === 'fulfilled' ? [x.value] : []), caption: photos.length === 1 ? photos[0].caption : undefined }, view = drawCard(el, data)
+        // The picture waits for its map, but not for ever.
+        data.ground = await Promise.race([loadGround(view), new Promise<undefined>(ok => setTimeout(ok, 8000))])
+        if (old) return
+        drawCard(el, data)
         // Made ahead of the tap: phones only allow copying and saving straight from one.
         const b = await new Promise<Blob | null>(ok => el.toBlob(ok, 'image/png'))
         if (old) return
@@ -70,7 +75,7 @@
   .pic { display: grid; place-items: center; aspect-ratio: var(--ratio); border-radius: 28px; overflow: hidden; background: var(--soft) } .pic p { padding: 1.5rem; font-weight: 500; text-align: center }
   img { display: block; width: 100%; height: auto; -webkit-touch-callout: default }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .75rem }
-  .two button { min-height: 52px; padding: 0 .5rem; border: 0; border-radius: 99px; background: var(--page); color: var(--ink); font-weight: 600; line-height: 1.15; cursor: pointer } .two button:disabled { cursor: default; color: var(--muted) }
+  .two button { min-height: 52px; padding: 0 .5rem; border: 0; border-radius: 99px; background: light-dark(var(--page), var(--soft)); color: var(--ink); font-weight: 600; line-height: 1.15; cursor: pointer } .two button:disabled { cursor: default; color: var(--muted) }
   .two button:focus-visible { outline-color: var(--ink); outline-offset: -6px }
   /* A phone on its side: the buttons stand beside the picture. */
   @media (max-height: 480px) and (orientation: landscape) {

@@ -3,16 +3,18 @@ import type { World } from '../data'
 import type { Entry, Run } from '../types'
 import { progress } from '../progress'
 import { plannedDate } from '../ui/helpers'
+import { drawGround, viewOf, type Ground, type View } from './ground'
 import { FACE, cover, doneSteps, flat, isDone, joinNames, lineTitle, longDate, names, stationPts, textOn, type Pt } from './shared'
 
 export const CARD = { w: 1080, h: 1350 }
-export interface CardData { world: World; run: Run; entry?: Entry; geo?: Pt[]; geoKm?: number; images: HTMLImageElement[]; caption?: string }
+export interface CardData { world: World; run: Run; entry?: Entry; geo?: Pt[]; geoKm?: number; images: HTMLImageElement[]; caption?: string; ground?: Ground }
 
 interface Box { x: number; y: number; w: number; h: number }
 type C = CanvasRenderingContext2D
 const M = 72, GAP = 6, ROUND = 44
 
-export function drawCard(canvas: HTMLCanvasElement, d: CardData) {
+/** Returns what it shows, for fetching the map that goes under it. */
+export function drawCard(canvas: HTMLCanvasElement, d: CardData): View {
   const { w: W, h: H } = CARD
   canvas.width = W; canvas.height = H
   const c = canvas.getContext('2d')!
@@ -27,7 +29,6 @@ export function drawCard(canvas: HTMLCanvasElement, d: CardData) {
   const part = !!entry && done.size < last
   const visited = new Set<string>(); for (const i of done) { visited.add(run.stations[i]); visited.add(run.stations[i + 1]) }
 
-  c.fillStyle = bg; c.fillRect(0, 0, W, H)
   c.textBaseline = 'alphabetic'
 
   // Title block
@@ -84,7 +85,7 @@ export function drawCard(canvas: HTMLCanvasElement, d: CardData) {
   if (mins && dist) { const s = Math.round(mins * 60 / dist); stats.push([`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, 'per km']) }
   stats.push([String(visited.size), visited.size === 1 ? 'station' : 'stations'])
   const climb = entry ? 0 : Math.round(world.routes[run.id]?.ascent ?? 0)
-  if (climb) stats.push([String(climb), 'm up'])
+  if (climb) stats.push([String(climb), 'm elevation'])
   const rows = n && stats.length > 2 ? 2 : 1, cols = Math.ceil(stats.length / rows)
   const sw = right - M, rowH = 84
   let size = 72
@@ -100,7 +101,7 @@ export function drawCard(canvas: HTMLCanvasElement, d: CardData) {
   })
 
   const box: Box = { x: M, y: top, w: right - M, h: statY - size - 44 - top }
-  drawRoute(c, d, done, box, fg, bg)
+  const view = drawRoute(c, d, done, box, fg, bg)
 
   if (block) {
     const { x, y, w, h } = block
@@ -108,6 +109,12 @@ export function drawCard(canvas: HTMLCanvasElement, d: CardData) {
     d.images.forEach((im, i) => cover(c, im, x + cells[i].x, y + cells[i].y, cells[i].w, cells[i].h)); c.restore()
     words.forEach((s, i) => text(c, s, x, y + h + 44 + i * 38, 600, 30, fg))
   }
+  // The map goes in last, under everything, as only now is it known what it shows.
+  const under = document.createElement('canvas'); under.width = W; under.height = H
+  drawGround(under.getContext('2d')!, d.ground, view, bg, [top, statY - size])
+  c.globalCompositeOperation = 'destination-over'; c.drawImage(under, 0, 0); c.globalCompositeOperation = 'source-over'
+  under.width = 0     // iPhones are slow to give the memory back
+  return view
 }
 
 /** Big type is set a little tighter. */
@@ -153,7 +160,7 @@ function dense(ps: Pt[]): Pt[] {
   return out
 }
 
-function drawRoute(c: C, d: CardData, done: Set<number>, b: Box, fg: string, bg: string) {
+function drawRoute(c: C, d: CardData, done: Set<number>, b: Box, fg: string, bg: string): View {
   const pts = stationPts(d.world.net), st = d.run.stations.map(s => pts.get(s)!)
   const route = d.geo && d.geo.length > 1 ? d.geo.map(([la, lo]) => flat(la, lo)) : st
   const at = route === st ? st.map((_, i) => i) : locate(route, st)
@@ -170,14 +177,9 @@ function drawRoute(c: C, d: CardData, done: Set<number>, b: Box, fg: string, bg:
     c.lineTo(...q[q.length - 1])
   }
   c.lineJoin = c.lineCap = 'round'
-  // The rest of the network, just visible, so the shape has somewhere to be
-  c.save(); c.globalAlpha = 0.1; c.strokeStyle = fg; c.lineWidth = 5; c.beginPath()
-  const seen = new Set<string>()
-  for (const l of d.world.net.lines) for (const [p, q] of l.edges) { const k = p < q ? p + q : q + p; if (seen.has(k)) continue; seen.add(k); c.moveTo(...P(pts.get(p)!)); c.lineTo(...P(pts.get(q)!)) }
-  c.stroke(); c.restore()
-
   const screen = dense(route.map(P))
   const apart = screen.length * 6 / (st.length - 1), lw = Math.max(11, Math.min(route === st ? 18 : b.w < 700 ? 13 : 16, apart * 0.6)), dots = apart > 15
+  c.strokeStyle = bg; c.lineWidth = lw + 12; path(route); c.stroke()     // clear of the streets
   c.strokeStyle = fg
   if (done.size < st.length - 1) { c.save(); c.globalAlpha = 0.45; c.lineWidth = 6; path(route); c.stroke(); c.restore() }
   c.lineWidth = lw
@@ -209,6 +211,8 @@ function drawRoute(c: C, d: CardData, done: Set<number>, b: Box, fg: string, bg:
       if (bad < low) { low = bad; best = [cx, ly] }
     })
     taken.push({ x: best[0], y: best[1], w, h })
+    face(c, 600, 32); c.strokeStyle = bg; c.lineWidth = 12; c.strokeText(label, best[0], best[1] + 28)
     text(c, label, best[0], best[1] + 28, 600, 32, fg)
   })
+  return viewOf(s, ox, oy, CARD.w, CARD.h)
 }
