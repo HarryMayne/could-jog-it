@@ -48,10 +48,10 @@ if (o.sent) {
   writeFileSync(SENT, JSON.stringify([...sent, ...list.to.map(mail => ({ run: run.id, date: plan.date, mail, at: new Date().toISOString() }))], null, 1), { mode: 0o600 }); console.log(`Noted: ${list.to.length} sent`); process.exit(0)
 }
 
-const me = read(at('private', 'email.json')).reply, when = day({ weekday: 'long' }) + (o.at ? `, ${o.at}` : ''), link = `${SITE}#/run/${encodeURIComponent(run.id)}`, end = 'Reply to stop these emails.'
-const subject = `Join us: ${title}, ${when}`, yes = `mailto:${me}?${new URLSearchParams({ subject: `I'm in for ${title}` })}`.replace(/\+/g, '%20')
-const meet = [o.at, o.meet].filter(Boolean).join(', '), blurb = routes[run.id]?.blurb?.replace(/^(North|South|East|West|Up|Down|Along|Out|From|Through|Over|Across)\b/, w => `We go ${w.toLowerCase()}`), hello = `Our ${log.entries.length ? 'next' : 'first'} run is ${title}, and we would love you to come.`
-const text = ['Join us', when, o.meet && `Meet ${o.meet} at ${name(run.from)}.`, 'Hi all,', [hello, blurb].filter(Boolean).join(' '), 'Harry and Hal', `${title}, ${km} km`, o.say, `Reply if you are in.`, link, end].filter(Boolean).join('\n\n') + '\n'
+const when = day({ weekday: 'long' }) + (o.at ? `, ${o.at}` : ''), link = `${SITE}#/run/${encodeURIComponent(run.id)}`, end = 'Reply to stop these emails.'
+const subject = `Join us: ${title}, ${when}`, yes = `${SITE}#/join/${encodeURIComponent(run.id)}?on=${plan.date}`     // where they put themselves on the run
+const meet = [o.at, o.meet].filter(Boolean).join(', '), hello = `Our ${log.entries.length ? 'next' : 'first'} run is ${title}. ${meet ? `Meet us${o.at ? ` at ${o.at}` : ''}${o.meet ? ` ${o.meet}` : ''} ${/(entrance|exit)$/.test(o.meet ?? '') ? 'of' : 'at'} ${name(run.from)} station.` : 'We would love you to come.'}`
+const text = ['Join us', when, hello, 'Harry and Hal', `${title}, ${km} km`, o.say, `I'm in: ${yes}`, end].filter(Boolean).join('\n\n') + '\n'
 /** The headline, and the run drawing itself. The first picture of the film is the whole run, for mail apps that show only that one, and it stops on it too. */
 async function draw() {
   const [{ createServer }, { chromium }] = await Promise.all([import('vite'), import('playwright-core')]), dir = mkdtempSync(join(tmpdir(), 'email-')), site = await createServer({ root: ROOT, logLevel: 'error', server: { port: 5403, watch: null } })
@@ -67,7 +67,7 @@ async function draw() {
   } finally { await b?.close(); await site.close(); rmSync(dir, { recursive: true }) }
 }
 const { color: bg } = net.lines.find(l => l.id === run.line), lum = [1, 3, 5].map(i => parseInt(bg.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0)
-const [ink, on] = 1.05 / (lum + .05) >= 3 ? ['#ffffff', '#121317'] : ['#121317', '#ffffff'], hex = [1, 3, 5].map(i => Math.round(parseInt(bg.slice(i, i + 2), 16) * .82 + parseInt(ink.slice(i, i + 2), 16) * .18).toString(16).padStart(2, '0')).join('')
+const [ink, on] = 1.05 / (lum + .05) >= 3 ? ['#ffffff', '#121317'] : ['#121317', '#ffffff']
 const font = `font-family:'Google Sans Flex','Google Sans',-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:${ink}`, fill = c => `background-color:${c};background-image:linear-gradient(${c},${c})`     // the second stops dark mode from turning it round
 const button = (to, words, back, colour, round, top) => `<tr><td style="padding-top:${top}px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="${back}" style="${fill(back)};border-radius:${round}"><a href="${esc(to)}" style="${font};display:block;padding:20px;font-size:21px;line-height:26px;font-weight:700;color:${colour};text-decoration:none">${words}</a></td></tr></table></td></tr>`
 const picture = (src, alt) => `<tr><td><a href="${esc(link)}" style="${font};font-size:26px;line-height:1.3;font-weight:700;text-decoration:none"><img src="${src}" width="600" alt="${esc(alt)}" style="display:block;width:100%;height:auto;border:0"></a></td></tr>`
@@ -77,11 +77,10 @@ const html = (a, b) => `<!doctype html><html lang="en-GB"><head><meta charset="u
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px">
 ${picture(a, `Join us. ${when}. ${title}, ${km} km`)}
 <tr><td style="${font};font-size:19px;line-height:1.45;font-weight:500;padding:22px 5.33% 6px">
-<p style="margin:0 0 14px">Hi all,</p><p style="margin:0 0 14px">${esc(hello)}</p>${blurb ? `<p style="margin:0 0 14px">${esc(blurb)}</p>` : ''}${o.say ? `<p style="margin:0 0 14px">${esc(o.say).replace(/\n/g, '<br>')}</p>` : ''}<p style="margin:0">Harry and Hal</p></td></tr>
+<p style="margin:0 0 14px">${esc(hello)}</p>${o.say ? `<p style="margin:0 0 14px">${esc(o.say).replace(/\n/g, '<br>')}</p>` : ''}<p style="margin:0">Harry and Hal</p></td></tr>
 ${picture(b, `${name(run.from)}, ${meet || when}, to ${name(run.to)}`)}
 <tr><td style="padding:0 5.33% 40px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-${button(yes, 'I’m in', ink, on, '33px 33px 8px 8px', 6)}
-${button(link, 'See the route', '#' + hex, ink, '8px 8px 33px 33px', 3)}
+${button(yes, 'I’m in', ink, on, '33px', 6)}
 <tr><td align="center" style="${font};font-size:15px;line-height:1.45;font-weight:500;padding-top:20px">${end}</td></tr>
 </table></td></tr></table></td></tr></table></body></html>`
 

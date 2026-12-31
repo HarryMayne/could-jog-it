@@ -157,6 +157,14 @@ scene('who-both', async () => { // who came, changed on both
   else { ok(false, 'the other phone can say who came', await b.text()); await b.shot('who-both/2-hal-run') }
 })
 
+scene('join', async () => { // the button in the email: each puts themselves on the run
+  const hub = fresh(['Dom']), link = `#/join/${RUN}?on=2027-01-02`, a = await phone('dom', hub, DAY, link), b = await phone('zoe', hub, DAY, link)
+  ok(/^Join us/.test(await a.text()), 'the email opens Join us', await a.text())
+  await a.tap('Dom'); await a.quiet(); ok(/^You’re in/.test(await a.text()) && coming(hub) === '2027-01-02,Dom', 'already on it: tapping yourself keeps you on', coming(hub))
+  await b.tap('Add yourself'); await b.page.getByLabel('Their first name').fill('Zoe'); await b.page.locator('input[type=email]').fill('zoe@example.com'); await b.tap('Save'); await b.settle(2500); await b.quiet()
+  const z = (hub.log().people ?? []).find(p => p.name === 'Zoe'); ok(coming(hub) === '2027-01-02,Dom,Zoe', 'somebody new is a member and on the run', coming(hub)); ok(/^[A-Za-z0-9+/]{512}$/.test(z?.mail ?? '') && !JSON.stringify(hub.log()).includes('example.com'), 'with an email nobody can read', z); await b.shot('join/1-in')
+  await a.lose(); await a.tap('Dom'); await a.settle(2500); ok(/^Join us/.test(await a.text()), 'off again with no signal', await a.text()); await a.regain(); await a.kill(link); await a.quiet(); ok(coming(hub) === '2027-01-02,Zoe', 'and it is sent once there is signal', coming(hub)); await a.shot('join/2-off')
+})
 scene('faults', async () => { // GitHub refuses in every way
   const hub = fresh(['Dom']), a = await phone('harry', hub, NOON)
   a.fail = l => l.startsWith('OPTIONS') ? null : { status: 403, message: 'API rate limit exceeded for user', headers: { 'retry-after': '1800' } }

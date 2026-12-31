@@ -9,6 +9,8 @@
   import { cleanName, cleanStretch, dayMonth, isWhole, lineName, lineStyle, list, longDate, n1, copy, stretch, stretchKm } from '../lib/ui/helpers'
   import TubeMap from '../lib/map/TubeMap.svelte'
   import { board, reveal, sameName, standing } from '../lib/people'
+  import AddMe, { me } from '../lib/ui/AddMe.svelte'
+  import { merged } from '../lib/upload/coming.svelte'
   import Gpx from '../lib/ui/Gpx.svelte'
   import Portrait from '../lib/ui/Portrait.svelte'
   import RoutePreview from '../lib/ui/RoutePreview.svelte'
@@ -26,6 +28,9 @@
   const geo = $derived(run && fetch(`geo/${run.id}.json`).then(r => r.ok ? r.json() : null).catch(() => null) as Promise<{ line: [number, number][] } | null>)
   const plan = $derived(world.log.planned.find(p => p.runId === id))
   const faces = $derived(board(world.log, world.run)), who = $derived([...PEOPLE, ...ran ? ran.guests.map(g => g.name) : [...invited, ...plan?.guests ?? []]].filter((n, i, all) => all.findIndex(x => sameName(x, n)) === i).map(n => faces.find(f => sameName(f.name, n)) ?? { name: n, photo: undefined }))
+  /** An invite to nobody by name, such as the one in the emails: whoever opens it can put themselves on the run. */
+  const anyone = $derived(!!run && !invited.length && !ran && !missed && isWhole(run, ...bit) && (!!plan || logs.at !== 'ready')), mine = $derived(!!me.name && merged(id, plan?.guests ?? []).some(n => sameName(n, me.name)))
+  $effect(() => { if (anyone) stop = 'full' })
   /** Everything on the card but the map, which takes the height that is left. */
   let head = $state(0), acts = $state(0), foot = $state(0), stage = $state(0)
   let inset = $state<Inset>(), stop = $state<Stop>('half'), note = $state<HTMLElement>()
@@ -51,9 +56,10 @@
       {#if run && line}
         <article class="on-line" style="{lineStyle(line)};--room:{stage - head - acts - foot}px">
           <header bind:offsetHeight={head}>
-            <h1>{#if ran}This was run on {dayMonth(ran.date)}{:else if missed}This run was planned for {dayMonth(missed)}{:else}{names ? `${names}, do` : 'Do'} you accept the challenge?{/if}</h1>
+            <h1>{#if ran}This was run on {dayMonth(ran.date)}{:else if missed}This run was planned for {dayMonth(missed)}{:else if anyone}{mine ? 'You’re in' : 'Join us'}{:else}{names ? `${names}, do` : 'Do'} you accept the challenge?{/if}</h1>
             <p><strong>{where}</strong><br />{lineName(line)}, {n1(stretchKm(world, run, ...bit))} km{#if date}<br />{longDate(date)}{:else if late && !ran && !missed}<br />&nbsp;{/if}</p>
           </header>
+          {#if !anyone}
           <div class="acts" bind:offsetHeight={acts}>
             {#if ran || missed}<a class="btn" href="#/run/{encodeURIComponent(run.id)}">See the run</a>{:else}<button class="btn" onclick={yes}>{!sent.includes(reply) ? 'I accept' : how === 'copied' ? 'Reply copied' : 'Accepted'}</button>{/if}
             <a class="btn plain" href="#/runs">See every run</a>
@@ -64,7 +70,9 @@
             <p>Harry and Hal are running every Tube, DLR, Overground and Elizabeth line, with a selfie at every station.</p>
           </div>
           {#await geo then g}{#if g}<div class={["route", stage - head - acts - foot < 220 && "none"]}><RoutePreview {world} {run} route={g.line} part={bit} bare /><Gpx id={run.id} whole={!isWhole(run, ...bit)} /></div>{/if}{/await}
+          {/if}
         </article>
+        {#if anyone && plan}<AddMe {world} {run} {plan} />{/if}
       {:else}<h1 class="lost">This link does not match a run</h1><a class="btn" href="#/">See the map</a>{/if}
     </div></Sheet>
     <div class="map"><TubeMap {world} progress={p} selectedRun={run?.id ?? null} part={bit} real={false} {inset} /></div>

@@ -13,7 +13,7 @@
   import Portrait from '../ui/Portrait.svelte'
   import Crop from './Crop.svelte'
   import { Gate } from './gate.svelte'
-  import { isEmail } from './mail'
+  import { isEmail, seal } from './mail'
   import { say } from './names'
   import { prepare, type Crop as Box } from './photos'
   import Unlock from './Unlock.svelte'
@@ -46,7 +46,7 @@
       if (gone) return
       if (onsend) return onsend({ name: called, who, pic: pic && { blob: pic.blob, w: pic.w, h: pic.h }, crop, face, mail: mail.trim() || undefined, gate })
       if (face) shot = URL.createObjectURL(new Blob([face], { type: 'image/jpeg' }))
-      await gate.person({ name: called, host: who?.host }, face)
+      await gate.person({ name: called, host: who?.host, mail: mail.trim() ? await seal(mail.trim()) : undefined }, face)
       if (!gone) onsaved?.(called)
     } catch (e) { error = say(e); gate.problem(e) } finally { saving = false; if (shot) URL.revokeObjectURL(shot); shot = ''; await tick(); if (error) see() }
   }
