@@ -87,7 +87,7 @@ export async function prepare(file: Blob & { name?: string }, crop?: Crop): Prom
   return { ...out, exif }
 }
 /** A JPEG says it all at the start. Reading only that much spares the memory of a 48 megapixel photo. */
-async function origin(file: Blob): Promise<Exif> {
+export async function origin(file: Blob): Promise<Exif> {
   const head = new Uint8Array(await file.slice(0, 262_144).arrayBuffer())
   return head[0] === 0xff && head[1] === 0xd8 || file.size > 60e6 ? readExif(head) : readExif(new Uint8Array(await file.arrayBuffer()))
 }

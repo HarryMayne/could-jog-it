@@ -63,10 +63,10 @@ export const plannedDate = (w: World, id: string) => w.log.planned.filter(p => p
 /** The day to log a run on when it is marked as done: its planned day for two weeks after it, otherwise today. */
 export const markDate = (plan?: string, now = today()) => plan && plan <= now && Date.parse(now) - Date.parse(plan) <= 14 * 864e5 ? plan : now
 export const status = (w: World, p: Progress, id: string): Status => p.runsDone.has(id) ? 'done' : p.runsStarted.has(id) ? 'part' : plannedDate(w, id) ? 'planned' : 'todo'
-/** The next run with a plan, or else the first one nobody has finished. `date` is left out once it has gone. */
+/** Today's run comes before one whose day went by without it. Otherwise the next run with a plan, or else the first one nobody has finished. `date` is left out once it has gone. */
 export function nextRun(w: World, p: Progress): { run: Run; date?: string } | undefined {
   const now = today(), last = w.log.entries.map(e => e.date).filter(d => d <= now).sort().at(-1) ?? ''
-  const plan = [...w.log.planned].sort((a, b) => a.date.localeCompare(b.date)).find(x => w.run.has(x.runId) && !p.runsDone.has(x.runId) && x.date >= last)
+  const plan = [...w.log.planned].sort((a, b) => Number(b.date === now) - Number(a.date === now) || a.date.localeCompare(b.date)).find(x => w.run.has(x.runId) && !p.runsDone.has(x.runId) && x.date >= last)
   if (plan) return { run: w.run.get(plan.runId)!, ...(plan.date >= now && { date: plan.date }) }
   const run = [...w.net.runs].sort((a, b) => a.order - b.order).find(r => !p.runsDone.has(r.id))
   return run && { run }

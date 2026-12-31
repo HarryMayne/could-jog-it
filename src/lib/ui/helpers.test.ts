@@ -38,6 +38,10 @@ test('a planned date shows up to the day itself, then the run is next without on
   at('2027-01-16T12:00:00'); expect(next(w)).toEqual([2, '2027-01-16']); expect(plannedDate(w, order[1].id)).toBe('2027-01-16')
   at('2027-01-17T12:00:00'); expect(next(w)).toEqual([2, undefined]); expect(plannedDate(w, order[1].id)).toBeUndefined(); expect(plannedDate(w, order[2].id)).toBe('2027-02-06')
 })
+test('today’s run comes before one that nobody marked', () => {
+  const w = world([did(0, '2027-01-02')], [plan(1, '2027-01-09'), plan(2, '2027-01-23')])
+  at('2027-01-22T12:00:00'); expect(next(w)).toEqual([2, undefined]); at('2027-01-23T12:00:00'); expect(next(w)).toEqual([3, '2027-01-23'])
+})
 test('a run dated in the future does not hide the plans', () => { at('2027-02-01T12:00:00'); expect(next(world([did(0, '2027-01-02'), did(1, '2028-01-16')], [plan(9, '2027-02-13')]))).toEqual([10, '2027-02-13']) })
 test('nothing is next once every run is done', () => { at('2028-10-01T12:00:00'); expect(next(world(order.map((_, i) => did(i, '2027-01-02')), []))).toBeUndefined() })
 test('dates carry their year unless it is this one or close by', () => { at('2026-12-31T12:00:00'); expect(dayMonth('2027-01-02')).toBe('2 January'); at('2027-06-01T12:00:00'); expect([dayMonth('2027-01-02'), dayMonth('2028-01-02')]).toEqual(['2 January', '2 January 2028']) })

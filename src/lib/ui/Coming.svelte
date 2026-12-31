@@ -21,16 +21,16 @@
   /** Added to a run still to come, but they have not said so themselves. */
   const yes = $derived(!entry && plan ? sure(key, plan) : []), asks = $derived((n: string) => !entry && !!plan && has(names, n) && !has(yes, n))
   const has = (l: string[], n: string) => l.some(x => sameName(x, n))
-  let picking = $state(false), adding = $state(false), extra = $state<string[]>([]), first = $state<string[]>([]), asked = $state<string[]>([]), sworn = $state<string[]>([]), said = $state(''), part = $state(false), box = $state<HTMLElement>(), plus = $state<HTMLElement>(), from = $state(0), to = $state(0)
+  let picking = $state(false), adding = $state(false), extra = $state<string[]>([]), first = $state<string[]>([]), asked = $state<string[]>([]), sworn = $state<string[]>([]), swornFor = $state<string>(), said = $state(''), part = $state(false), box = $state<HTMLElement>(), plus = $state<HTMLElement>(), from = $state(0), to = $state(0)
   // svelte-ignore state_referenced_locally
   if (start) open()
   const faces = $derived(board(world.log, world.run)), face = (name: string): Face => faces.find(f => sameName(f.name, name)) ?? { id: name, name, did: [], saved: false }
   const hosts = $derived(PEOPLE.map(face))
   // Whoever was in already comes first, and nobody moves while they are tapped.
   const all = $derived([...first, ...[...faces.filter(f => !f.host).map(f => f.name), ...extra, ...names].filter(n => !has(first, n))].filter((n, i, l) => l.findIndex(x => sameName(x, n)) === i).map(face))
-  function open() { first = [...names]; sworn = [...yes]; asked = []; said = ''; part = false; from = 0; to = run.stations.length - 1; picking = true }
+  function open() { first = [...names]; sworn = [...yes]; swornFor = plan?.date; asked = []; said = ''; part = false; from = 0; to = run.stations.length - 1; picking = true }
   async function add() { gate.warm(); open(); await tick(); if (box) reveal(box) }
-  function toggle(n: string) { const on = !has(names, n); said = ''; asked = on ? [...asked, n] : asked.filter(x => !sameName(x, n)); /* Off and on again by a slip: they had still said yes. */ tap(run.id, entry?.id, n, on && has(sworn, n) ? 'yes' : on, saves, { day: plan?.date, done: entry?.done }); clearTimeout(soon); if (saves) soon = setTimeout(flush, 600) }
+  function toggle(n: string) { const on = !has(names, n); said = ''; asked = on ? [...asked, n] : asked.filter(x => !sameName(x, n)); /* Off and on again by a slip: they had still said yes. */ tap(run.id, entry?.id, n, on && swornFor === plan?.date && has(sworn, n) ? 'yes' : on, saves, { day: plan?.date, done: entry?.done }); clearTimeout(soon); if (saves) soon = setTimeout(flush, 600) }
   let soon: ReturnType<typeof setTimeout> | undefined, told: ReturnType<typeof setTimeout> | undefined
   $effect(() => { if (post.shut && picking && unsaved(key)) untrack(() => gate.ready(() => { flush() })) })
   function added(n: string) { extra = [...extra, n]; closed(); if (!has(names, n)) toggle(n) }

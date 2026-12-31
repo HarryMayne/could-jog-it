@@ -15,6 +15,7 @@
   import { Gate } from './gate.svelte'
   import { isEmail, seal } from './mail'
   import { say } from './names'
+  import { unheard } from './outbox.svelte'
   import { prepare, type Crop as Box } from './photos'
   import Unlock from './Unlock.svelte'
   /** `taken` are names still on their way to the board. `onoff` gets the name when there is nowhere to save it, so it can still be used for an invite. With `onsend` the page does the saving, and gives the `draft` back if it fails. */
@@ -64,6 +65,8 @@
     if (mail.trim() && !isEmail(mail.trim())) { error = 'Check the email.'; await tick(); see(); return }
     error = ''
     if (onsend) return send()
+    // With no signal a name alone can go with the run, which keeps it until it is sent.
+    if (onoff && !who && !pic && !mail.trim() && unheard()) return onoff(cleanName(name))
     await gate.ready(send)
     if (gate.view === 'off') onoff?.(cleanName(name))
   }

@@ -16,6 +16,7 @@
   import { say } from './names'
   import { drafts, flush, forgetRun, just, laid, mark, photoWords, plain, post, told, undo, waiting, wording, working } from './outbox.svelte'
   import Plans from './Plans.svelte'
+  import { origin } from './photos'
   import RunForm from './RunForm.svelte'
   import Unlock, { seen } from './Unlock.svelte'
   /** `entry` is the one Edit opens; leave it out and there is an Edit for each. `editing` starts with the form open. `onclose` runs when a form is saved, deleted or cancelled. */
@@ -35,7 +36,8 @@
   const plan = $derived(world.log.planned.find(p => p.runId === id)?.date)
   const fresh = $derived(just[id] && done ? mine.find(e => e.id === just[id]!.id) ?? mine.at(-1) : undefined)
   // Marked by mistake: it can be taken back later too, until it has something in it worth keeping.
-  const bare = (e?: Entry) => !!e && !e.photos.length && !e.note && !e.km && !e.minutes && drafts[e.id] === undefined
+  // Nor once somebody has said that only some of it was run: that was no slip.
+  const bare = (e?: Entry) => !!e && (mine.length > 1 || done) && !e.photos.length && !e.note && !e.km && !e.minutes && drafts[e.id] === undefined
   const slip = $derived(fresh && !just[id]!.quiet && bare(fresh) ? fresh : mine.length === 1 && !entry && bare(mine[0]) ? mine[0] : undefined)
   /** Photos chosen and not sent yet, or anything left in a form for a run that is not there any more: the other phone took it back. */
   const orphan = $derived(entry ? undefined : Object.keys(drafts).find(k => drafts[k]?.run === id && !mine.some(e => e.id === k)))
@@ -68,10 +70,17 @@
     base = e; files = add; view = 'edit'
   }
   const open = (which: string) => { if (!busy) { pressed = 'edit'; delete trouble[id]; edit(which) } }
+  /** A run done over several days: the one its first dated photo was taken on. */
+  async function dayFor(chosen: File[]) {
+    const read = Promise.all(chosen.slice(0, 5).map(f => origin(f).then(x => x.time, () => undefined)))
+    const t = (await Promise.race([read, new Promise<undefined[]>(r => setTimeout(r, 1500, []))])).find(t => t !== undefined)
+    return t === undefined ? undefined : editable.find(e => e.date === new Date(t).toISOString().slice(0, 10))?.id
+  }
   /** Photos that have been chosen are never dropped: the form opens at once, and saving finds the way in. */
-  function pick(e: Event & { currentTarget: HTMLInputElement }, which: string) {
+  async function pick(e: Event & { currentTarget: HTMLInputElement }, which: string) {
     const chosen = [...e.currentTarget.files ?? []]; e.currentTarget.value = ''
-    if (chosen.length && !busy) { pressed = 'photos'; delete trouble[id]; edit(which, chosen) }
+    if (!chosen.length || busy) return
+    pressed = 'photos'; delete trouble[id]; edit(editable.length > 1 ? await dayFor(chosen) ?? which : which, chosen)
   }
   const shortDay = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
   const which = (e: Entry) => editable.length < 2 ? '' : editable.filter(x => x.date === e.date).length > 1 ? ` part ${editable.indexOf(e) + 1}` : ` ${shortDay(e.date)}`

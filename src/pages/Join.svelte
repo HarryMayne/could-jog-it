@@ -29,7 +29,7 @@
   const p = $derived(progress(world.net, { version: 1, planned: [], entries: run ? [{ id: 'invite', runId: run.id, date: '', done: [bit], guests: [], photos: [] }] : [] }))
   const geo = $derived(run && fetch(`geo/${run.id}.json`).then(r => r.ok ? r.json() : null).catch(() => null) as Promise<{ line: [number, number][] } | null>)
   const plan = $derived(world.log.planned.find(p => p.runId === id))
-  const faces = $derived(board(world.log, world.run)), who = $derived([...PEOPLE, ...ran ? ran.guests.map(g => g.name) : [...invited, ...plan?.guests ?? []]].filter((n, i, all) => all.findIndex(x => sameName(x, n)) === i).map(n => faces.find(f => sameName(f.name, n)) ?? { name: n, photo: undefined }))
+  const faces = $derived(board(world.log, world.run)), who = $derived([...PEOPLE, ...ran ? world.log.entries.filter(e => e.runId === id).flatMap(e => e.guests.map(g => g.name)) : [...invited, ...plan?.guests ?? []]].filter((n, i, all) => all.findIndex(x => sameName(x, n)) === i).map(n => faces.find(f => sameName(f.name, n)) ?? { name: n, photo: undefined }))
   /** An invite to nobody by name, such as the one in the emails: whoever opens it can put themselves on the run. */
   const anyone = $derived(!!run && !invited.length && !ran && !missed && isWhole(run, ...bit) && (!!plan || logs.at !== 'ready')), yeses = $derived(sure(id, plan)), said = (n: string) => yeses.some(x => sameName(x, n)), mine = $derived(!!me.name && said(me.name) && !unsaved(id, me.name))
   /** An invite naming several people asks which of them this is. One that names one person needs only their yes. */

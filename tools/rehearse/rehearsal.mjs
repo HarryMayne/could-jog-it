@@ -184,6 +184,18 @@ scene('confirm-slips', async () => { // a yes is to one day, and a slip takes no
   ok(coming(hub) === '2027-01-09,Dom,Griffiths' && yes() === '' && !/^You’re in/.test(await d.text()) && await d.sees('I accept'), 'a yes to the old day is not one to the new day', [hub.log().planned, await d.text()]); await d.shot('confirm-slips/1-moved')
   await d.tap('I accept'); await d.quiet(); ok(yes() === 'Dom', 'asked again, Dom can say yes to it', yes())
 })
+scene('week-after', async () => { // a run nobody marked, and one done over two days
+  const DLR = 'dlr-canning-town-stratford-international', part = (date, a, b, name) => ({ id: `${date}-${DLR}-${a}-${b}`, runId: DLR, date, done: [[a, b]], guests: [{ name, from: a, to: b }], photos: [] })
+  const hub = fresh([], { entries: [{ id: ID, runId: RUN, date: '2027-01-02', done: [[0, 1]], guests: [], photos: [] }], planned: [{ runId: 'district-earls-court-kensington-olympia', date: '2027-01-09' }, { runId: 'liberty-romford-upminster', date: '2027-01-23' }] })
+  const a = await phone('harry', hub, '2027-01-23T09:00:00'); ok(/Romford to Upminster/.test(await a.text()) && !/Earl.s Court to Kensington/.test(await a.text()), 'today’s run is on Home, not the one missed', await a.text()); await a.shot('week-after/1-home')
+  const two = fresh([], { entries: [part('2027-01-02', 0, 3, 'Dom'), part('2027-01-09', 3, 6, 'Sam')], planned: [] }), b = await phone('hal', two, '2027-01-10T10:00:00', '#/run/' + DLR)
+  await b.pick(pics.n(1, 2)); await b.btn('Save').waitFor(); await b.page.waitForFunction(() => [...document.querySelectorAll('button')].some(x => x.innerText === 'Save' && !x.disabled), null, { timeout: 60000 }); await b.btn('Save').tap(); await b.settle(4000); await b.quiet(); ok(two.log().entries.map(e => e.photos.length).join() === '2,0', 'late photos go on the day they were taken', two.log().entries.map(e => [e.date, e.photos.length]))
+  const d = await phone('dom', two, '2027-01-10T10:00:00', `#/join/${DLR}?name=Dom&on=2027-01-02`); ok(/This was run on/.test(await d.text()) && await d.page.getByText('Dom', { exact: true }).count() > 0, 'an old link says it was run, with Dom', await d.text()); await d.shot('week-after/2-link')
+})
+scene('new-offline', async () => { // somebody nobody expected, at Bank with no signal
+  const hub = fresh(['Dom']), a = await phone('harry', hub, NOON); await a.lose(); await a.tap('Mark as done'); await a.settle(1500); await a.page.evaluate(() => dispatchEvent(new Event('offline'))); await member(a, 'Priya'); await a.settle(1200)
+  ok(await a.page.locator('.people i').count() === 2, 'Priya is ticked at once', await a.text()); await a.shot('new-offline/1-ticked'); await a.regain(); await a.kill(); await a.quiet(); ok(came(hub) === 'Dom,Priya', 'and is on the run once there is signal', came(hub))
+})
 scene('faults', async () => { // GitHub refuses in every way
   const hub = fresh(['Dom']), a = await phone('harry', hub, NOON)
   a.fail = l => l.startsWith('OPTIONS') ? null : { status: 403, message: 'API rate limit exceeded for user', headers: { 'retry-after': '1800' } }
