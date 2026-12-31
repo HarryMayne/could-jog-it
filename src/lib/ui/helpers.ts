@@ -9,7 +9,8 @@ export const lineColor = (l: Line) => l.id === 'northern' ? 'var(--northern)' : 
 const lum = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4).reduce((s, c, i) => s + c * [.2126, .7152, .0722][i], 0)
 /** Text on a line colour: white wherever it reads at our sizes (3 to 1), ink on the pale lines. */
 export const inkOn = (l: Line) => { if (l.id === 'northern') return 'var(--page)'; const L = lum(l.color); return 1.05 / (L + .05) >= 3 ? '#ffffff' : '#121317' }
-export const lineStyle = (l: Line) => `--line:${lineColor(l)};--on-line:${inkOn(l)}`
+/** `--tint` is for quiet buttons on the colour, `--press` for the words on the main one. A pale line gets a paler tint: ink over it goes muddy. */
+export const lineStyle = (l: Line) => { const on = inkOn(l), pale = on === '#121317'; return `--line:${lineColor(l)};--on-line:${on};--tint:color-mix(in oklab, ${pale ? '#fff 45%' : `${on} 17%`}, ${lineColor(l)});--press:${pale ? '#fff' : lineColor(l)}` }
 export const lineName = (l: Line) => /line$/i.test(l.name) || l.mode === 'dlr' ? l.name : `${l.name} line`
 
 const fmt = (o: Intl.DateTimeFormatOptions) => { const f = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...o }); return (d: string) => { const t = new Date(d + 'T00:00:00Z'); return isNaN(+t) ? d : f.format(t) } }

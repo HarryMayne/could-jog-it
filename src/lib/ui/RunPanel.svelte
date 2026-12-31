@@ -4,9 +4,9 @@
   import type { Run } from '../types'
   import { covered, duration, isWhole, lineName, lineStyle, list, longDate, n1, plannedDate, runKm, runName, shots, status, stName, stretch } from './helpers'
   import Done from '../upload/Done.svelte'
+  import Coming from './Coming.svelte'
   import CardButton from './CardButton.svelte'
   import Gpx from './Gpx.svelte'
-  import Invite from './Invite.svelte'
   import RoutePreview from './RoutePreview.svelte'
   import Snap from './Snap.svelte'
   import Viewer from './Viewer.svelte'
@@ -28,7 +28,8 @@
     {#if next}<p>Planned for <b>{longDate(next)}</b></p>{/if}
   </header>
   <div class="mark"><Done {world} {run} /></div>
-  {#await geo then g}{#if g || s !== 'done'}<div class="row do">{#if g}<Gpx id={run.id} />{/if}{#if s !== 'done'}<Invite {world} {run} start={inviting} />{/if}</div>{/if}{/await}
+  {#await geo then g}{#if g}<div class="row do"><Gpx id={run.id} /></div>{/if}{/await}
+  {#if s !== 'done'}<div class="who"><Coming {world} {run} start={inviting} parts /></div>{/if}
   {#if info?.warnings?.length}<ul>{#each info.warnings as w}<li>{w}</li>{/each}</ul>{/if}
   {#if s !== 'done'}{@render route()}{/if}
   {#each entries as e (e.id)}{#if e.note}<p class="note">{e.note}</p>{/if}{/each}
@@ -46,7 +47,7 @@
   header { padding: 1rem 1.2rem 1.4rem 1.4rem; border-radius: 28px; background: var(--line); color: var(--on-line) }
   .ends { display: flex; justify-content: space-between; gap: .5rem; margin-left: -.35rem }
   h1 { margin: 1.4rem 0 .6rem; font-size: clamp(1.9rem, 8.4vw, 2.5rem); line-height: 1; letter-spacing: -.03em; font-weight: 680; overflow-wrap: break-word } h1:focus { outline: none }
-  header p + p { margin-top: .25rem } .note { margin-top: 1.2rem; font-size: 1.3rem; line-height: 1.25 } .mark { margin-top: .8rem } .do { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .5rem } .do > :global(.btn) { min-width: 0; padding-inline: .3rem } .do > :global(:only-child), .do > :global(.invite) { grid-column: 1 / -1 }
+  header p + p { margin-top: .25rem } .note { margin-top: 1.2rem; font-size: 1.3rem; line-height: 1.25 } .mark { margin-top: .8rem } .do { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .5rem } .do > :global(.btn) { min-width: 0; padding-inline: .3rem } .do > :global(:only-child) { grid-column: 1 / -1 } .who { margin-top: 1.4rem }
   ol { list-style: none; margin: 1.4rem 0 1.8rem; padding: 0 }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem .7rem } .grid span { display: block; margin-top: .4rem; line-height: 1.25 }
   .grid :global(img), .grid :global(.broken) { aspect-ratio: 1; border-radius: 22px }

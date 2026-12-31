@@ -4,8 +4,8 @@
 .btn:active { scale: .96 }
 .btn:disabled { opacity: .45; cursor: default }
 /* On a panel painted in a line's colour */
-.on-line .btn { background: var(--on-line); color: var(--line) }
-.on-line .btn.plain { background: color-mix(in oklab, var(--on-line) 17%, var(--line)); color: var(--on-line) }
+.on-line .btn { background: var(--on-line); color: var(--press) }
+.on-line .btn.plain { background: var(--tint); color: var(--on-line) }
 .link { color: inherit; text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px }
 .tap { display: inline-flex; align-items: center; min-height: 44px }
 .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center }

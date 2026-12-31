@@ -53,7 +53,7 @@
   h1 { font-size: clamp(2.2rem, 9.6vw, 2.9rem); line-height: 1; letter-spacing: -.035em; font-weight: 680; overflow-wrap: break-word } .lost { margin: .6rem 0 1.4rem }
   header { padding: 1.4rem 1.4rem 1.2rem } header p { margin-top: .9rem; font-size: 1.125rem; font-weight: 500; line-height: 1.4 } strong { font-weight: 680 }
   .route { position: relative } .route > .btn { position: absolute; right: 12px; bottom: 12px; min-height: 44px; background: light-dark(var(--page), var(--soft)); color: var(--ink) }
-  .foot { display: grid; gap: 1.2rem; padding: 1.2rem 1.4rem 1.4rem; --soft: color-mix(in oklab, var(--on-line) 17%, var(--line)) } .foot p { font-weight: 500; line-height: 1.4 }
+  .foot { display: grid; gap: 1.2rem; padding: 1.2rem 1.4rem 1.4rem; --soft: var(--tint) } .foot p { font-weight: 500; line-height: 1.4 }
   .people { display: flex; flex-wrap: wrap; gap: .7rem 1rem } .people > span { display: grid; justify-items: center; gap: .35rem; width: 60px; line-height: 1.2 } .people b { max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500 }
   .acts { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem } .acts > .btn { min-height: 52px; padding-inline: .6rem }
   @media (max-width: 759px) { .pad { padding: .6rem .8rem 1rem } }
