@@ -163,6 +163,40 @@
    "Thames Barrier Park is open from dawn until dusk."
   ]
  },
+ "dlr-canning-town-beckton": {
+  "km": 8.9,
+  "ascent": 7,
+  "title": "Two Royal Docks",
+  "blurb": "Through Keir Hardie Park to Royal Victoria Dock, under Connaught Bridge to Royal Albert Dock, then New Beckton Park and the university waterfront before Beckton.",
+  "highlights": [
+   "Keir Hardie Park",
+   "Royal Victoria Dock",
+   "Cundy Park",
+   "Royal Albert Dock",
+   "New Beckton Park"
+  ],
+  "warnings": [
+   "The Royal Albert Dock path is listed as open from 7am to 7pm.",
+   "Newham parks are open from dawn to dusk."
+  ]
+ },
+ "dlr-canning-town-stratford-international": {
+  "km": 7.7,
+  "ascent": 19,
+  "title": "Star Park to the Olympic Park",
+  "blurb": "North through Star Park and Memorial Recreation Ground, up the Channelsea Path to Stratford, then along the water in the Queen Elizabeth Olympic Park to finish by Victory Park.",
+  "highlights": [
+   "Star Park",
+   "Memorial Recreation Ground",
+   "Channelsea Path",
+   "Waterworks River",
+   "Queen Elizabeth Olympic Park"
+  ],
+  "warnings": [
+   "Thames Water is rebuilding the Greenway bridge over Manor Road, between West Ham and Abbey Road, until 2028. Follow the signed pedestrian diversion there.",
+   "Newham parks are open from dawn to dusk."
+  ]
+ },
  "dlr-lewisham-stratford": {
   "km": 18.1,
   "ascent": 25,
