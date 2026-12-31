@@ -171,10 +171,10 @@ export function wrap(name: string, max = 13): string[] {
   }
   go(0, []); return best
 }
-/** Where a label sits. x,y: station centre; size: font size; gap: clear space from the centre. Returns the anchor x, the baseline of each line and the box. */
-export function labelLayout(name: string, side: string, x: number, y: number, size: number, gap: number, width: (s: string) => number = s => s.length * size * .52) {
+/** Where a label sits. x,y: station centre; size: font size; gap: clear space from the centre; max: letters in a line before the name is split. Returns the anchor x, the baseline of each line and the box. */
+export function labelLayout(name: string, side: string, x: number, y: number, size: number, gap: number, width: (s: string) => number = s => s.length * size * .52, max = parseSide(side).side === 'n' || parseSide(side).side === 's' ? 9 : 13) {
   const parsed = parseSide(side); side = parsed.side; x += parsed.dx; y += parsed.dy
-  const lines = wrap(name, side === 'n' || side === 's' ? 9 : 13), w = Math.max(...lines.map(width)), h = lines.length * size * LABEL_LINE
+  const lines = wrap(name, max), w = Math.max(...lines.map(width)), h = lines.length * size * LABEL_LINE
   const dx = side.includes('e') ? 1 : side.includes('w') ? -1 : 0, dy = side.includes('s') ? 1 : side.includes('n') ? -1 : 0
   const g = dx && dy ? gap * .72 : gap, ax = x + dx * g, top = dy > 0 ? y + g - size * .12 : dy < 0 ? y - g - h + size * .12 : y - h / 2
   return { lines, anchor: (dx > 0 ? 'start' : dx < 0 ? 'end' : 'middle') as 'start' | 'end' | 'middle', x: ax, ys: lines.map((_, i) => top + size * (.86 + i * LABEL_LINE)), box: [dx > 0 ? ax : dx < 0 ? ax - w : ax - w / 2, top, w, h] as [number, number, number, number] }

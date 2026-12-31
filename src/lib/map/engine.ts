@@ -36,6 +36,8 @@ const SLOP = 6, ROLL = 14, DOUBLE = 240, GLIDE = 325
 const TRACK = .74, PITCH = 1.05, TEXT = 1.12
 // Width of a station's mark, in line widths.
 const BAR = .62
+// How far the marker on an open station reaches past its circle, in px.
+const MARK = 5
 const FONT = '"Google Sans Flex", system-ui, sans-serif'
 const LOOK = {
   light: { text: '#1b2350', ring: '#16181d', park: '#e2f1dd', edge: '#dcdfe5', faint: .34 },
@@ -46,6 +48,9 @@ const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x))
 const ease = (t: number) => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2
 // Named first when there is little room: the places people steer by.
 const LANDMARKS = new Set('kings-cross-st-pancras waterloo bank oxford-circus stratford paddington victoria london-bridge liverpool-street canary-wharf hammersmith brixton wimbledon richmond clapham-junction heathrow-terminals-2-and-3 epping reading shenfield morden stanmore edgware high-barnet cockfosters uxbridge amersham chesham watford-junction cheshunt chingford walthamstow-central upminster barking lewisham abbey-wood west-croydon crystal-palace ealing-broadway harrow-on-the-hill west-ruislip romford finsbury-park highbury-and-islington camden-town baker-street green-park earls-court willesden-junction canada-water whitechapel euston westminster'.split(' '))
+
+// The interchanges looked for most, placed before all others.
+const FIRST = new Set('oxford-circus kings-cross-st-pancras waterloo bank westminster victoria paddington stratford embankment south-kensington liverpool-street london-bridge euston green-park'.split(' '))
 
 export class MapEngine {
   private ctx: CanvasRenderingContext2D; private edges: MapEdge[]; private byRun = new Map<string, { e: MapEdge; back: boolean }[]>(); private stops: Stop[]; private stop = new Map<string, Stop>()
@@ -77,7 +82,7 @@ export class MapEngine {
       const e = this.edges.find(e => e.a === st.id || e.b === st.id)!, i = e.a === st.id ? 0 : e.n - 1, j = i ? i - 1 : 1, dx = e.d[j * 4] - e.d[i * 4], dy = e.d[j * 4 + 1] - e.d[i * 4 + 1], l = Math.hypot(dx, dy) || 1
       let tick: [number, number] = [-dy / l, dx / l]; const want = [a.side.includes('e') ? 1 : a.side.includes('w') ? -1 : 0, a.side.includes('s') ? 1 : a.side.includes('n') ? -1 : 0]
       if (tick[0] * want[0] + tick[1] * want[1] < 0) tick = [-tick[0], -tick[1]]
-      const rank = (LANDMARKS.has(st.id) ? 20 : 0) + st.lines.length * 2 + (ends.has(st.id) ? 4 : 0)
+      const rank = (FIRST.has(st.id) ? st.id === 'oxford-circus' ? 40 : 30 : LANDMARKS.has(st.id) ? 20 : 0) + st.lines.length * 2 + (ends.has(st.id) ? 4 : 0)
       return { id: st.id, name: st.name, d: m.p, g: project(st.lon, st.lat), side: [m.d, m.g], pin: [a.pin, 0], big: st.lines.length > 1 || m.p.length > 2 || (degree.get(st.id) ?? 0) > 2, plain: !!m.plain, rank, tick, at: m.p.map(() => 0), line: e.line, ends: this.edges.flatMap(e => e.a === st.id ? [{ e, i: 0, pin: near(m.p, e, 0) }] : e.b === st.id ? [{ e, i: e.n - 1, pin: near(m.p, e, e.n - 1) }] : []), stub: [], lanes: [], rings: [], ring: [0, 0, 0, 0], k: 0 }
     })
     for (const q of this.stops) if (!q.big || q.plain) q.stub = q.ends.filter(({ e }) => q.ends.filter(o => o.e.line === e.line).length === 1)
@@ -471,7 +476,7 @@ export class MapEngine {
     if (anyDot) { ctx.fillStyle = page; ctx.fill(dots) } ctx.globalAlpha = 1; ctx.lineCap = 'round'
     for (const k of [1, 0]) { ctx.strokeStyle = k ? soft : ink; ctx.lineWidth = rim * 1.25; ctx.stroke(link[k]); ctx.lineWidth = r * 2; ctx.stroke(ring[k]); ctx.strokeStyle = page; ctx.lineWidth = r * 2 - rim * 2; ctx.stroke(core[k]) }
     const mark = this.tapped?.station ?? s.selectedStation, q = mark && this.stop.get(mark)
-    if (q) { ctx.beginPath(); for (const g of q.rings) { ctx.moveTo(g[0], g[1]); ctx.lineTo(g[2] + .01, g[3]) } for (const [wide, c] of [[r * 2 + 10, ink], [r * 2 + 6, this.css.focus], [r * 2 - 2, ink]] as const) { ctx.lineWidth = Math.max(2, wide); ctx.strokeStyle = c; ctx.stroke() } }
+    if (q) { ctx.beginPath(); for (const g of q.rings) { ctx.moveTo(g[0], g[1]); ctx.lineTo(g[2] + .01, g[3]) } for (const [wide, c] of [[r * 2 + MARK * 2, ink], [r * 2 + 6, this.css.focus], [r * 2 - 2, ink]] as const) { ctx.lineWidth = Math.max(2, wide); ctx.strokeStyle = c; ctx.stroke() } }
   }
   /** Where a station's rings lie on screen: one, or several joined by a link if it stops at places well apart. */
   private span(q: Stop, W: number) {
@@ -487,11 +492,13 @@ export class MapEngine {
     return [...this.stops.flatMap(q => ringed(q) ? q.rings.slice(1).map((g, i) => join(q.rings[i], g)) : []), ...LINKED.flatMap(([a, b]) => { const p = this.stop.get(a)?.rings[0], q = this.stop.get(b)?.rings[0]; return p && q ? [join(p, q)] : [] })]
   }
   private width = (t: string) => { let v = this.widths.get(t); if (v === undefined) { const font = this.ctx.font; this.ctx.font = `500 100px ${FONT}`; v = this.ctx.measureText(t).width / 100; this.ctx.font = font; this.widths.set(t, v) } return v }
+  /** `side` is a side as in the diagram's data, or for a name placed on the spot `side~across~down~letters`: moved by so many text sizes, and split into lines of about so many letters. */
   private shape(name: string, side: string): Shape {
     const k = name + '|' + side; let f = this.shapes.get(k); if (f) return f
-    const at = (size: number, gap: number) => { const l = labelLayout(name, side, 0, 0, size, gap, t => this.width(t) * size); return { l, v: [l.x, ...l.box, ...l.ys] } }
+    const [spot, sx, sy, max] = side.split('~'), dx = Number(sx ?? 0), dy = Number(sy ?? 0)
+    const at = (size: number, gap: number) => { const l = labelLayout(name, spot, 0, 0, size, gap, t => this.width(t) * size, max ? Number(max) : undefined), [x, y, w, h] = l.box; return { l, v: [l.x + dx * size, x + dx * size, y + dy * size, w, h, ...l.ys.map(v => v + dy * size)] } }
     const o = at(0, 0), g = at(0, 1), z = at(1, 0), less = (v: number[]) => v.map((q, i) => q - o.v[i])
-    f = { lines: o.l.lines, align: o.l.anchor === 'middle' ? 'center' : o.l.anchor === 'end' ? 'right' : 'left', nudge: o.v, gap: less(g.v), size: less(z.v), pin: parseSide(side).pin * 2 }; this.shapes.set(k, f); return f
+    f = { lines: o.l.lines, align: o.l.anchor === 'middle' ? 'center' : o.l.anchor === 'end' ? 'right' : 'left', nudge: o.v, gap: less(g.v), size: less(z.v), pin: parseSide(spot).pin * 2 }; this.shapes.set(k, f); return f
   }
   /** x, box and baselines on screen. */
   private put(q: Stop, f: Shape, size: number, gap: number): number[] {
@@ -499,11 +506,11 @@ export class MapEngine {
     return f.nudge.map((n, k) => n * z + f.gap[k] * gap + f.size[k] * size + (k < 2 ? X : k === 2 || k > 4 ? Y : 0))
   }
   private textSize(z: number) { return clamp(z * TEXT, 10.5, 19) }
-  private gap(q: Stop, z: number, W: number, solved: boolean, geo: number) { const g = (q.big ? 1.25 : 1) * z; return solved ? g : Math.max(q.big ? W * .95 + 3 : (geo ? W * .5 : W * 1.15) + 3, Math.min(g, 20) * (geo ? .9 : 1)) }
+  private gap(q: Stop, z: number, W: number, solved: boolean, geo: number) { const g = (q.big ? 1.25 : 1) * z; return solved ? g : Math.max(/* clear of the marker on an open station */ q.id === this.s.selectedStation ? Math.max(1.9, W) + MARK + 3 : 0, q.big ? W * .95 + 3 : (geo ? W * .5 : W * 1.15) + 3, Math.min(g, 20) * (geo ? .9 : 1)) }
   /** How far inside the clear part of the map a box is. Negative if the panel, the screen edge or the buttons would cut it. */
-  private room(b: Box) {
+  private room(b: Box, over = this.over()) {
     const i = this.s.inset, right = b[0] + b[2], low = b[1] + b[3], d = Math.min(b[0] - i.left, this.w - right, b[1], this.h - (i.bottom > 60 ? i.bottom : 0) - low)
-    return Math.min(d, ...this.over().map(o => Math.max(o[0] - right, b[0] - o[0] - o[2], o[1] - low, b[1] - o[1] - o[3])))
+    return Math.min(d, ...over.map(o => Math.max(o[0] - right, b[0] - o[0] - o[2], o[1] - low, b[1] - o[1] - o[3])))
   }
   /** Draws the names. Which ones, and on which side, is settled in choose(); between choices they only follow their stations, so nothing pops while the map moves. */
   private labels(z: number, W: number) {
@@ -576,11 +583,21 @@ export class MapEngine {
     // a margin all round, so names are ready before a pan brings them in
     const list = this.stops.filter(q => q.at[0] > -w * .3 && q.at[0] < w * 1.3 && q.at[1] > -h * .3 && q.at[1] < h * 1.3 && (!on || on.has(q.id) || z > 7)).map(q => [score(q), q] as const).sort((a, b) => b[0] - a[0])
     const most = z < 2.4 ? 14 : z < 3.6 ? 26 : 420
+    const small = (q: Stop) => z < 7.6 && q.id !== s.selectedStation && (!q.big || q.plain && !geo) && q.rank < 15
+    // On the diagram names are fitted round the track, an open run's first and then the best known. Past reading size only the open station's name is.
+    let spots = !geo ? this.settle(free ? list.map(q => q[1]).filter(q => on?.has(q.id) || !small(q)) : list.map(q => q[1]).filter(q => q.id === s.selectedStation), free ? [] : list.map(q => q[1]), z, W, size, most, held) : null
+    // a run whose ends must be written over faded track, as when it is drawn small, has all its names placed that way, ends first
+    const seen = (q: Stop, side?: string) => { if (!side) return false; const v = this.put(q, this.shape(q.name, side), size, this.gap(q, z, W, false, geo)); return this.room(v.slice(1, 5) as Box) >= 4 }
+    if (free && list.some(([, q]) => ends.has(q.id) && this.room([q.at[0], q.at[1], 0, 0]) >= 0 && !seen(q, spots?.get(q.id)))) spots = null
+    // names with a place go in before those of an open run that found none, which take the best there is
+    if (spots && on) list.sort((a, b) => Number(spots.has(b[1].id)) - Number(spots.has(a[1].id)))
     for (const [, q] of list) {
       const must = !!on?.has(q.id) || q.id === s.selectedStation; if (next.size >= most && !must) break
-      if (z < 7.6 && !must && (!q.big || q.plain && !geo) && q.rank < 15) continue
-      const gap = this.gap(q, z, W, !free, geo), own = q.side[geo]; let side = own
-      if (free) {
+      if (small(q) && !must) continue
+      const spot = spots?.get(q.id); if (spots && free && !spot && !must) continue
+      const loose = free || !!spot, gap = this.gap(q, z, W, !loose, geo), own = q.side[geo]; let side = spot ?? own
+      if (free && spot && on) { const v = this.put(q, this.shape(q.name, spot), size, gap); hit([v[1], v[2] + size * .1, v[3], v[4] - size * .2], true) }
+      if (free && !spot) {
         let best: Box | null = null, cost = Infinity, under = 0
         for (const a of [own, ...SIDES]) {
           const v = this.put(q, this.shape(q.name, a), size, gap), b: Box = [v[1], v[2] + size * .1, v[3], v[4] - size * .2]; if (hit(b, false)) continue
@@ -596,14 +613,71 @@ export class MapEngine {
       const key = q.id + '|' + side, old = this.names.get(key); next.add(key)
       if (old) {
         // carry on from the size and gap it has now
-        const a = now && this.fit(old, now.z, now.W, now.geo); old.zoom = z; old.solved = !free
+        const a = now && this.fit(old, now.z, now.W, now.geo); old.zoom = z; old.solved = !loose
         if (a) { const b = this.fit(old, now.z, now.W, geo); old.ds += a[0] - b[0]; old.dg += a[1] - b[1] } old.on = !on || on.has(q.id); old.wanted = true
-      } else this.names.set(key, { q, side, solved: !free, on: !on || on.has(q.id), wanted: true, alpha: first ? 1 : 0, zoom: z, ds: 0, dg: 0, from: false })
+      } else this.names.set(key, { q, side, solved: !loose, on: !on || on.has(q.id), wanted: true, alpha: first ? 1 : 0, zoom: z, ds: 0, dg: 0, from: false })
     }
     for (const [k, n] of this.names) if (!next.has(k)) n.wanted = false
     this.lz = lz; this.choice = { ...this.cam, rest: !this.moving, geo }
   }
   /** Cells of a coarse grid with track in them. The grid is fixed to the map, so panning does not move labels from side to side. */
+  /** A place for each name, in the order given, that touches no track, circle, link or other name. When there is none, a name in the way moves to another of its own places.
+   *  `fixed` are stations whose names stay where the diagram has them. */
+  private settle(list: Stop[], fixed: Stop[], z: number, W: number, size: number, most: number, held: Map<string, string>): Map<string, string> {
+    if (!list.length) return new Map()
+    const C = 24, dots = new Map<number, [number, number, number, string][]>(), { w, h } = this, picked = this.s.selectedStation
+    const dot = (x: number, y: number, r: number, id: string) => { if (x < -w * .5 || x > w * 1.5 || y < -h * .5 || y > h * 1.5) return; const k = Math.floor(x / C) * 4096 + Math.floor(y / C), c = dots.get(k); if (c) c.push([x, y, r, id]); else dots.set(k, [[x, y, r, id]]) }
+    const line = (x0: number, y0: number, x1: number, y1: number, r: number, id = '') => { const m = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 4) || 1; for (let i = 0; i <= m; i++) dot(mix(x0, x1, i / m), mix(y0, y1, i / m), r, id) }
+    for (const e of this.edges) if (e.w) for (let j = 2, a = e.at; j < a.length; j += 2) line(a[j - 2], a[j - 1], a[j], a[j + 1], W / 2 + 1)
+    for (const q of this.stops) if (ringed(q)) for (const g of q.rings) line(...g, Math.max(1.9, W) + (q.id === picked ? MARK : 0) + 1); else if (z > 3) for (const p of q.plain ? q.lanes : [q.ring]) dot(p[0] + q.tick[0] * W * .9, p[1] + q.tick[1] * W * .9, W * .32 + 1, q.id)
+    for (const g of this.links()) line(...g, 2)
+    const reach = Math.max(1.9, W) + MARK + 1
+    const clear = (b: Box, id: string) => {
+      for (let x = Math.floor((b[0] - reach) / C); x <= Math.floor((b[0] + b[2] + reach) / C); x++) for (let y = Math.floor((b[1] - reach) / C); y <= Math.floor((b[1] + b[3] + reach) / C); y++) for (const [px, py, r, own] of dots.get(x * 4096 + y) ?? []) if (own !== id || !own) {
+        const dx = Math.max(b[0] - px, 0, px - b[0] - b[2]), dy = Math.max(b[1] - py, 0, py - b[1] - b[3]); if (dx * dx + dy * dy < r * r) return false
+      }
+      return true
+    }
+    type Spot = { side: string; b: Box; c: number; ok?: boolean }
+    const box = (q: Stop, side: string, gap: number): Box => { const v = this.put(q, this.shape(q.name, side), size, gap); return [v[1], v[2] + size * .1, v[3], v[4] - size * .2] }
+    const meet = (a: Box, b: Box) => a[0] < b[0] + b[2] + 3 && b[0] < a[0] + a[2] + 3 && a[1] < b[1] + b[3] + size * .4 && b[1] < a[1] + a[3] + size * .4 // more than between the lines of one name
+    const known = new Map<string, Spot[]>(), over = this.over()
+    const spots = (q: Stop) => {
+      let out = known.get(q.id); if (out) return out; out = []; known.set(q.id, out)
+      const own = parseSide(q.side[0]), gap = this.gap(q, z, W, false, 0), split = q.name.includes(' '), was = held.get(q.id), hidden = this.room([q.at[0], q.at[1], 0, 0], over) < 0 // under the panel or a button, or out of view
+      for (let pin = 0; pin < q.at.length / 2; pin++) for (const side of SIDES) {
+        const level = side === 'n' || side === 's', slides = hidden ? STAY : q.rank < 15 && z > 7.6 ? level ? NEAR[0] : side.length === 1 ? NEAR[1] : NEAR[2] : level ? ACROSS : side.length === 1 ? DOWN : q.rank >= 30 ? FAR : CORNER
+        for (const max of !split ? [''] : level ? ['', '99'] : q.rank >= 30 ? ['', '5', '99'] : ['', '5']) {
+          const o = box(q, `${side}${pin || ''}~0~0~${max}`, gap), l = side.includes('w') ? -1 : 1, u = side.includes('n') ? -1 : 1
+          for (const [sx, sy] of slides) {
+            if (level && Math.abs(sx * size) > o[2] / 2) continue
+            const key = `${side}${pin || ''}~${l * sx}~${u * sy}~${max}`, b: Box = [o[0] + l * sx * size, o[1] + u * sy * size, o[2], o[3]]
+            out.push({ side: key, b, c: (side === own.side ? 0 : .15) + (pin === own.pin ? 0 : .1) + (Math.abs(sx) + Math.abs(sy)) * .12 + (max ? .05 : 0) + (this.room(b, over) < 4 ? 2 : 0) - (was === key ? .5 : 0) })
+          }
+        }
+      }
+      return out.sort((a, b) => a.c - b.c)
+    }
+    const put = new Map<string, { q: Stop; b: Box; side: string }>(), still = fixed.filter(q => q.id !== picked).map(q => box(q, q.side[0], this.gap(q, z, W, true, 0)))
+    // A name is nearer to its own station than to any other circle. Sooner than go unnamed, the best known only keep well clear of the others.
+    const away = (b: Box, q: Stop) => Math.min(...q.rings.map(([x0, y0, x1, y1]) => { const dx = Math.max(b[0] - Math.max(x0, x1), 0, Math.min(x0, x1) - b[0] - b[2]), dy = Math.max(b[1] - Math.max(y0, y1), 0, Math.min(y0, y1) - b[1] - b[3]); return Math.hypot(dx, dy) }))
+    const near = (b: Box, q: Stop, most = Infinity) => { const d = Math.min(away(b, q) + 2, most); return !circles.some(o => o !== q && Math.abs(o.at[0] - b[0] - b[2] / 2) < b[2] / 2 + d + 40 && Math.abs(o.at[1] - b[1] - b[3] / 2) < b[3] / 2 + d + 40 && away(b, o) < d) }
+    const circles = this.stops.filter(q => ringed(q) && q.rings.length), good = (o: Spot, q: Stop) => o.ok ??= !still.some(b => meet(o.b, b)) && clear(o.b, q.id) && (!q.rings.length || near(o.b, q, q.rank >= 30 ? Math.max(1.9, W) + 5 : undefined))
+    for (const q of list) {
+      if (put.size >= most && q.id !== picked) break
+      const all = spots(q), at = (b: Box) => [...put.values()].filter(p => meet(b, p.b))
+      const open = (o: Spot) => !at(o.b).length && good(o, q); let to = (q.rank >= 30 && all.find(o => o.c < 2 && open(o) && near(o.b, q))) || all.find(open)
+      if (q.rank > 15 && (!to || to.c >= 2)) for (const o of all) {
+        if (to && o.c >= to.c) break
+        if (!good(o, q)) continue
+        // see whether the names in the way can all go somewhere else that is in view
+        const block = at(o.b), gone = new Set(block.map(p => p.q.id)), taken = [o.b, ...[...put.values()].filter(p => !gone.has(p.q.id)).map(p => p.b)], moves: { q: Stop; b: Box; side: string }[] = []
+        if (block.every(p => { const n = spots(p.q).find(n => n.c < 2 && !taken.some(b => meet(n.b, b)) && good(n, p.q)); if (n) { taken.push(n.b); moves.push({ q: p.q, b: n.b, side: n.side }) } return !!n })) { for (const m of moves) put.set(m.q.id, m); to = o; break }
+      }
+      if (to) put.set(q.id, { q, b: to.b, side: to.side })
+    }
+    return new Map([...put].map(([id, p]) => [id, p.side]))
+  }
   private trackCells(z: number) {
     const cells = new Set<number>(), ox = this.w / 2 - this.cam.x * z, oy = this.h / 2 - this.cam.y * z
     for (const e of this.edges) if (e.w) for (let j = 2, a = e.at; j < a.length; j += 2) {
@@ -615,6 +689,10 @@ export class MapEngine {
 }
 
 const LINKED = [['bank', 'monument']], ringed = (q: Stop) => q.big && !(q.plain && q.k < .5)
+// Small moves to try for a name over or under its station, beside it, and off a corner, in text sizes. Outwards is positive.
+const ACROSS = [0, .4, .8].flatMap(y => [0, .4, -.4, .8, -.8, 1.2, -1.2, 1.6, -1.6, 2, -2, 2.4, -2.4].map(x => [x, y])), DOWN = [0, .4, .8, 1.2].flatMap(x => [0, .4, -.4, .8, -.8].map(y => [x, y])), CORNER = [0, .4, .8, 1.2, 1.6].flatMap(x => [0, .4, .8, 1.2].map(y => [x, y]))
+const FAR = [...CORNER, ...[1.6, 2, 2.4, 2.8].flatMap(y => [0, .4, .8, 1.2].map(x => [x, y]))]
+const STAY = [[0, 0]], NEAR = [ACROSS, DOWN, CORNER].map(a => a.filter(([x, y]) => Math.abs(x) + Math.abs(y) < 1.3))
 const BUTTON = 44, CELL = 6, SIDES = ['e', 'w', 'n', 's', 'ne', 'se', 'nw', 'sw']
 /** A ring just long enough to cover every lane given, a plain circle when that is wide enough. */
 function across(pts: number[][], W: number): Seg {
