@@ -4,7 +4,7 @@ import type { FakeGitHub } from './fake'
 import { PhotoRepo, UploadError } from './github'
 import { cleanLog, putPerson, type RawLog } from './log'
 import { say } from './names'
-import { currentToken, forget, loadVault, recall } from './session'
+import { currentToken, forget, loadVault, recall, signIn } from './session'
 import type { Vault } from './vault'
 
 export class Gate {
@@ -30,7 +30,7 @@ export class Gate {
           const v = await loadVault()
           if (!v) { this.view = 'off'; return }
           this.vault = v
-          const t = recall(v)
+          const t = recall(v) ?? (v.open ? await signIn(v, v.open, true) : null)
           if (!t) { this.view = 'locked'; return }
           this.repo = new PhotoRepo(t)
         }
@@ -42,7 +42,9 @@ export class Gate {
   /** A dead key logs this device out, and asks for the password again. */
   problem = (e: unknown) => {
     if (this.demo || !(e instanceof UploadError) || e.kind !== 'token') return
-    forget(); this.repo = undefined; this.notice = e.message
+    forget(); this.repo = undefined
+    if (this.vault?.open) { this.error = e.message; return }       // there is no password to ask for
+    this.notice = e.message
     if (this.vault) this.view = 'locked'; else loadVault().then(v => { if (v) { this.vault = v; this.view = 'locked' } }).catch(() => {})
   }
   /** Show it straight away on this device: the public copy lags by up to five minutes. */

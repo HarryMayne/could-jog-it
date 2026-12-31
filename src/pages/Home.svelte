@@ -28,7 +28,7 @@
     const k = page + id, to = page; if (k === key) return
     const was = key; key = k
     untrack(() => {
-      const main = to === '' || to === 'runs' || to === 'guests', deep = was?.startsWith('run') && was !== 'runs' || was?.startsWith('station')
+      const main = to === '' || to === 'runs' || to === 'members', deep = was?.startsWith('run') && was !== 'runs' || was?.startsWith('station')
       if (main) back = '#/' + to
       picked = null
       if (was === undefined) return
@@ -49,7 +49,7 @@
         {#if run}{#key run.id}<RunPanel {world} progress={p} {run} {back} inviting={query.has('invite')} />{/key}
         {:else if station}{#key station.id}<StationPanel {world} progress={p} {station} {back} bind:picked />{/key}
         {:else if page === 'runs'}<RunsList {world} progress={p} bind:picked />
-        {:else if page === 'guests'}<Guests {world} progress={p} />
+        {:else if page === 'members'}<Guests {world} progress={p} />
         {:else if page}<h1 tabindex="-1">That link does not match a run or a station</h1><p class="row"><a class="btn" href="#/">See the map</a></p>
         {:else}<Front {world} progress={p} />{/if}
       </div>

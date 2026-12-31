@@ -1,5 +1,7 @@
 # Current project status
 
+**31 Dec, 09:30.** Guests is now called Members (`#/members`; old links still work). Uploads can be left open with no password: `node tools/set-password.mjs open` (Harry's choice for now). Not on yet: it needs his GitHub token. The phone sheet now moves clear of the keyboard (`Sheet.svelte`). Map names no longer cover an open run's line (`tools/map-audit.mjs` checks it).
+
 31 December 2026, 07:26, by Claude main. This page is the current state; git log is the history.
 
 ## Live

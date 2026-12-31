@@ -1,6 +1,7 @@
 // The upload token, locked with the shared password. Also imported by tools/set-password.mjs under
 // plain Node, so no imports and no syntax that needs compiling.
-export interface Vault { v: 1; kdf: 'PBKDF2-SHA256'; iterations: number; salt: string; iv: string; data: string }
+/** `open` is there while uploads need no password: it is the password, for all to see, and the site types it itself. */
+export interface Vault { v: 1; kdf: 'PBKDF2-SHA256'; iterations: number; salt: string; iv: string; data: string; open?: string }
 export const ITERATIONS = 1_000_000
 export const MIN_ITERATIONS = 600_000
 export const MIN_PASSWORD = 16
@@ -28,7 +29,7 @@ export async function lock(token: string, password: string): Promise<Vault> {
 }
 export function isVault(x: any): x is Vault {
   return !!x && x.v === 1 && x.kdf === 'PBKDF2-SHA256' && Number.isInteger(x.iterations) && x.iterations >= MIN_ITERATIONS && x.iterations <= 10_000_000
-    && [x.salt, x.iv, x.data].every(s => typeof s === 'string' && /^[A-Za-z0-9+/]+=*$/.test(s))
+    && (x.open === undefined || typeof x.open === 'string' && !!x.open) && [x.salt, x.iv, x.data].every(s => typeof s === 'string' && /^[A-Za-z0-9+/]+=*$/.test(s))
 }
 export async function unlock(v: Vault, password: string): Promise<string> {
   if (!isVault(v)) throw new Error('The upload settings file is damaged.')

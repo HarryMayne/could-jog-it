@@ -1,16 +1,18 @@
-// node tools/set-password.mjs
+// node tools/set-password.mjs         asks for a password
+// node tools/set-password.mjs open    no password: anyone who opens the site can add, change and delete
 // Locks the GitHub upload token with the shared password and writes public/data/vault.json.
 // Asks for both with hidden typing. The token is never printed, saved in the clear, or taken as an argument.
 import { writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { SITE } from '../src/lib/config.ts'
-import { lock, unlock, tidyPassword, MIN_PASSWORD } from '../src/lib/upload/vault.ts'
+import { lock, unlock, tidyPassword, toBase64, MIN_PASSWORD } from '../src/lib/upload/vault.ts'
 
 const OUT = fileURLToPath(new URL('../public/data/vault.json', import.meta.url))
 const REPO = `${SITE.owner}/${SITE.dataRepo}`
 const stop = msg => { console.error(`\n${msg}\nNothing was written.`); process.exit(1) }
 
-if (process.argv.length > 2) stop('This takes no arguments. If you just typed a token, it is now in your shell history: revoke it on GitHub and make a new one.')
+const open = process.argv[2] === 'open' && process.argv.length === 3
+if (process.argv.length > 2 && !open) stop('The only thing that can follow the command is the word open. If you just typed a token, it is now in your shell history: revoke it on GitHub and make a new one.')
 if (!process.stdin.isTTY) stop('Run this in a terminal, so that what you type can be hidden.')
 
 function ask(label) {
@@ -51,16 +53,17 @@ if (wrote.status === 409) console.log('It can read the repo, which is still empt
 else if (!wrote.ok) stop(`That token can read ${REPO} but not write to it (${wrote.status}). It needs Contents: read and write, on that repo.`)
 else console.log('It can read and write the photo repo.')
 
-console.log(`\nNow the shared password. The locked file is public, so anyone can try to guess it for as long as they like.\nUse at least ${MIN_PASSWORD} characters. Four or more random, unrelated words are strong and easy to type on a phone.\nDo not use anything about running or trains, or a password from anywhere else.\n`)
-let password
-for (;;) {
+let password = open ? toBase64(crypto.getRandomValues(new Uint8Array(18))) : ''
+if (!open) console.log(`\nNow the shared password. The locked file is public, so anyone can try to guess it for as long as they like.\nUse at least ${MIN_PASSWORD} characters. Four or more random, unrelated words are strong and easy to type on a phone.\nDo not use anything about running or trains, or a password from anywhere else.\n`)
+while (!open) {
   password = tidyPassword(await ask('Password: '))
   if (password.length < MIN_PASSWORD) { console.log(`That is ${password.length} characters. It needs at least ${MIN_PASSWORD}.`); continue }
   if (new Set(password).size < 8) { console.log('That repeats itself too much. Try several random words.'); continue }
   if (tidyPassword(await ask('Same again: ')) === password) break
   console.log('Those did not match. Try again.')
 }
-const vault = await lock(token, password)
+const vault = { ...await lock(token, password), ...open && { open: password } }
 if (await unlock(vault, password) !== token) stop('The locked file did not open again, which should never happen.')
 await writeFile(OUT, JSON.stringify(vault, null, 1) + '\n')
-console.log('\nWrote public/data/vault.json. It is safe to commit. Commit and push it to switch uploads on.\nTell Hal the password in person or in a private message, never in the repo.')
+console.log(open ? '\nWrote public/data/vault.json. Once it is pushed, anyone who opens the site can add, change and delete things in the photo repo.\nTo stop that, delete the token on GitHub.'
+  : '\nWrote public/data/vault.json. It is safe to commit. Commit and push it to switch uploads on.\nTell Hal the password in person or in a private message, never in the repo.')

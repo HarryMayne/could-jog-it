@@ -4,7 +4,7 @@
 </script>
 <script lang="ts">
   // A panel beside the map on a wide screen; a draggable sheet over it on a phone.
-  import type { Snippet } from 'svelte'
+  import { tick, type Snippet } from 'svelte'
   let { children, top, stop = $bindable('half'), inset = $bindable(), scroller = $bindable(), label }: { children: Snippet; top?: Snippet; stop?: Stop; inset?: Inset; scroller?: HTMLElement; label: string } = $props()
   let vw = $state(innerWidth), vh = $state(innerHeight), sheet: HTMLElement,  dragY = $state<number | null>(null)
   const phone = $derived(vw < 760)
@@ -48,14 +48,30 @@
     el.addEventListener('touchstart', start, { passive: true }); el.addEventListener('touchmove', move, { passive: false }); el.addEventListener('touchend', end); el.addEventListener('touchcancel', end)
     return () => { el.removeEventListener('touchstart', start); el.removeEventListener('touchmove', move); el.removeEventListener('touchend', end); el.removeEventListener('touchcancel', end) }
   })
+  // A phone keyboard covers the page without resizing it. While someone types, the sheet opens fully, gets room to scroll past the keyboard, and keeps the box and its buttons above it.
+  let keys = $state(0)
+  async function clear() {
+    const v = visualViewport, el = document.activeElement as HTMLElement | null
+    if (!v || !phone || !scroller) { keys = 0; return }
+    const typing = !!el && scroller.contains(el) && el.matches('textarea, input:not([type=file], [type=checkbox], [type=radio], [type=range])'), hidden = v.scale > 1.05 ? 0 : Math.round(innerHeight - v.height)
+    keys = typing && hidden > 120 ? hidden : 0
+    if (!keys) return
+    stop = 'full'
+    await tick()
+    if (window.scrollY || v.offsetTop) window.scrollTo(0, 0)
+    // Measured from the scroller, so it holds while the sheet is still sliding up.
+    const top = el!.getBoundingClientRect().top - scroller.getBoundingClientRect().top, room = scroller.clientHeight - keys
+    if (top < 8 || top + el!.offsetHeight + 130 > room) scroller.scrollTop += top - 16
+  }
+  $effect(() => { const v = visualViewport; v?.addEventListener('resize', clear); return () => v?.removeEventListener('resize', clear) })
   // Tabbing to something below the fold brings the sheet up with it.
-  function focus(e: FocusEvent) { const t = e.target as HTMLElement; if (phone && stop !== 'full' && t.matches(':focus-visible') && t.getBoundingClientRect().bottom > innerHeight) stop = 'full' }
+  function focus(e: FocusEvent) { clear(); const t = e.target as HTMLElement; if (phone && stop !== 'full' && t.matches(':focus-visible') && t.getBoundingClientRect().bottom > innerHeight) stop = 'full' }
 </script>
 <svelte:window bind:innerWidth={vw} />
 <main bind:this={sheet} class:phone class:dragging={dragY !== null} aria-label={label} style={phone ? `height:${shown.full}px;transform:translateY(${shown.full - height}px)` : ''} onfocusin={focus}>
   {#if phone}<button class="grip" onpointerdown={grip} onclick={tap} aria-label={stop === 'full' ? 'Show more of the map' : 'Show more of the panel'}><span></span></button>{/if}
   {@render top?.()}
-  <div class="scroll" bind:this={scroller} style={phone ? `padding-bottom:${shown.full - shown[stop]}px` : ''}>{@render children()}</div>
+  <div class="scroll" bind:this={scroller} style={phone ? `padding-bottom:${shown.full - shown[stop] + keys}px` : ''}>{@render children()}</div>
 </main>
 <style>
   main { position: absolute; z-index: 2; inset: 12px auto 12px 12px; width: min(460px, 44vw); border-radius: 28px; background: var(--page); box-shadow: 0 2px 24px rgb(18 19 23 / .15); display: flex; flex-direction: column; overflow: clip }

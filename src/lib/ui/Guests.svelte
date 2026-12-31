@@ -13,7 +13,7 @@
   let { world, progress }: { world: World; progress: Progress } = $props()
   // svelte-ignore state_referenced_locally
   const gate = new Gate(world)
-  const faces = $derived(board(world.log, world.run)), came = $derived(faces.filter(f => f.did.length).length)
+  const faces = $derived(board(world.log, world.run))
   const next = $derived(nextRun(world, progress)?.run), todo = $derived(world.net.runs.filter(r => !progress.runsDone.has(r.id)).sort((a, b) => a.order - b.order))
   let open = $state<string | null>(null), adding = $state(false), picking = $state(false), runId = $state(''), said = $state(''), sure = $state(false), file = $state.raw<File>()
   const photo = (x: Did) => shots(x.run, x.entry).filter(s => !s.loose && s.at >= Math.min(x.guest.from, x.guest.to) && s.at <= Math.max(x.guest.from, x.guest.to)).at(-1)?.photo
@@ -33,19 +33,19 @@
       {#each f.did as d (d.entry.id + d.guest.from)}{@const p = photo(d)}
         <a href="#/run/{d.run.id}" style={lineStyle(world.line.get(d.run.line)!)}><span class="pic">{#if p}<Snap photo={p} alt="" />{/if}</span><strong>{runName(world, d.run)}</strong>{#if !isWhole(d.run, d.guest.from, d.guest.to)}<span>{stretch(world, d.run, d.guest.from, d.guest.to)}</span>{/if}</a>{/each}
       {#if picking}<select aria-label="Which run" bind:value={runId} onchange={() => said = ''}>{#each todo as r (r.id)}<option value={r.id}>{runName(world, r)}</option>{/each}</select>{/if}
-      <div class="row">
-        {#if picking}<button class="btn" aria-live="polite" onclick={() => send(f)}>{said || 'Share invite'}</button>
+      <div class="acts">
+        {#if picking}<button class="btn" aria-live="polite" onclick={() => send(f)}>{said || 'Share invite'}</button><button class="btn plain" onclick={() => picking = false}>Cancel</button>
         {:else}
-          {#if !f.host && todo.length}<button class="btn" onclick={() => { runId = next?.id ?? todo[0].id; picking = true }}>Invite</button>{/if}
+          {#if !f.host && todo.length}<button class="btn main" onclick={() => { runId = next?.id ?? todo[0].id; picking = true }}>Invite to a run</button>{/if}
           <label class="btn plain">{f.photo ? 'Change photo' : 'Add photo'}<input class="sr" type="file" accept="image/*" onchange={e => file = e.currentTarget.files?.[0]} /></label>
-          {#if f.saved && (f.photo || !f.host && !f.did.length)}<button class="btn plain" disabled={!!gate.busy} onclick={() => { if (sure) { sure = false; remove(f) } else sure = true }}>{sure ? 'Tap again to remove' : f.host || f.did.length ? 'Remove photo' : 'Remove'}</button>{/if}
+          {#if f.saved && (f.photo || !f.host && !f.did.length)}<button class="btn plain" disabled={!!gate.busy} onclick={() => { if (sure) { sure = false; remove(f) } else sure = true }}>{sure ? 'Really remove?' : f.host || f.did.length ? 'Remove photo' : 'Remove'}</button>{/if}
         {/if}
       </div>
       {#if gate.error}<p role="alert">{gate.error}</p>{:else if gate.view === 'off'}<p role="status">Uploads are not set up yet.</p>{/if}
     {/if}
   </div>
 {/snippet}
-<h1 class="say" tabindex="-1">{#if came}<b>{came}</b> {came === 1 ? 'guest' : 'guests'} so far{:else}Guests{/if}</h1>
+<h1 class="say" tabindex="-1">Members</h1>
 <Faces {faces} {open} panel={person} onpick={f => show(open === f.name ? null : f.name)} onnew={() => { show(null); adding = true }} />
 {#if adding}<div class="new"><PersonForm {world} onsaved={name => show(name)} onclose={() => adding = false} /></div>{/if}
 <style>
@@ -54,5 +54,6 @@
   .pic { grid-row: 1 / 3; width: 64px; height: 64px; border-radius: 18px; overflow: hidden; background: var(--line) } .pic :global(img), .pic :global(.broken) { height: 64px; aspect-ratio: 1; border-radius: 0 }
   strong { align-self: end } strong:last-child { align-self: center; grid-row: 1 / 3 }
   select { width: 100%; min-height: 52px; padding: 0 1.1rem; border: 0; border-right: .8rem solid transparent; border-radius: 26px; background: var(--soft); color: var(--ink); font-size: 1.0625rem; text-overflow: ellipsis }
+  .acts { display: flex; flex-wrap: wrap; gap: .5rem } .acts > * { flex: 1 1 8.5rem; min-height: 52px; white-space: nowrap } .acts > .main { flex-basis: 100% }
   label { position: relative } label:focus-within { outline: 3px solid var(--focus); outline-offset: 2px }
 </style>

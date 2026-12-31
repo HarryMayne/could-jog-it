@@ -138,7 +138,7 @@
     if (Number.isNaN(h) || Number.isNaN(m) || (h ?? 0) > 300) return 'The time needs to be hours and minutes, in numbers.'
     if (!done.length) return 'Add the stretch you ran.'
     if (done.some(([a, b]) => a === b)) return 'A stretch starts and ends at the same station. Change one end.'
-    if (f.guests.some(g => !g.name.trim())) return 'A guest has no name. Add it or remove them.'
+    if (f.guests.some(g => !g.name.trim())) return 'Someone has no name. Add it or remove them.'
     if (f.guests.some(g => !g.whole && g.from === g.to)) return 'A guest’s stretch starts and ends at the same station. Change one end.'
     return ''
   }

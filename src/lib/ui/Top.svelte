@@ -1,7 +1,7 @@
 <script lang="ts">
   import { SITE } from '../config'
   let { at }: { at: string } = $props()
-  const pages = [['', 'Home'], ['runs', 'Runs'], ['guests', 'Guests']] as const
+  const pages = [['', 'Home'], ['runs', 'Runs'], ['members', 'Members']] as const
 </script>
 <header><a class="name" href="#/">{SITE.name}</a>
   <nav aria-label="Pages">{#each pages as [k, t]}<a href="#/{k}" aria-current={at === k ? 'page' : undefined}>{t}</a>{/each}</nav></header>
