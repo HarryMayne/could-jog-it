@@ -4,13 +4,16 @@
   import { onMount, untrack } from 'svelte'
   import { SITE } from '../lib/config'
   import type { World } from '../lib/data'
+  import { came, leave } from '../lib/router.svelte'
   import type { LatLon } from '../lib/route/geo'
   import { RouteView, type Inset } from '../lib/route/engine'
   import { loadCell, loadMain, loadWide } from '../lib/route/streets'
   import Gpx from '../lib/ui/Gpx.svelte'
   import { lineStyle, n1, runName, stName } from '../lib/ui/helpers'
   let { world, id }: { world: World; id: string; query?: URLSearchParams } = $props()
-  const run = $derived(world.run.get(id)), back = $derived(run ? `#/run/${run.id}` : '#/')
+  // Close goes back to whatever it was opened from: a run, Home or an invitation.
+  const opened = came.from?.startsWith('#/route/') ? undefined : came.from
+  const run = $derived(world.run.get(id)), back = $derived(run ? opened ?? `#/run/${run.id}` : '#/')
   type Geo = { km: number; line: LatLon[] }
   // undefined while loading, null when nobody has drawn this one
   let geo = $state.raw<Geo | null>(), lost = $state(false), noStreets = $state(false), canvas = $state<HTMLCanvasElement>(), view = $state.raw<RouteView>(), can = $state({ fit: true, in: true, out: true })
@@ -36,7 +39,7 @@
 
   function key(e: KeyboardEvent) {
     if (e.metaKey || e.ctrlKey || e.altKey) return
-    if (e.key === 'Escape') { location.hash = back; return }
+    if (e.key === 'Escape') { leave(back); return }
     if (!view || list?.contains(e.target as Node) && e.key.startsWith('Arrow')) return
     const step = e.shiftKey ? 320 : 120, k: Record<string, () => void> = { ArrowLeft: () => view!.pan(-step, 0), ArrowRight: () => view!.pan(step, 0), ArrowUp: () => view!.pan(0, -step), ArrowDown: () => view!.pan(0, step), '+': () => view!.zoom(1), '=': () => view!.zoom(1), '-': () => view!.zoom(-1), _: () => view!.zoom(-1), 0: () => view!.fit() }
     if (k[e.key]) { e.preventDefault(); k[e.key]() }
@@ -50,7 +53,7 @@
   <h1 class="sr">{run ? `Route, ${runName(world, run)}` : 'No such run'}</h1>
   {#if geo}<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_interactive_element_to_noninteractive_role -->
     <canvas bind:this={canvas} tabindex="0" role="application" aria-label="Map of the route. Arrow keys move it, plus and minus zoom, 0 shows the whole route."></canvas>{/if}
-  <a class="btn plain float close" href={back}>Close</a>
+  <a class="btn plain float close" href={back} onclick={e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); leave(back) }}>Close</a>
   {#if geo && run}
     <div class="zoom">
       <button class="float" aria-label="Zoom in" disabled={!can.in} onclick={() => view?.zoom(1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>

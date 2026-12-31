@@ -12,10 +12,15 @@
   function to(i: number) { aim = Math.max(0, Math.min(shots.length - 1, i)); track.scrollTo({ left: aim * track.clientWidth, behavior: Math.abs(aim - cur) > 3 || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }) }
   function scrolled() { if (!ready) return; cur = Math.max(0, Math.min(shots.length - 1, Math.round(track.scrollLeft / track.clientWidth))); clearTimeout(timer); timer = window.setTimeout(() => aim = cur, 160) }
   function key(e: KeyboardEvent) { const k = { ArrowRight: aim + 1, ArrowLeft: aim - 1, Home: 0, End: shots.length - 1 }[e.key]; if (k !== undefined) { e.preventDefault(); to(k) } }
-  const close = () => history.back()   // opening added a history step, so the phone's back button closes the photo and not the page
+  let shut = false
+  const close = () => { if (!shut) { shut = true; history.back() } }   // opening added a history step, so the phone's back button closes the photo and not the page
+  // With a mouse, a click beside the photo closes it, as beside a card. A finger there is usually swiping.
+  const beside = (e: MouseEvent) => { if (matchMedia('(hover: hover)').matches && !(e.target as Element).closest('.print')) close() }
+  let broken = $state<Record<string, boolean>>({})
   onMount(() => {
     dlg.showModal(); history.pushState({ viewer: true }, '')
-    const pop = () => onclose(); addEventListener('popstate', pop)
+    const pop = () => { dlg.close(); onclose() } // closing it first gives the keyboard its place back
+   ; addEventListener('popstate', pop)
     const place = () => track.scrollTo({ left: cur * track.clientWidth, behavior: 'instant' }); place(); ready = true
     const ro = new ResizeObserver(place); ro.observe(track)
     return () => { removeEventListener('popstate', pop); ro.disconnect() }
@@ -24,11 +29,11 @@
 <svelte:window onkeydown={key} />
 <dialog bind:this={dlg} oncancel={e => { e.preventDefault(); close() }} aria-label="Photos" style={lineStyle(line)}>
   <header><p aria-live="polite"><b>{name(s)}</b><span>{dated ? `${lineName(line)}, ${shortDate(s.entry.date)}` : `Photo ${cur + 1} of ${shots.length}`}</span></p><button class="btn plain" onclick={close}>Close</button></header>
-  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <div class="track" bind:this={track} onscroll={scrolled} tabindex="0" role="group" aria-label="Photos in station order">
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+  <div class="track" bind:this={track} onscroll={scrolled} onclick={beside} tabindex="0" role="group" aria-label="Photos in station order">
     {#each shots as x, i}
       <figure aria-hidden={i !== cur}>
-        {#if Math.abs(i - cur) < 3}<div class="print" style="--w:{x.photo.w};--h:{x.photo.h}"><img src={photoUrl(x.photo.src)} width={x.photo.w} height={x.photo.h} alt={name(x)} draggable="false" />{#if x.photo.caption}<p>{x.photo.caption}</p>{/if}</div>{/if}
+        {#if Math.abs(i - cur) < 3}<div class="print" style="--w:{x.photo.w};--h:{x.photo.h}">{#if broken[x.photo.src]}<span class="broken">This photo did not load</span>{:else}<img src={photoUrl(x.photo.src)} width={x.photo.w} height={x.photo.h} alt={name(x)} draggable="false" onerror={() => broken[x.photo.src] = true} />{/if}{#if x.photo.caption}<p>{x.photo.caption}</p>{/if}</div>{/if}
       </figure>
     {/each}
   </div>
@@ -46,7 +51,7 @@
   </footer>
 </dialog>
 <style>
-  dialog { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--page); color: var(--ink); overflow: hidden }
+  dialog { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--card); color: var(--ink); overflow: hidden }
   dialog[open] { display: grid; grid-template-rows: auto 1fr auto }
   header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .7rem 1rem }
   header p { margin: 0; display: grid; min-width: 0 } header b { font-size: 1.4rem; line-height: 1.15 }
@@ -55,6 +60,7 @@
   figure { flex: 0 0 100%; min-width: 0; margin: 0; padding: .5rem 1rem; display: grid; place-items: center; scroll-snap-align: center; scroll-snap-stop: always; container-type: size }
   .print { width: min(100%, (100cqh - 56px) * var(--w) / var(--h)) }
   img { display: block; width: 100%; height: auto; border-radius: 24px }
+  .broken { display: grid; place-items: center; aspect-ratio: var(--w) / var(--h); padding: 1rem; border-radius: 24px; background: var(--soft); text-align: center }
   .print p { margin: 0; text-align: center; padding: 8px 4px 4px }
   footer { display: flex; align-items: center; gap: 1rem; padding: .7rem 1rem calc(.8rem + env(safe-area-inset-bottom)) }
   footer .btn:disabled { opacity: .35; pointer-events: none }

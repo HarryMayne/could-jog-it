@@ -21,7 +21,7 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 async function open() {
   vi.resetModules(); const data = await import('../data'); let now: Log | undefined
   const w = await data.loadWorld(l => { now = l }); const settle = async () => { await new Promise(r => setTimeout(r, slow + 30)); return (now ?? w.log).entries.map(e => e.id) }
-  return { data, w, settle, first: w.log.entries.map(e => e.id) }
+  const { logs } = await import('../logs.svelte'); return { data, logs, w, settle, first: w.log.entries.map(e => e.id) }
 }
 test('a reload straight after a save keeps it until the public copy catches up', async () => {
   pub = log(1, 'a'); const p = await open(); expect(await p.settle()).toEqual(['a'])
@@ -49,10 +49,21 @@ test('storage blocked: works until the page is closed', async () => {
   const p = await open(); expect(await p.settle()).toEqual(['a']); p.data.keepLog(log(2, 'b')); await p.data.keepPhoto(PIC, new Uint8Array([1])); expect(p.data.photoUrl(PIC)).toMatch(/^blob:/)
 })
 test('a damaged log does not replace a good one, and does not stop a first visit', async () => {
-  for (const bad of ['{"version":1,"ent', '[]', 'null', '{"version":1,"entries":7}']) { pub = bad; const p = await open(); expect(p.first).toEqual([]); expect(p.w.logError).toBeTruthy() }
+  for (const bad of ['{"version":1,"ent', '[]', 'null', '{"version":1,"entries":7}']) { pub = bad; const p = await open(); expect(p.first).toEqual([]); expect(p.logs.at).toBe('lost') }
   pub = log(1, 'a'); await (await open()).settle(); pub = 'oops'; expect(await (await open()).settle()).toEqual(['a'])
 })
 test('a hostile log is cleaned before it reaches a page, fresh or kept', async () => {
   const bad = log(1, 'a', '../x') as any; bad.entries[0].photos = [{ src: 'https://evil.example/x.jpg' }, { src: 'javascript:alert(1)' }, { src: '//evil.example/x' }]; bad.people = [{ id: 'x', name: 'X', photo: 'https://evil.example/x.jpg' }]; pub = bad
   for (let i = 0; i < 2; i++) { const p = await open(); expect(p.w.log.entries).toMatchObject([{ id: 'a', photos: [] }]); expect(p.w.log.people).toEqual([{ id: 'x', name: 'X' }]); expect(p.data.photoUrl('https://evil.example/x.jpg')).toMatch(/^https:\/\/raw\.githubusercontent\.com\//) }
+})
+test('until the log is here nothing counts as known, and trying again brings it in', async () => {
+  pub = log(1, 'a'); slow = 1400; const p = await open(); expect(p.logs.at).toBe('loading'); expect(await p.settle()).toEqual(['a']); expect(p.logs.at).toBe('ready')
+  store.clear(); slow = 0; pub = 'oops'; const q = await open(); expect(q.logs.at).toBe('lost'); q.logs.again(); expect(q.logs.at).toBe('loading'); await q.settle(); expect(q.logs.at).toBe('lost')
+  pub = log(2, 'a', 'b'); q.logs.again(); expect(await q.settle()).toEqual(['a', 'b']); expect(q.logs.at).toBe('ready')
+  pub = 'oops'; expect((await open()).logs.at).toBe('ready')      // this device has seen one
+})
+test('looking again brings only what is new', async () => {
+  const net = network as any; pub = log(1, 'a'); const p = await open(); await p.settle(); expect(await p.data.newerLog(net)).toBeUndefined()
+  pub = log(2, 'a', 'b'); expect((await p.data.newerLog(net))?.entries.map(e => e.id)).toEqual(['a', 'b']); expect(await p.data.newerLog(net)).toBeUndefined()
+  pub = log(1, 'a'); expect(await p.data.newerLog(net)).toBeUndefined(); pub = 'oops'; await expect(p.data.newerLog(net)).rejects.toThrow()
 })

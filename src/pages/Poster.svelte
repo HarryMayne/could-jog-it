@@ -5,13 +5,16 @@
   import { progress } from '../lib/progress'
   import { drawing, type Drawing } from '../lib/print/drawing'
   import { GAP, PAPERS, PH, PW, TAG, choose, layout } from '../lib/print/poster'
+  import { logs } from '../lib/logs.svelte'
+  import NoLog from '../lib/ui/NoLog.svelte'
+  import { today } from '../lib/upload/names'
   import { posterPng } from '../lib/print/raster'
   import { ADDRESS, FACE, INK, PAPER, RIVER, faint, fontsReady, isDone, loadPhoto, longDate, textOn } from '../lib/print/shared'
   let { world }: { world: World } = $props()
 
   // Only the kind of poster is a choice until something has been run
-  // svelte-ignore state_referenced_locally
-  let kind = $state<'progress' | 'blank'>(world.log.entries.length ? 'progress' : 'blank')
+  const any = $derived(world.log.entries.length > 0)
+  let kind = $derived<'progress' | 'blank'>(any ? 'progress' : 'blank')
   let paper = $state<keyof typeof PAPERS>('a3')
   let map = $state.raw<Drawing>()
   let ready = $state(false)
@@ -23,12 +26,13 @@
   void fetch('data/schematic.json').then(r => r.ok ? r.json() : undefined).catch(() => undefined).then(s => map = drawing(world.net, s))
 
   const E = 150, blank = $derived(kind === 'blank')
-  const prog = $derived(progress(world.net, blank ? { ...world.log, entries: [] } : world.log))
+  const prog = $derived(progress(world.net, blank ? { ...world.log, entries: [] } : world.log, world.routes))
   const picks = $derived(blank ? [] : choose(world, prog).map(p => ({ ...p, photos: p.photos.filter(x => !lost.has(x.src)) })).filter(p => p.photos.length))
   const head = { x: E, y: E, w: 1900, h: 250 }, foot = { x: E, y: PH - E - 390, w: PW - 2 * E, h: 390 }
   const lay = $derived(map && layout(world, map, picks, head, foot))
   const fs = $derived(lay && map ? map.font * lay.scale : 0)
-  const today = longDate(new Date().toISOString().slice(0, 10))
+  const whole = (km: number) => Math.round(km).toLocaleString('en-GB')
+  const date = longDate(today())
   const lines = $derived(world.net.lines.map(l => { const runs = world.net.runs.filter(r => r.line === l.id); return { ...l, runs: runs.length, done: runs.filter(r => prog.runsDone.has(r.id)).length, begun: prog.edges.get(l.id)!.size > 0, off: map?.segs.filter(s => s.line === l.id && !isDone(prog, l.id, s.a, s.b)).map(s => s.d).join('') ?? '', on: map?.segs.filter(s => s.line === l.id && isDone(prog, l.id, s.a, s.b)).map(s => s.d).join('') ?? '' } }))
   const ROWS = 5, keyX = $derived(blank ? E : E + 2080)
   const keyW = $derived((PW - E - keyX) / Math.ceil(world.net.lines.length / ROWS))
@@ -58,7 +62,7 @@
   {@html `<style>@page { size: ${PAPERS[paper].w}mm ${PAPERS[paper].h}mm; margin: 0 } @media print { html, body { margin: 0 !important; background: #fff !important } .poster { width: ${PAPERS[paper].w}mm !important; height: ${PAPERS[paper].h - 0.5}mm !important } }</style>`}
 </svelte:head>
 
-<main class="wide">
+<main class="wide">{#if logs.at !== 'ready'}<a class="btn plain" href="#/">Back to the map</a><NoLog />{:else}
   <div class="bar">
     <a class="btn plain" href="#/">Back to the map</a>
     <h1>Poster</h1>
@@ -118,7 +122,7 @@
         </g>
         <g fill={textOn(line.color)} text-anchor="middle" font-size={size}>
           <text x={s.x + s.w / 2} y={s.y + s.h - TAG / 2 - 5} font-weight="700">{line.name}</text>
-          <text x={s.x + s.w / 2} y={s.y + s.h - TAG / 2 + size * 0.95} font-weight="500">Run {prog.number.get(s.entry.id)}</text>
+          <text x={s.x + s.w / 2} y={s.y + s.h - TAG / 2 + size * 0.95} font-weight="500">Run {s.run.order}</text>
         </g>
       {/each}
 
@@ -126,8 +130,8 @@
 
       {#if !blank}
         <text x={E - 6} y={foot.y + 145} font-size="190" letter-spacing="-6" fill={INK}><tspan font-weight="700">{prog.stations.size}</tspan> of {prog.stationsTotal} stations</text>
-        <text x={E} y={foot.y + 240} font-weight="500" font-size="66" fill={INK}>{prog.runsDone.size} of {world.net.runs.length} runs, {Math.round(prog.kmDone)} of {Math.round(prog.kmTotal)} km</text>
-        <text x={E} y={foot.y + 322} font-weight="500" font-size="66" fill={INK}>{today}</text>
+        <text x={E} y={foot.y + 240} font-weight="500" font-size="66" fill={INK}>{prog.runsDone.size} of {world.net.runs.length} runs, {whole(prog.kmDone)} of {whole(prog.kmTotal)} km</text>
+        <text x={E} y={foot.y + 322} font-weight="500" font-size="66" fill={INK}>{date}</text>
       {/if}
       {#each lines as l, i}
         {@const x = keyX + Math.floor(i / ROWS) * keyW}{@const y = foot.y + 25 + (i % ROWS) * 66}
@@ -140,7 +144,7 @@
       </g>
     </svg>
   {:else}<p role="status">Drawing the map</p>{/if}
-</main>
+{/if}</main>
 
 <style>
   main { max-width: 100rem }

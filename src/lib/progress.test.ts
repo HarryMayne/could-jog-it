@@ -26,3 +26,10 @@ test('counts route distance once per run when it is given the routes', () => {
   expect(p.kmDone).toBeCloseTo((routes as any)[r.id].km, 6)
   expect(p.kmTotal).toBeCloseTo(Object.values(routes as any).reduce((s: number, x: any) => s + x.km, 0) as number, 6)
 })
+test('a run done in parts, there and back over each other, counts once and is done', () => {
+  const net = realNet as any, r = net.runs.find((r: any) => r.stations.length > 6), n = r.stations.length - 1, part = (id: string, a: number, b: number) => ({ ...e(r.id, [[a, b]]), id })
+  const two = progress(net, log(part('a', 4, n), part('b', 0, 3)), routes as any), all = progress(net, log(part('a', 4, n), part('b', 5, 0)), routes as any)
+  expect([...two.runsDone]).toEqual([]); expect(two.runsStarted.size).toBe(1); expect([...all.runsDone]).toEqual([r.id])
+  expect(all.kmDone).toBeCloseTo((routes as any)[r.id].km, 6)
+})
+test('an entry with no stretch counts for nothing', () => { const p = progress(N, log(e('victoria-brixton-walthamstow-central', []))); expect([p.runsStarted.size, p.stations.size, p.kmDone]).toEqual([0, 0, 0]) })

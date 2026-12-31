@@ -13,7 +13,7 @@
   $effect(() => { const el = sheet.parentElement!, ro = new ResizeObserver(() => { vh = el.clientHeight }); ro.observe(el); return () => ro.disconnect() })
   const shown = $derived<Record<Stop, number>>({ peek: PEEK, half: Math.round(vh * .6), full: vh - 70 })
   const height = $derived(dragY ?? shown[stop])
-  $effect(() => { inset = phone ? { top: 64, right: 0, bottom: shown[stop], left: 0 } : { top: 20, right: 20, bottom: 20, left: Math.min(460, vw * .44) + 26 } })
+  $effect(() => { inset = phone ? { top: 64, right: 0, bottom: shown[stop], left: 0 } : { top: 20, right: 20, bottom: 20, left: Math.max(408, Math.min(460, vw * .44)) + 26 } })
   const order: Stop[] = ['peek', 'half', 'full']
   function settle(v: number) {
     const h = dragY ?? shown[stop]
@@ -76,7 +76,9 @@
   <div class="scroll" bind:this={scroller} style={phone ? `padding-bottom:${low}px;scroll-padding-bottom:${low}px` : ''}>{@render children()}</div>
 </main>
 <style>
-  main { position: absolute; z-index: 2; inset: 12px auto auto 12px; max-height: calc(100% - 24px); width: min(460px, 44vw); border-radius: 28px; background: var(--page); box-shadow: 0 2px 24px rgb(18 19 23 / .15); display: flex; flex-direction: column; overflow: clip }
+  main { position: absolute; z-index: 2; inset: 12px auto auto 12px; max-height: calc(100% - 24px); width: clamp(408px, 44vw, 460px); border-radius: 28px; background: var(--page); box-shadow: 0 2px 24px rgb(18 19 23 / .15); display: flex; flex-direction: column; overflow: clip }
+  /* In the dark a shadow does not show, so the panel is a shade lighter than the map. */
+  @media (prefers-color-scheme: dark) { main:not(.phone) { --page: color-mix(in oklab, var(--card), var(--unrun) 22%); --soft: color-mix(in oklab, var(--card), var(--unrun) 58%) } }
   .scroll { flex: 0 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none }
   .phone { inset: auto 0 calc(-1 * var(--under)); width: auto; max-height: none; border-radius: 28px 28px 0 0; overflow: visible; box-shadow: 0 -4px 24px rgb(18 19 23 / .14); transition: transform .4s cubic-bezier(.2, 1.1, .3, 1); will-change: transform }
   .phone .scroll { flex: 1 }

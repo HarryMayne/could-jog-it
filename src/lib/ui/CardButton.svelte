@@ -60,6 +60,7 @@
 {/if}
 <style>
   dialog { --ratio: .8; box-sizing: border-box; width: min(100vw - 2.5rem, 26rem, (100dvh - 9rem) * .8); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: none; color: var(--ink); overflow: visible }
+  dialog:focus-visible { outline: none }   /* its buttons are off until the picture is made, so Safari focuses, and rings, the whole card */
   dialog::backdrop { background: rgb(0 0 0 / .62) }
   dialog[open] { animation: up .28s var(--spring) } @keyframes up { from { opacity: 0; scale: .94 } }
   .pic { display: grid; place-items: center; aspect-ratio: var(--ratio); border-radius: 28px 28px 6px 6px; overflow: hidden; background: var(--soft) } .pic p { padding: 1.5rem; font-weight: 500; text-align: center }
