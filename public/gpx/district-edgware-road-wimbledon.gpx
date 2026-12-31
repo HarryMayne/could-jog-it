@@ -14,7 +14,7 @@
 <wpt lat="51.459250" lon="-0.210700"><name>East Putney</name></wpt>
 <wpt lat="51.445100" lon="-0.206400"><name>Southfields</name></wpt>
 <wpt lat="51.434530" lon="-0.200200"><name>Wimbledon Park</name></wpt>
-<wpt lat="51.421600" lon="-0.206000"><name>Wimbledon</name></wpt>
+<wpt lat="51.421244" lon="-0.207077"><name>Wimbledon</name></wpt>
 <trk><name>Edgware Road to Wimbledon</name><type>running</type><trkseg>
 <trkpt lat="51.520110" lon="-0.167808"><ele>30.2</ele></trkpt>
 <trkpt lat="51.520006" lon="-0.168270"><ele>29.8</ele></trkpt>
@@ -551,7 +551,6 @@
 <trkpt lat="51.479993" lon="-0.189646"><ele>3.8</ele></trkpt>
 <trkpt lat="51.479805" lon="-0.189951"><ele>4.0</ele></trkpt>
 <trkpt lat="51.479601" lon="-0.190383"><ele>3.5</ele></trkpt>
-<trkpt lat="51.479601" lon="-0.190385"><ele>3.5</ele></trkpt>
 <trkpt lat="51.479462" lon="-0.190681"><ele>4.0</ele></trkpt>
 <trkpt lat="51.479431" lon="-0.190757"><ele>3.8</ele></trkpt>
 <trkpt lat="51.479277" lon="-0.191201"><ele>3.5</ele></trkpt>
@@ -1018,20 +1017,5 @@
 <trkpt lat="51.421232" lon="-0.207258"><ele>23.0</ele></trkpt>
 <trkpt lat="51.421199" lon="-0.207199"><ele>23.0</ele></trkpt>
 <trkpt lat="51.421186" lon="-0.207171"><ele>23.0</ele></trkpt>
-<trkpt lat="51.421303" lon="-0.206980"><ele>22.5</ele></trkpt>
-<trkpt lat="51.421274" lon="-0.206829"><ele>21.8</ele></trkpt>
-<trkpt lat="51.421289" lon="-0.206826"><ele>21.5</ele></trkpt>
-<trkpt lat="51.421301" lon="-0.206827"><ele>21.5</ele></trkpt>
-<trkpt lat="51.421319" lon="-0.206902"><ele>22.0</ele></trkpt>
-<trkpt lat="51.421356" lon="-0.206891"><ele>21.8</ele></trkpt>
-<trkpt lat="51.421346" lon="-0.206873"><ele>21.8</ele></trkpt>
-<trkpt lat="51.421257" lon="-0.206718"><ele>20.8</ele></trkpt>
-<trkpt lat="51.421334" lon="-0.206608"><ele>20.0</ele></trkpt>
-<trkpt lat="51.421366" lon="-0.206556"><ele>20.0</ele></trkpt>
-<trkpt lat="51.421388" lon="-0.206524"><ele>19.8</ele></trkpt>
-<trkpt lat="51.421510" lon="-0.206347"><ele>20.2</ele></trkpt>
-<trkpt lat="51.421610" lon="-0.206203"><ele>20.0</ele></trkpt>
-<trkpt lat="51.421594" lon="-0.206177"><ele>19.8</ele></trkpt>
-<trkpt lat="51.421576" lon="-0.206147"><ele>19.8</ele></trkpt>
-<trkpt lat="51.421602" lon="-0.206083"><ele>19.5</ele></trkpt>
+<trkpt lat="51.421244" lon="-0.207077"><ele>22.8</ele></trkpt>
 </trkseg></trk></gpx>

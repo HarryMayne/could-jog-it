@@ -21,7 +21,7 @@
 <wpt lat="51.522610" lon="-0.017680"><name>Devons Road</name></wpt>
 <wpt lat="51.527800" lon="-0.020700"><name>Bow Church</name></wpt>
 <wpt lat="51.534200" lon="-0.013200"><name>Pudding Mill Lane</name></wpt>
-<wpt lat="51.541300" lon="-0.003000"><name>Stratford</name></wpt>
+<wpt lat="51.542626" lon="-0.004588"><name>Stratford</name></wpt>
 <trk><name>Lewisham to Stratford</name><type>running</type><trkseg>
 <trkpt lat="51.465177" lon="-0.012986"><ele>8.5</ele></trkpt>
 <trkpt lat="51.465188" lon="-0.012945"><ele>8.5</ele></trkpt>
@@ -1354,24 +1354,5 @@
 <trkpt lat="51.542654" lon="-0.004722"><ele>8.2</ele></trkpt>
 <trkpt lat="51.542653" lon="-0.004685"><ele>8.2</ele></trkpt>
 <trkpt lat="51.542628" lon="-0.004604"><ele>8.5</ele></trkpt>
-<trkpt lat="51.542606" lon="-0.004536"><ele>8.5</ele></trkpt>
-<trkpt lat="51.542600" lon="-0.004517"><ele>8.5</ele></trkpt>
-<trkpt lat="51.542590" lon="-0.004484"><ele>8.5</ele></trkpt>
-<trkpt lat="51.542430" lon="-0.004630"><ele>9.0</ele></trkpt>
-<trkpt lat="51.542377" lon="-0.004679"><ele>9.0</ele></trkpt>
-<trkpt lat="51.542354" lon="-0.004612"><ele>8.8</ele></trkpt>
-<trkpt lat="51.542305" lon="-0.004468"><ele>8.2</ele></trkpt>
-<trkpt lat="51.542225" lon="-0.004360"><ele>7.5</ele></trkpt>
-<trkpt lat="51.542130" lon="-0.004086"><ele>7.8</ele></trkpt>
-<trkpt lat="51.542071" lon="-0.003911"><ele>7.2</ele></trkpt>
-<trkpt lat="51.542026" lon="-0.003837"><ele>7.0</ele></trkpt>
-<trkpt lat="51.541925" lon="-0.003670"><ele>7.0</ele></trkpt>
-<trkpt lat="51.541832" lon="-0.003519"><ele>7.0</ele></trkpt>
-<trkpt lat="51.541734" lon="-0.003357"><ele>7.0</ele></trkpt>
-<trkpt lat="51.541571" lon="-0.003089"><ele>4.8</ele></trkpt>
-<trkpt lat="51.541490" lon="-0.002945"><ele>4.0</ele></trkpt>
-<trkpt lat="51.541445" lon="-0.003008"><ele>4.0</ele></trkpt>
-<trkpt lat="51.541408" lon="-0.003059"><ele>4.0</ele></trkpt>
-<trkpt lat="51.541385" lon="-0.003091"><ele>4.0</ele></trkpt>
-<trkpt lat="51.541329" lon="-0.002967"><ele>4.0</ele></trkpt>
+<trkpt lat="51.542623" lon="-0.004590"><ele>8.5</ele></trkpt>
 </trkseg></trk></gpx>

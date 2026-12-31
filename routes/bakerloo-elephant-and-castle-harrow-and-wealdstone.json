@@ -1,4 +1,7 @@
 {"title": "South Bank to Harrow", "blurb": "Over the Thames and through Soho to Regent's Park and Little Venice, then along the canal and through Northwick Park to Harrow.", "highlights": ["Golden Jubilee Bridge", "Regent's Park", "Little Venice", "Grand Union Canal", "Northwick Park"], "warnings": ["Paddington Recreation Ground (about km 12) opens at 7am and shuts around dusk, 4.30pm in midwinter."],
+"local":[
+{"why": "Round Willesden Junction station, not through it", "km": [17.28, 17.58], "from": [51.532422, -0.242905], "to": [51.532428, -0.246738]},
+{"why": "Finish outside the ticket gates", "km": [31.006, 31.006], "from": [51.591578, -0.334558], "to": "end", "at": [51.591578, -0.334558], "trim": true}],
 "points":[
 ["s", "elephant-and-castle"],
 ["v", 51.49381, -0.10496, "Brook Drive"],
@@ -47,4 +50,4 @@
 ["s", "south-kenton", 51.5703, -0.3094],
 ["v", 51.57379, -0.31496, "Northwick Park"],
 ["s", "kenton", 51.58147, -0.31793],
-["s", "harrow-and-wealdstone", 51.5919, -0.3346]]}
+["s", "harrow-and-wealdstone", 51.591578, -0.334558]]}

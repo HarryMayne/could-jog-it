@@ -1,6 +1,6 @@
 {
  "bakerloo-elephant-and-castle-harrow-and-wealdstone": {
-  "km": 31.0,
+  "km": 30.9,
   "ascent": 83,
   "title": "South Bank to Harrow",
   "blurb": "Over the Thames and through Soho to Regent's Park and Little Venice, then along the canal and through Northwick Park to Harrow.",
@@ -103,7 +103,7 @@
   ]
  },
  "district-earls-court-kensington-olympia": {
-  "km": 4.3,
+  "km": 4.2,
   "ascent": 34,
   "title": "The long way through Holland Park",
   "blurb": "Quiet Kensington streets to Holland Walk, then a loop of the woods in Holland Park before dropping down past Leighton House to Olympia.",
@@ -117,7 +117,7 @@
   ]
  },
  "district-edgware-road-wimbledon": {
-  "km": 19.0,
+  "km": 18.9,
   "ascent": 73,
   "title": "Three parks to Wimbledon",
   "blurb": "Through Kensington Gardens and Brompton Cemetery, over the Thames beside the railway, then across Wimbledon Park.",
@@ -183,7 +183,9 @@
   "warnings": [
    "St Dunstan in the East garden is locked at night; St Dunstan's Hill goes round it.",
    "Lift works may close the Woolwich Foot Tunnel at times. Check the Royal Greenwich website; the free ferry is the alternative.",
-   "Thames Barrier Park is open from dawn until dusk."
+   "Thames Barrier Park is open from dawn until dusk.",
+   "The river path at King Edward Memorial Park is open 09:00 to 21:00.",
+   "East India Dock Basin is open 08:30 to 21:00, or until dusk if earlier."
   ]
  },
  "dlr-canning-town-beckton": {
@@ -221,7 +223,7 @@
   ]
  },
  "dlr-lewisham-stratford": {
-  "km": 18.1,
+  "km": 17.9,
   "ascent": 25,
   "title": "Under the river to Stratford",
   "blurb": "Down the Ravensbourne to Greenwich, under the Thames on foot, then past the docks, the Limehouse Cut and Three Mills to the Olympic Park.",
@@ -235,11 +237,12 @@
   ],
   "warnings": [
    "Check the Greenwich Foot Tunnel is open on the Royal Greenwich website before setting off.",
-   "The Old Royal Naval College grounds open at 08:00 and close at 23:00."
+   "The Old Royal Naval College grounds open at 08:00 and close at 23:00.",
+   "The passage through Port East, near West India Quay, closes at night."
   ]
  },
  "dlr-tower-gateway-shadwell": {
-  "km": 4.0,
+  "km": 3.7,
   "ascent": 2,
   "title": "Wapping the long way",
   "blurb": "Through St Katharine Docks and along Wapping's cobbled riverside, then back beside Shadwell Basin and through the churchyard of St George in the East.",
@@ -489,7 +492,8 @@
    "Silk Stream Park"
   ],
   "warnings": [
-   "Golders Hill Park (km 21 to 22) opens at 7.30am and shuts at dusk, 4.30pm in midwinter."
+   "Golders Hill Park (km 21 to 22) opens at 7.30am and shuts at dusk, 4.30pm in midwinter.",
+   "Kennington Park is open 07:30 to dusk."
   ]
  },
  "northern-mill-hill-east-finchley-central": {
@@ -537,7 +541,7 @@
   ]
  },
  "piccadilly-heathrow-terminals-2-and-3-heathrow-terminal-4": {
-  "km": 4.5,
+  "km": 3.9,
   "ascent": 4,
   "title": "The Bedfont side",
   "blurb": "",
@@ -590,7 +594,8 @@
    "Markfield Park"
   ],
   "warnings": [
-   "Highbury Fields is locked at night, from 5pm in midwinter."
+   "Highbury Fields is locked at night, from 5pm in midwinter.",
+   "Vauxhall Park is open 07:30 to dusk."
   ]
  },
  "waterloo-city-waterloo-bank": {
@@ -701,7 +706,8 @@
   ],
   "warnings": [
    "Southwark Park opens at 07:30 and closes around sunset.",
-   "Ruskin Park officially opens at 07:00 and closes 15 minutes before sunset."
+   "Ruskin Park officially opens at 07:00 and closes 15 minutes before sunset.",
+   "St Paul's Churchyard in Clapham is open 07:30 to dusk."
   ]
  },
  "windrush-surrey-quays-new-cross": {

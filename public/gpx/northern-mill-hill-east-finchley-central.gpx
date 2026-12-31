@@ -2,7 +2,7 @@
 <gpx version="1.1" creator="tube-run-planner" xmlns="http://www.topografix.com/GPX/1/1">
 <metadata><name>Mill Hill East to Finchley Central</name></metadata>
 <wpt lat="51.608300" lon="-0.209900"><name>Mill Hill East</name></wpt>
-<wpt lat="51.601000" lon="-0.192700"><name>Finchley Central</name></wpt>
+<wpt lat="51.600639" lon="-0.192908"><name>Finchley Central</name></wpt>
 <trk><name>Mill Hill East to Finchley Central</name><type>running</type><trkseg>
 <trkpt lat="51.608292" lon="-0.209905"><ele>67.8</ele></trkpt>
 <trkpt lat="51.608296" lon="-0.209920"><ele>67.8</ele></trkpt>
@@ -162,7 +162,6 @@
 <trkpt lat="51.596905" lon="-0.198097"><ele>73.8</ele></trkpt>
 <trkpt lat="51.596973" lon="-0.198062"><ele>74.0</ele></trkpt>
 <trkpt lat="51.597004" lon="-0.198046"><ele>74.0</ele></trkpt>
-<trkpt lat="51.597004" lon="-0.198044"><ele>74.0</ele></trkpt>
 <trkpt lat="51.597002" lon="-0.198036"><ele>74.0</ele></trkpt>
 <trkpt lat="51.596971" lon="-0.198049"><ele>74.0</ele></trkpt>
 <trkpt lat="51.596967" lon="-0.198036"><ele>74.0</ele></trkpt>
@@ -182,19 +181,27 @@
 <trkpt lat="51.596702" lon="-0.196489"><ele>75.5</ele></trkpt>
 <trkpt lat="51.596672" lon="-0.196191"><ele>76.5</ele></trkpt>
 <trkpt lat="51.596648" lon="-0.195943"><ele>77.5</ele></trkpt>
-<trkpt lat="51.596579" lon="-0.195169"><ele>80.0</ele></trkpt>
-<trkpt lat="51.596552" lon="-0.194789"><ele>81.0</ele></trkpt>
-<trkpt lat="51.596552" lon="-0.194726"><ele>81.2</ele></trkpt>
-<trkpt lat="51.596670" lon="-0.194711"><ele>80.8</ele></trkpt>
-<trkpt lat="51.596707" lon="-0.194601"><ele>80.8</ele></trkpt>
-<trkpt lat="51.596727" lon="-0.194599"><ele>80.8</ele></trkpt>
-<trkpt lat="51.596862" lon="-0.194577"><ele>80.5</ele></trkpt>
-<trkpt lat="51.596823" lon="-0.194091"><ele>80.8</ele></trkpt>
-<trkpt lat="51.596934" lon="-0.193996"><ele>80.2</ele></trkpt>
-<trkpt lat="51.597050" lon="-0.193901"><ele>80.0</ele></trkpt>
-<trkpt lat="51.597050" lon="-0.193883"><ele>80.2</ele></trkpt>
-<trkpt lat="51.597150" lon="-0.193672"><ele>81.8</ele></trkpt>
+<trkpt lat="51.596600" lon="-0.195401"><ele>79.2</ele></trkpt>
+<trkpt lat="51.596579" lon="-0.195169"><ele>79.5</ele></trkpt>
+<trkpt lat="51.596708" lon="-0.195143"><ele>79.7</ele></trkpt>
+<trkpt lat="51.596681" lon="-0.194897"><ele>80.0</ele></trkpt>
+<trkpt lat="51.596884" lon="-0.194844"><ele>80.4</ele></trkpt>
+<trkpt lat="51.596883" lon="-0.194785"><ele>80.4</ele></trkpt>
+<trkpt lat="51.596863" lon="-0.194598"><ele>80.6</ele></trkpt>
+<trkpt lat="51.596862" lon="-0.194577"><ele>80.7</ele></trkpt>
+<trkpt lat="51.596857" lon="-0.194495"><ele>80.8</ele></trkpt>
+<trkpt lat="51.596837" lon="-0.194240"><ele>81.0</ele></trkpt>
+<trkpt lat="51.596823" lon="-0.194091"><ele>81.2</ele></trkpt>
+<trkpt lat="51.596920" lon="-0.194006"><ele>81.4</ele></trkpt>
+<trkpt lat="51.596934" lon="-0.193996"><ele>81.4</ele></trkpt>
+<trkpt lat="51.596972" lon="-0.193967"><ele>81.5</ele></trkpt>
+<trkpt lat="51.597021" lon="-0.193925"><ele>81.6</ele></trkpt>
+<trkpt lat="51.597050" lon="-0.193901"><ele>81.6</ele></trkpt>
+<trkpt lat="51.597049" lon="-0.193883"><ele>81.7</ele></trkpt>
+<trkpt lat="51.597118" lon="-0.193731"><ele>81.9</ele></trkpt>
+<trkpt lat="51.597150" lon="-0.193672"><ele>82.0</ele></trkpt>
 <trkpt lat="51.597181" lon="-0.193616"><ele>82.0</ele></trkpt>
+<trkpt lat="51.597210" lon="-0.193538"><ele>82.1</ele></trkpt>
 <trkpt lat="51.597290" lon="-0.193324"><ele>82.5</ele></trkpt>
 <trkpt lat="51.597316" lon="-0.192920"><ele>85.0</ele></trkpt>
 <trkpt lat="51.597311" lon="-0.192735"><ele>86.0</ele></trkpt>
@@ -207,7 +214,6 @@
 <trkpt lat="51.597796" lon="-0.191831"><ele>86.2</ele></trkpt>
 <trkpt lat="51.597858" lon="-0.191745"><ele>86.5</ele></trkpt>
 <trkpt lat="51.597843" lon="-0.191661"><ele>86.8</ele></trkpt>
-<trkpt lat="51.597842" lon="-0.191659"><ele>87.0</ele></trkpt>
 <trkpt lat="51.597764" lon="-0.191283"><ele>87.0</ele></trkpt>
 <trkpt lat="51.598482" lon="-0.190792"><ele>86.5</ele></trkpt>
 <trkpt lat="51.598499" lon="-0.190795"><ele>86.2</ele></trkpt>
@@ -221,7 +227,4 @@
 <trkpt lat="51.600033" lon="-0.191929"><ele>82.0</ele></trkpt>
 <trkpt lat="51.600436" lon="-0.192594"><ele>84.5</ele></trkpt>
 <trkpt lat="51.600628" lon="-0.192921"><ele>84.8</ele></trkpt>
-<trkpt lat="51.600757" lon="-0.192748"><ele>82.8</ele></trkpt>
-<trkpt lat="51.600768" lon="-0.192735"><ele>82.5</ele></trkpt>
-<trkpt lat="51.600933" lon="-0.192549"><ele>80.5</ele></trkpt>
 </trkseg></trk></gpx>

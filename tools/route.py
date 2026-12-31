@@ -4,12 +4,13 @@
     uv run --with requests --with pillow --with certifi python tools/route.py build <run-id>
     uv run ... python tools/route.py preview <run-id> OUT.png [--km 2-5] [--zoom 16]
     uv run ... python tools/route.py index            # rebuild public/data/routes.json
+    uv run ... python tools/route.py patch <run-id>... --osm FILE.osm.pbf   # mend the built line, no server: see route_local.py
 
 Spec: {"title","blurb","highlights":[],"warnings":[],
        "points":[["s","waterloo"], ["v",51.5,-0.1,"Gabriel's Wharf"], ["s","bank",51.5134,-0.089]]}
 "s" is a station (optional lat,lon overrides the pin, e.g. an entrance on the street); "v" is a via point.
 Station points must be exactly run.stations in order (or exactly reversed).
-Optional "profile" (default hiking-mountain).
+Optional "profile" (default hiking-mountain), and "local", the mends made by patch. Run patch again after a build.
 """
 import argparse, io, json, math, sys, time
 from pathlib import Path
@@ -55,11 +56,16 @@ def build(rid):
         for r in rows[1:]:
             tags = dict(t.split('=', 1) for t in r[wt].split() if '=' in t); tot += int(r[d])
             if tags.get('highway') in MAIN: main += int(r[d])
+    finish(rid, spec, run, pts, line, asc)
+    print(f'  {100*main/max(tot,1):.0f}% beside main roads')
+    if spec.get('local'): print('  NOW run patch: this spec has local mends')
+def finish(rid, spec, run, pts, line, asc):
+    """Check a line of [lon, lat, height] and write its GPX and map line."""
     ll = [(c[1], c[0]) for c in line]
     cum = [0]
     for a, b in zip(ll, ll[1:]): cum.append(cum[-1]+m(a, b))
     km = cum[-1]/1000
-    print(f'{rid}: {km:.1f} km, {asc} m up, {100*main/max(tot,1):.0f}% beside main roads, straight line {run["straightKm"]} km, ratio {km/run["straightKm"]:.2f}')
+    print(f'{rid}: {km:.1f} km, {asc} m up, straight line {run["straightKm"]} km, ratio {km/run["straightKm"]:.2f}')
     # pins far from the line, spurs (out and back over the same ground), U-turns
     for p, q in zip(spec['points'], pts):
         d = min(m(q, x) for x in ll)
@@ -84,6 +90,15 @@ def build(rid):
     g.append('</trkseg></trk></gpx>')
     (ROOT/f'public/gpx/{rid}.gpx').write_text('\n'.join(g))
     (ROOT/f'public/geo/{rid}.json').write_text(json.dumps({'km': round(km, 1), 'ascent': asc, 'line': [[round(a, 5), round(b, 5)] for a, b in ll]}, separators=(',', ':')))
+def patch(a):
+    import re, route_local as rl
+    walker = rl.Walker(a.osm)
+    for rid in a.run:
+        spec, run, pts = load(rid); geo = json.loads((ROOT/f'public/geo/{rid}.json').read_text())
+        line = [(float(x), float(y), float(h or 0)) for x, y, h in re.findall(r'<trkpt lat="([^"]+)" lon="([^"]+)">(?:<ele>([^<]+)</ele>)?', (ROOT/f'public/gpx/{rid}.gpx').read_text())]
+        was = rl.climb(line)
+        for fix in spec.get('local', []): line = rl.mend(walker, line, fix)
+        finish(rid, spec, run, pts, [(o, l, h) for l, o, h in line], geo['ascent']+round(rl.climb(line)-was))
 def index():
     out = {}
     for f in sorted((ROOT/'routes').glob('*.json')):
@@ -127,5 +142,6 @@ def preview(a):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); s = ap.add_subparsers(dest='c', required=True)
     b = s.add_parser('build'); b.add_argument('run'); s.add_parser('index')
+    l = s.add_parser('patch'); l.add_argument('run', nargs='+'); l.add_argument('--osm', required=True)
     p = s.add_parser('preview'); p.add_argument('run'); p.add_argument('out'); p.add_argument('--km'); p.add_argument('--zoom', type=int)
-    a = ap.parse_args(); build(a.run) if a.c == 'build' else index() if a.c == 'index' else preview(a)
+    a = ap.parse_args(); patch(a) if a.c == 'patch' else build(a.run) if a.c == 'build' else index() if a.c == 'index' else preview(a)

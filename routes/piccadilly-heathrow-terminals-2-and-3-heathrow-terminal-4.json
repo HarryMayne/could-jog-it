@@ -1,8 +1,9 @@
 {"title": "The Bedfont side", "blurb": "", "highlights": [], "warnings": ["Draft route. Check pedestrian access before running.", "The approach to Heathrow Terminals 2 & 3 is unresolved; this draft route does not reach the terminal station."],
+"local":[
+{"why": "No detour off Hatton Road", "km": [1.09, 1.87], "from": [51.460284, -0.429805], "to": [51.459489, -0.431002]}],
 "points":[
 ["s", "heathrow-terminals-2-and-3", 51.466954, -0.423329],
 ["v", 51.463833, -0.424476, "Hatton Road"],
-["v", 51.457456, -0.427883, "path to the river"],
 ["v", 51.457137, -0.434647, "Hatton Road bridge"],
 ["v", 51.45409, -0.439003, "Hatton Road south"],
 ["v", 51.458909, -0.439918, "A30 path"],

@@ -1,4 +1,6 @@
 {"title": "Wapping the long way", "blurb": "Through St Katharine Docks and along Wapping's cobbled riverside, then back beside Shadwell Basin and through the churchyard of St George in the East.", "highlights": ["St Katharine Docks", "Hermitage Riverside Memorial Garden", "Wapping High Street", "Shadwell Basin", "St George in the East"], "warnings": ["Draft route. Check pedestrian access before running."],
+"local":[
+{"why": "No detour down Wapping Lane", "km": [3.34, 3.7], "from": [51.509581, -0.058155], "to": [51.509897, -0.058788]}],
 "points":[
 ["s", "tower-gateway", 51.5105, -0.0752],
 ["v", 51.5073, -0.0715, "St Katharine Docks"],
@@ -7,6 +9,5 @@
 ["v", 51.5063, -0.0527, "Wapping Wall"],
 ["v", 51.5082, -0.0512, "Glamis Road bridge"],
 ["v", 51.5091, -0.0535, "Shadwell Basin"],
-["v", 51.5085, -0.0587, "Wapping Lane"],
 ["v", 51.5103, -0.059, "St George's Gardens"],
 ["s", "shadwell", 51.51115, -0.057]]}

@@ -1,4 +1,4 @@
-{"title": "Docks all the way to Woolwich", "blurb": "Past the Tower and one dock after another from St Katharine to the Royals, through Thames Barrier Park, then under the river to Woolwich.", "highlights": ["St Katharine Docks", "Shadwell Basin", "East India Dock Basin", "Royal Victoria Dock", "Thames Barrier Park", "Woolwich Foot Tunnel"], "warnings": ["St Dunstan in the East garden is locked at night; St Dunstan's Hill goes round it.", "Lift works may close the Woolwich Foot Tunnel at times. Check the Royal Greenwich website; the free ferry is the alternative.", "Thames Barrier Park is open from dawn until dusk."],
+{"title": "Docks all the way to Woolwich", "blurb": "Past the Tower and one dock after another from St Katharine to the Royals, through Thames Barrier Park, then under the river to Woolwich.", "highlights": ["St Katharine Docks", "Shadwell Basin", "East India Dock Basin", "Royal Victoria Dock", "Thames Barrier Park", "Woolwich Foot Tunnel"], "warnings": ["St Dunstan in the East garden is locked at night; St Dunstan's Hill goes round it.", "Lift works may close the Woolwich Foot Tunnel at times. Check the Royal Greenwich website; the free ferry is the alternative.", "Thames Barrier Park is open from dawn until dusk.", "The river path at King Edward Memorial Park is open 09:00 to 21:00.", "East India Dock Basin is open 08:30 to 21:00, or until dusk if earlier."],
 "points":[
 ["s", "bank", 51.51335, -0.08865],
 ["v", 51.5098, -0.0825, "St Dunstan in the East"],
@@ -23,7 +23,7 @@
 ["v", 51.5118, 0.0059, "City Island"],
 ["s", "canning-town", 51.5142, 0.0073],
 ["v", 51.5118, 0.0152, "Keir Hardie Park"],
-["v", 51.5091, 0.0180, "Royal Victoria footbridge"],
+["v", 51.5091, 0.018, "Royal Victoria footbridge"],
 ["v", 51.5078, 0.0168, "Royal Victoria Dock"],
 ["v", 51.5054, 0.02, "South side of the dock"],
 ["v", 51.5054, 0.0245, "Dockside"],

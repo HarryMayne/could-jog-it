@@ -1,4 +1,6 @@
 {"title": "Three parks to Wimbledon", "blurb": "Through Kensington Gardens and Brompton Cemetery, over the Thames beside the railway, then across Wimbledon Park.", "highlights": ["Paddington Basin", "Kensington Gardens", "Brompton Cemetery", "Fulham Railway Bridge", "Wimbledon Park"], "warnings": ["Brompton Cemetery opens at 7am and shuts at 4pm in winter. Give visitors plenty of space.", "Kensington Gardens shuts at 4:30pm in midwinter.", "Wimbledon Park opens at 8am on weekdays and 9am at weekends, and shuts at dusk."],
+"local":[
+{"why": "Finish outside the ticket gates", "km": [18.944, 18.944], "from": [51.421244, -0.207077], "to": "end", "at": [51.421244, -0.207077], "trim": true}],
 "points":[
 ["s", "edgware-road", 51.5201, -0.1678],
 ["v", 51.51887, -0.1723, "Paddington Basin"],
@@ -31,4 +33,4 @@
 ["s", "southfields", 51.4451, -0.2064],
 ["v", 51.437, -0.205, "Wimbledon Park"],
 ["s", "wimbledon-park", 51.43453, -0.2002],
-["s", "wimbledon", 51.4216, -0.206]]}
+["s", "wimbledon", 51.421244, -0.207077]]}
