@@ -14,7 +14,12 @@
   let card: HTMLElement, head: HTMLElement, foot: HTMLElement, room = $state(999)
   $effect(() => {
     const stage = card.closest('main')?.parentElement; if (!stage) return
-    const ro = new ResizeObserver(() => { if (foot.querySelector('.mark')) room = stage.clientHeight - 24 - card.offsetTop - head.offsetHeight - foot.offsetHeight - 20 })
+    const ro = new ResizeObserver(() => {
+      const acts = foot.querySelector('.mark .acts'); if (!acts) return
+      // Up to the buttons, with a line to spare for what may be said under them, so saying it moves nothing.
+      const left = stage.clientHeight - 24 - card.offsetTop - head.offsetHeight - (acts.getBoundingClientRect().bottom - foot.getBoundingClientRect().top) - 40
+      room = left < 136 ? left : left - 36
+    })
     for (const el of [stage, head, foot]) ro.observe(el)
     return () => ro.disconnect()
   })

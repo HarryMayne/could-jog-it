@@ -3,25 +3,31 @@
   import type { Progress } from '../progress'
   import type { Run } from '../types'
   import RunItem from './RunItem.svelte'
-  // `first` is open until another run is picked. Only a picked run moves the map.
-  let { world, progress, runs, first = null, photos = false, picked = $bindable(null) }: { world: World; progress: Progress; runs: Run[]; first?: string | null; photos?: boolean; picked?: string | null } = $props()
-  const open = $derived(runs.some(r => r.id === picked) ? picked : first)
-  // An opened run may grow past the bottom of the screen, or slide off the top as the one above it closes. Keep all of it in view while it grows, unless a finger takes over.
-  let ul: HTMLElement
-  function follow(id: string) {
-    const li = ul.children[runs.findIndex(r => r.id === id)], s = li?.closest('.scroll'); if (!s) return
-    const until = performance.now() + 600, stop = new AbortController()
-    for (const e of ['touchstart', 'wheel', 'keydown']) s.addEventListener(e, () => stop.abort(), { passive: true, signal: stop.signal })
-    const step = () => {
-      if (stop.signal.aborted || !li.isConnected || picked !== id) return stop.abort()
-      const box = s.getBoundingClientRect(), r = li.getBoundingClientRect(), up = r.top - box.top - 8, down = r.bottom - Math.min(box.bottom, innerHeight) + 14
-      const by = up < 0 && down < 0 ? up : down > 0 ? Math.min(down, up + 28) : 0 // a tall one gives up its top margin, not its buttons
-      if (Math.abs(by) >= 1) s.scrollTop += by
-      if (performance.now() < until) requestAnimationFrame(step); else stop.abort()
-    }
-    requestAnimationFrame(step)
+  import { hold } from './hold'
+  // Only a picked run moves the map.
+  let { world, progress, runs, photos = false, picked = $bindable(null) }: { world: World; progress: Progress; runs: Run[]; photos?: boolean; picked?: string | null } = $props()
+  let ul: HTMLElement, last = { id: '', at: 0 }
+  const row = (id: string | null) => ul.children[runs.findIndex(r => r.id === id)] as HTMLElement | undefined
+  /** Opened at the very bottom, it would have nothing to press: bring up the first row of buttons, but never lose the name. */
+  function show(id: string) {
+    const me = row(id), s = me?.closest('.scroll'), b = me?.querySelector('.acts .btn'); if (!me || !s || !b) return
+    const box = s.getBoundingClientRect(), by = Math.min(b.getBoundingClientRect().bottom - Math.min(box.bottom, innerHeight) + 14, me.getBoundingClientRect().top - box.top - 8)
+    if (by >= 1) s.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
   }
-  function toggle(id: string) { picked = picked === id ? null : id; if (picked) follow(id) }
+  /** The tapped run stays under the finger as the open one above it closes. Near the top of the list there is no room for that: this is how far it has to go, with its first buttons in view. */
+  function slide(me: HTMLElement, from?: HTMLElement) {
+    const s = me.closest('.scroll'), more = from?.querySelector<HTMLElement>('.more')?.parentElement; if (!s || !from || !more || from.offsetTop > me.offsetTop) return 0
+    const lack = from.querySelector('button')!.offsetHeight - 54 + more.offsetHeight - s.scrollTop; if (lack <= 0) return 0
+    const box = s.getBoundingClientRect(), r = me.getBoundingClientRect(), b = from.querySelector('.acts .btn'), deep = b ? b.getBoundingClientRect().bottom - more.getBoundingClientRect().top : 0
+    return Math.max(lack, Math.min(r.bottom + 49 + deep - Math.min(box.bottom, innerHeight) + 14, r.top - box.top - 8))
+  }
+  function toggle(id: string, el: Element) {
+    // The second half of a double tap.
+    const now = performance.now(), twice = last.id === id && now - last.at < 450; last = { id, at: now }; if (twice) return
+    const to = picked === id ? null : id
+    hold(el, 480, () => { if (to && picked === to) show(to) }, to ? slide(row(id)!, row(picked)) : 0)
+    picked = to
+  }
 </script>
-<ul bind:this={ul}>{#each runs as run (run.id)}<li><RunItem {world} {progress} {run} {photos} open={open === run.id} ontoggle={() => toggle(run.id)} /></li>{/each}</ul>
-<style>ul { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none } li:first-child { --r-start: 26px } li:last-child { --r-end: 26px }</style>
+<ul bind:this={ul}>{#each runs as run (run.id)}<li><RunItem {world} {progress} {run} {photos} open={picked === run.id} ontoggle={el => toggle(run.id, el)} /></li>{/each}</ul>
+<style>ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; margin: 0; padding: 0; list-style: none } li:first-child { --r-start: 26px } li:last-child { --r-end: 26px }</style>

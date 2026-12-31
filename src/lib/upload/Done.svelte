@@ -8,6 +8,7 @@
   import type { World } from '../data'
   import { progress } from '../progress'
   import type { Entry, Run } from '../types'
+  import { hold } from '../ui/hold'
   import CardButton from '../ui/CardButton.svelte'
   import Coming from '../ui/Coming.svelte'
   import { failed, forgetTaps, merged, unsaved } from './coming.svelte'
@@ -43,7 +44,7 @@
   const ready = (what: 'edit' | 'photos' | 'date', then: () => void) => { if (busy) return; pressed = what; delete trouble[id]; return gate.ready(then) }
   /** The button just pressed may be gone: keep the keyboard in this run. */
   async function land() { await tick(); if (document.activeElement === document.body) box?.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true }) }
-  async function close() { view = 'idle'; files = []; gate.view = 'open'; onclose?.(); await land(); box?.scrollIntoView({ block: 'center' }) }
+  async function close() { view = 'idle'; files = []; gate.view = 'open'; onclose?.(); await land(); box?.scrollIntoView({ block: 'nearest' }) }
 
   /** The parts of the run nobody has covered yet: all of it, the first time. */
   function left(): [number, number][] {
@@ -52,8 +53,8 @@
     return out
   }
   // Both show at once and send themselves. Only a password, or nowhere to send to, needs anything more.
-  function marked() { delete trouble[id]; mark(world, run, left()); land() }
-  function takeBack() { delete trouble[id]; if (slip) undo(slip); land() }
+  function marked() { hold(box); delete trouble[id]; mark(world, run, left()); land() }
+  function takeBack() { hold(box); delete trouble[id]; if (slip) undo(slip); land() }
   $effect(() => { if (post.shut && waiting(id) && view === 'idle') untrack(() => gate.ready(() => { flush() }).then(() => { if (gate.view === 'off') forgetRun(id) })) })
   /** Changes merge with whatever is there by then, so the copy already on this phone will do. */
   async function edit(which: string, add: File[] = []) {
@@ -112,7 +113,7 @@
   </div>
 </div>
 <style>
-  .mark { min-width: 0; width: 100% }
+  .mark { min-width: 0; width: 100%; scroll-margin-block: 14px }
   /* Straight on a line's colour, everything takes its two tones from the card. */
   :global(.on-line) .mark { --soft: var(--tint); --ink: var(--on-line); --page: var(--line); --muted: var(--on-line); --signal: var(--on-line); --unrun: var(--soft) }
   .came { margin-top: 1.3rem } .off { margin-top: .7rem; font-weight: 500 }

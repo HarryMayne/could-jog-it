@@ -22,7 +22,9 @@
   const back = draft, gate = back?.gate ?? new Gate(world), open = (p: { blob: Blob; w: number; h: number }) => ({ ...p, url: URL.createObjectURL(p.blob) })
   let name = $state(back?.name ?? ''), pic = $state.raw(back?.pic && open(back.pic)), crop = $state.raw<Box | undefined>(back?.crop), shot = $state(''), reading = $state(false), saving = $state(false), error = $state(back?.error ?? ''), field = $state<HTMLInputElement>(), box = $state<HTMLElement>(), gone = false
   // While someone types, the name and the buttons matter more than the photo above them.
-  const see = () => { if (box) reveal(box, field && (error || document.activeElement === field) ? field : box.querySelector('[role=alert]') ?? box) }
+  /** Said in the empty box itself, so nothing moves. */
+  const NAME = 'Type a name.'
+  const see = () => { if (!box) return; const said = box.querySelector('[role=alert]'); if (said) reveal(said, field ?? said); else reveal(box, field && document.activeElement === field ? field : box) }
   // The sheet makes room when the keyboard comes up; look again once it has.
   $effect(() => {
     const v = visualViewport; let wait = 0
@@ -49,7 +51,7 @@
   }
   async function save() {
     if (saving || reading || gate.busy) return
-    if (!who && !cleanName(name)) { error = 'Type a name.'; field?.focus(); return }
+    if (!who && !cleanName(name)) { error = NAME; name = ''; field?.focus({ preventScroll: true }); return }
     // Saving over somebody would swap their photo for this one.
     const there = who ? undefined : [...board(world.log, world.run).filter(f => f.saved).map(f => f.name), ...taken].find(n => sameName(n, cleanName(name)))
     if (there) { error = `${there} is already a member.`; field?.focus({ preventScroll: true }); await tick(); see(); return }
@@ -71,13 +73,14 @@
 <div class={["person", saving && !onsend && "away"]} bind:this={box} hidden={gate.view === 'locked'}>
   {#if saving && !onsend}<div class="face"><Portrait name={who?.name ?? cleanName(name)} photo={shot || undefined} busy /></div>{/if}
   {#if pic}{#key pic.url}<Crop src={pic.url} w={pic.w} h={pic.h} bind:crop />{/key}{:else if reading}<div class="wait"></div>{/if}
-  {#if !who}<input bind:this={field} bind:value={name} aria-label="Their first name" placeholder="First name" maxlength="40" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" readonly={saving} enterkeyhint="done" oninput={() => error = ''} onkeydown={e => { if (e.key === 'Enter') { e.preventDefault(); save() } }} />{/if}
-  {#if error || gate.error}<p role="alert">{error || gate.error}</p>{:else if gate.view === 'off'}<p role="status">Uploads are not set up yet.</p>{/if}
+  {#if !who}<input bind:this={field} bind:value={name} aria-label="Their first name" class={{ missing: error === NAME }} placeholder={error === NAME ? NAME : 'First name'} maxlength="40" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" readonly={saving} enterkeyhint="done" oninput={() => error = ''} onkeydown={e => { if (e.key === 'Enter') { e.preventDefault(); save() } }} />{/if}
   <div class="acts">
     {#if !who || pic || reading}<button type="button" class="btn full" disabled={saving || reading || !!gate.busy} onclick={save}>Save</button>{/if}
     <label class={["btn plain", (reading || saving) && "off"]}>{reading ? 'Reading' : pic ? 'Another photo' : who ? 'Choose photo' : 'Add photo'}<input class="sr" type="file" accept="image/*" disabled={reading || saving} onchange={e => { read(e.currentTarget.files?.[0]); e.currentTarget.value = '' }} /></label>
     <button type="button" class="btn plain" disabled={saving} onclick={onclose}>Cancel</button>
   </div>
+  <!-- Under the buttons, so they stay where they are. -->
+  {#if error === NAME}<p class="sr" role="alert">{NAME}</p>{:else if error || gate.error}<p role="alert">{error || gate.error}</p>{:else if gate.view === 'off'}<p role="status">Uploads are not set up yet.</p>{/if}
 </div>
 <style>
   .person:not([hidden]) { display: grid; gap: .8rem } .person > :global(.crop) { justify-self: center }
@@ -87,6 +90,6 @@
   .acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; border-radius: 26px; overflow: clip } .acts > * { min-height: 52px; padding-inline: .8rem; border-radius: 6px; white-space: nowrap } .acts > .full { grid-column: 1 / -1 }
   .acts > :is(:focus-visible, :focus-within) { outline: 3px solid var(--focus); outline-offset: -5px }
   .off { opacity: .45; cursor: default }
-  input:not(.sr) { width: 100%; min-height: 52px; padding: 0 1.2rem; border: 0; border-radius: 26px; background: var(--soft); color: var(--ink); font-size: 1.0625rem } ::placeholder { color: var(--muted); opacity: 1 }
+  input:not(.sr) { width: 100%; min-height: 52px; padding: 0 1.2rem; border: 0; border-radius: 26px; background: var(--soft); color: var(--ink); font-size: 1.0625rem } ::placeholder { color: var(--muted); opacity: 1 } .missing::placeholder { color: var(--signal); font-weight: 600 }
   label { position: relative } p { font-weight: 600 } [role='alert'] { color: var(--signal) }
 </style>

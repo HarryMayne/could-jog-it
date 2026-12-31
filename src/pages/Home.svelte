@@ -15,6 +15,7 @@
   import { came, go, leave } from '../lib/router.svelte'
   import DemoBar from '../lib/ui/DemoBar.svelte'
   import Front from '../lib/ui/Front.svelte'
+  import { hold } from '../lib/ui/hold'
   import Guests from '../lib/ui/Guests.svelte'
   import { runName } from '../lib/ui/helpers'
   import TubeMap from '../lib/map/TubeMap.svelte'
@@ -71,6 +72,8 @@
   }
   // Close steps back through the browser's history when it can, so its Back button does not open the same thing again.
   const closing = (e: MouseEvent) => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !(run || station)) return; if ((e.target as Element).closest('a')?.getAttribute('href') === back) { e.preventDefault(); leave(back) } }
+  /** Choosing somebody can add a line further up. */
+  const steadily = (e: MouseEvent) => { const el = (e.target as Element).closest('.people [aria-pressed]'); if (el) hold(el) }
   const still = () => { if (scrollY) scrollTo(0, 0) }
   $effect(still)
   const esc = (e: KeyboardEvent) => { if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return; if (run || station) leave(back); else picked = null }
@@ -84,7 +87,7 @@
     <Sheet bind:stop bind:inset bind:scroller label={SITE.name}>
       {#snippet top()}<Top at={page} onagain={() => { picked = null; if (stop === 'peek') stop = 'half'; scroller?.scrollTo(0, 0) }} />{/snippet}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-      <div class="pad" onclickcapture={closing}>
+      <div class="pad" onclickcapture={e => { closing(e); steadily(e) }}>
         {#if logs.at !== 'ready'}<NoLog />
         {:else if run}{#key run.id}<RunPanel {world} progress={p} {run} {back} inviting={query.has('invite')} />{/key}
         {:else if station}{#key station.id}<StationPanel {world} progress={p} {station} {back} bind:picked />{/key}
@@ -103,8 +106,8 @@
   .app { position: absolute; inset: 0 0 auto; height: calc(100dvh + var(--under)); padding-bottom: var(--under); display: flex; flex-direction: column; overflow: clip; touch-action: pan-x pan-y }
   .stage { position: relative; flex: 1; min-height: 0 } .map { position: absolute; inset: 0; z-index: 0; overflow: clip }
   .pad { padding: .2rem 1rem 1.2rem } .pad > h1 { margin: 2rem 0 1.2rem; font-size: 2rem }
-  .views { position: absolute; z-index: 1; top: 16px; right: 16px; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 99px; background: var(--page); box-shadow: 0 2px 14px rgb(18 19 23 / .17) }
-  .views button { position: relative; z-index: 1; min-height: 44px; padding: 0 1.2rem; border: 0; border-radius: 99px; background: none; font-weight: 600; white-space: nowrap; cursor: pointer; transition: color .3s } .views button[aria-pressed=true] { color: var(--page) }
+  .views { position: absolute; z-index: 1; top: 16px; right: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: calc(100% - 20px); padding: 4px; border-radius: 99px; background: var(--page); box-shadow: 0 2px 14px rgb(18 19 23 / .17) }
+  .views button { position: relative; z-index: 1; min-height: 44px; padding: 0 min(1.2rem, 5.5vw); border: 0; border-radius: 99px; background: none; font-weight: 600; line-height: 1.1; cursor: pointer; transition: color .3s } .views button[aria-pressed=true] { color: var(--page) }
   .views i { position: absolute; inset: 4px 50% 4px 4px; border-radius: 99px; background: var(--ink); transition: translate .55s var(--spring) } .views button:nth-child(2)[aria-pressed=true] ~ i { translate: 100% }
   @media (min-width: 760px) { .views { background: light-dark(var(--page), var(--soft)) } }
   @media (max-width: 759px) { .pad { padding-inline: .8rem } .views { top: 10px; right: 10px } }

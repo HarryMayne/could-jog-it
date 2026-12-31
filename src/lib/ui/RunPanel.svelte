@@ -25,7 +25,7 @@
     <h1 tabindex="-1">{runName(world, run)}</h1>
     <p>Run {run.order}, {lineName(line)}, {runKm(world, run)} km, {run.stations.length} stations</p>
     {#each entries as e (e.id)}<p><b>{longDate(e.date)}</b>{e.km || e.minutes ? `, ${[e.km && `${n1(e.km)} km`, e.minutes && `${e.km ? 'in ' : ''}${duration(e.minutes)}`].filter(Boolean).join(' ')}` : ''}{#if e.done.length && !e.done.some(([a, b]) => isWhole(run, a, b))}, {list(e.done.map(([a, b]) => stretch(world, run, a, b)))}{/if}{#if e.guests.length}, with {list(e.guests.map(g => isWhole(run, g.from, g.to) ? g.name : `${g.name} from ${stretch(world, run, g.from, g.to)}`))}{/if}</p>{/each}
-    {#if next}<p>Planned for <b>{longDate(next)}</b></p>{/if}
+    {#if next}<p>Planned for <b>{longDate(next)}</b></p>{:else if !entries.length}<!-- Room for its date, so marking it as done moves nothing. --><p aria-hidden="true">&nbsp;</p>{/if}
   </header>
   <div class="mark"><Done {world} {run} /></div>
   {#await geo then g}{#if g}<div class="row do"><Gpx id={run.id} /></div>{/if}{/await}
@@ -45,14 +45,14 @@
 {#if open !== null}<Viewer {world} shots={pics} start={open} onclose={() => open = null} />{/if}
 <style>
   header { padding: 1rem 1.2rem 1.4rem 1.4rem; border-radius: 28px; background: var(--line); color: var(--on-line) }
-  .ends { display: flex; justify-content: space-between; gap: .5rem; margin-left: -.35rem }
+  .ends { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; margin-left: -.35rem }
   h1 { margin: 1.4rem 0 .6rem; font-size: clamp(1.9rem, 8.4vw, 2.5rem); line-height: 1; letter-spacing: -.03em; font-weight: 680; overflow-wrap: break-word } h1:focus { outline: none }
   header p { overflow-wrap: anywhere } header p + p { margin-top: .25rem } .note { margin-top: 1.2rem; font-size: 1.3rem; line-height: 1.25 } .mark { margin-top: .8rem } .do { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .5rem } .do > :global(.btn) { min-width: 0; padding-inline: .3rem } .do > :global(:only-child) { grid-column: 1 / -1 } .who { margin-top: 1.4rem }
   ol { list-style: none; margin: 1.4rem 0 1.8rem; padding: 0 }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem .7rem } .grid span { display: block; margin-top: .4rem; line-height: 1.25 }
   .grid :global(img), .grid :global(.broken) { aspect-ratio: 1; border-radius: 22px }
   .stops li { position: relative; padding-left: 40px }
-  .stops li::before { content: ''; position: absolute; left: 8px; top: 50%; height: 100%; width: 8px; background: color-mix(in oklab, var(--line) 34%, var(--page)) } .stops .on::before { background: var(--line) } .stops li:last-child::before { display: none }
+  .stops li::before { content: ''; position: absolute; left: 8px; top: 50%; height: 100%; width: 8px; background: var(--unrun); background: color-mix(in oklab, var(--line) 34%, var(--page)) } .stops .on::before { background: var(--line) } .stops li:last-child::before { display: none }
   .stops li::after { content: ''; position: absolute; left: 0; top: 50%; width: 24px; height: 24px; margin-top: -12px; border: 5px solid var(--ink); border-radius: 50%; background: var(--page) } .stops .been::after { background: var(--line) }
   .stops a { display: flex; align-items: center; min-height: 46px; color: inherit; font-size: 1.15rem; font-weight: 500; line-height: 1.15; text-decoration: none }
   .route { margin-top: .8rem; border-radius: 24px; overflow: hidden; background: var(--soft) }

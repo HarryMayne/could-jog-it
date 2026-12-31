@@ -1,6 +1,7 @@
 <script module lang="ts">
-  /** For something new under the button just pressed: bring it up if the sheet is cutting it off. */
-  export const seen = (el: Element) => { if (el.getBoundingClientRect().bottom > innerHeight - 12) el.scrollIntoView({ block: 'center' }) }
+  import { letGo } from '../ui/hold'
+  /** For something new under the button just pressed: if the sheet is cutting it off, bring up just enough to read it. */
+  export const seen = (el: Element) => { if (el.getBoundingClientRect().bottom > innerHeight - 12) { letGo(); el.scrollIntoView({ block: 'nearest' }) } }
 </script>
 <script lang="ts">
   import type { Vault } from './vault'
