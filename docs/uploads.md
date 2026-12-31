@@ -25,6 +25,8 @@ node tools/set-password.mjs open
 ```
 No password: the site opens the token by itself. **Anyone who finds the site can then add, change or delete runs, people and photos**, and can dig the token out and use it on the photo repo. To add a password later, make a new token, run the script without `open`, commit `vault.json`, and delete the old token on GitHub.
 
+When someone changes their photo, the old one stays in the photo repo until the next change. Removing them deletes both.
+
 ## 3. Switch it on
 ```
 git add public/data/vault.json

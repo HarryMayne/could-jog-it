@@ -1,5 +1,5 @@
 // The way to the photo repo, shared by everything that edits: asks for the password only if this device does not have it.
-import { isDemo, type World } from '../data'
+import { isDemo, keepLog, keepPhoto, type World } from '../data'
 import type { FakeGitHub } from './fake'
 import { PhotoRepo, UploadError } from './github'
 import { cleanLog, putPerson, type RawLog } from './log'
@@ -15,6 +15,8 @@ export class Gate {
   demo = isDemo()
   private world: World
   constructor(world: World) { this.world = world }
+
+  private real(token: string) { const r = new PhotoRepo(token); r.saved = (path, b) => { keepPhoto(path, new Uint8Array(b)) }; return r }
 
   async ready(then: () => void) {
     if (this.busy) return
@@ -32,13 +34,13 @@ export class Gate {
           this.vault = v
           const t = recall(v) ?? (v.open ? await signIn(v, v.open, true) : null)
           if (!t) { this.view = 'locked'; return }
-          this.repo = new PhotoRepo(t)
+          this.repo = this.real(t)
         }
       } catch (e) { this.error = say(e); return } finally { this.busy = '' }
     }
     then()
   }
-  unlocked = (token: string) => { this.repo = new PhotoRepo(token); this.view = 'open'; this.notice = this.error = ''; this.next() }
+  unlocked = (token: string) => { this.repo = this.real(token); this.view = 'open'; this.notice = this.error = ''; this.next() }
   /** A dead key logs this device out, and asks for the password again. */
   problem = (e: unknown) => {
     if (this.demo || !(e instanceof UploadError) || e.kind !== 'token') return
@@ -47,8 +49,9 @@ export class Gate {
     this.notice = e.message
     if (this.vault) this.view = 'locked'; else loadVault().then(v => { if (v) { this.vault = v; this.view = 'locked' } }).catch(() => {})
   }
-  /** Show it straight away on this device: the public copy lags by up to five minutes. */
+  /** Show it straight away on this device, and after a reload: the public copy lags by up to five minutes. */
   show = (raw: RawLog) => {
+    if (!this.demo) keepLog(raw)
     const log = cleanLog(raw, this.world.net), here = (src: string) => this.fake?.dataUrl(src) ?? src
     this.world.log = { ...log, entries: log.entries.map(e => ({ ...e, photos: e.photos.map(p => ({ ...p, src: here(p.src) })) })), ...(log.people && { people: log.people.map(p => p.photo ? { ...p, photo: here(p.photo) } : p) }) }
   }

@@ -1,7 +1,8 @@
 import { DATA_BASE } from './config'
 import type { Log, Network, RouteInfo, Run, Station, Line } from './types'
+import { cleanLog, revOf } from './upload/log'
 export const isDemo = () => new URLSearchParams(location.search).has('demo')
-const get = async <T>(u: string): Promise<T> => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json() }
+const get = async <T>(u: string, init?: RequestInit): Promise<T> => { const r = await fetch(u, init); if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json() }
 export const EMPTY: Log = { version: 1, entries: [], planned: [{ runId: 'waterloo-city-waterloo-bank', date: '2027-01-02' }] }
 export interface World {
   net: Network; log: Log; routes: Record<string, RouteInfo>
@@ -9,23 +10,67 @@ export interface World {
   logError?: string
 }
 // The log comes from another site and can take seconds, so the last one seen on this device shows first.
-const SEEN = 'could-jog-it.log'
-const seen = (): Log | undefined => { try { const l = JSON.parse(localStorage.getItem(SEEN)!) as Log; return l?.version === 1 && Array.isArray(l.entries) && Array.isArray(l.planned) ? l : undefined } catch { return undefined } }
+// It is kept as it was stored: anybody can edit it, so it is cleaned every time it is read.
+const SEEN = 'could-jog-it.log', PHOTOS = 'could-jog-it.photos', MINUTE = 60_000
+interface Seen { at: number; log: unknown }
+const isLog = (l: any) => l?.version === 1 && Array.isArray(l.entries)
+let newest: Seen | undefined
+function seen(): Seen | undefined {
+  try { const x = JSON.parse(localStorage.getItem(SEEN)!); return isLog(x) ? { at: 0, log: x } : isLog(x?.log) ? { at: Number(x.at) || 0, log: x.log } : undefined } catch { return undefined }
+}
+/** The log as it now is on the branch. The public copy can be five minutes behind it, even after a reload. */
+export function keepLog(log: unknown) {
+  newest = { at: Date.now(), log }
+  try { localStorage.setItem(SEEN, JSON.stringify(newest)) } catch { /* private window, or full */ }
+}
+/** Keep what the public copy says, unless it is older than what this device has. After a quarter of an hour it is not lag: somebody has put an old log back. */
+function take(log: unknown): boolean {
+  if (!isLog(log)) throw new Error('log.json is damaged')
+  const mine = [newest, seen()].filter(s => !!s).sort((a, b) => revOf(b.log) - revOf(a.log))[0]
+  if (mine && revOf(log) < revOf(mine.log) && Math.abs(Date.now() - mine.at) < 15 * MINUTE) return false
+  keepLog(log); return true
+}
+
+/** Photos just sent from this device, by path, until the public copy has them. A path is never used for a second photo. */
+const near = new Map<string, string>()
+const hold = (src: string, b: BlobPart) => near.set(src, URL.createObjectURL(new Blob([b], { type: 'image/jpeg' })))
+export async function keepPhoto(src: string, bytes: Uint8Array<ArrayBuffer>) {
+  hold(src, bytes)
+  try { await (await caches.open(PHOTOS)).put(DATA_BASE + src, new Response(bytes, { headers: { 'x-at': String(Date.now()) } })) } catch { /* storage blocked: only until a reload */ }
+}
+async function keptPhotos() {
+  try {
+    if (!await caches.has(PHOTOS)) return
+    const c = await caches.open(PHOTOS)
+    await Promise.all((await c.keys()).map(async k => {
+      const r = await c.match(k)
+      if (!r || !(Math.abs(Date.now() - Number(r.headers.get('x-at'))) < 60 * MINUTE)) return c.delete(k)
+      hold(k.url.slice(DATA_BASE.length), await r.arrayBuffer())
+    }))
+  } catch { /* storage blocked */ }
+}
+const after = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
+
 /** `onfresh` runs if the log has changed since this device last saw it. */
 export async function loadWorld(onfresh: (log: Log) => void = () => {}): Promise<World> {
   let logError: string | undefined
-  const old = isDemo() ? undefined : seen()
-  const fresh = get<Log>(isDemo() ? 'data/demo-log.json' : DATA_BASE + 'log.json').then(l => { if (!isDemo()) try { localStorage.setItem(SEEN, JSON.stringify(l)) } catch { /* private window */ } return l })
-  if (old) fresh.then(l => { if (JSON.stringify(l) !== JSON.stringify(old)) onfresh(l) }, () => {})
+  const demo = isDemo(), old = demo ? undefined : newest = seen(), network = get<Network>('data/network.json')
+  /** Nothing if the public copy is older than what is already showing. */
+  const fresh = get<unknown>(demo ? 'data/demo-log.json' : DATA_BASE + 'log.json', demo ? undefined : { cache: 'no-cache' })
+    .then(async l => demo || take(l) ? cleanLog(l, await network) : undefined)
+  const shown = old && network.then(net => cleanLog(old.log, net))
+  if (shown) Promise.all([fresh, shown]).then(([l, was]) => { if (l && JSON.stringify(l) !== JSON.stringify(was)) onfresh(l) }, () => {})
   // On a first visit do not hold the map back for a slow log: it fills in when it arrives.
-  const wait = old || isDemo() ? new Promise<never>(() => {}) : new Promise<Log>(r => setTimeout(() => { r(EMPTY); fresh.then(onfresh, () => {}) }, 1200))
+  const first = shown ?? Promise.race([fresh.then(l => l ?? EMPTY, e => { logError = String(e); return EMPTY }), ...demo ? [] : [after(1200).then(() => EMPTY)]])
+    .then(l => { if (l === EMPTY) fresh.then(l => { if (l) onfresh(l) }, () => {}); return l })
   const [net, routes, log] = await Promise.all([
-    get<Network>('data/network.json'),
+    network,
     get<Record<string, RouteInfo>>('data/routes.json').catch(() => ({})),
-    old ?? Promise.race([fresh.catch(e => { logError = String(e); return EMPTY }), wait]),
+    first,
+    demo ? undefined : Promise.race([keptPhotos(), after(1000)]),
   ])
   const by = <T extends { id: string }>(a: T[]) => new Map(a.map(x => [x.id, x]))
   return { net, routes, log, station: by(net.stations), line: by(net.lines), run: by(net.runs), logError }
 }
 /** Photo paths in the log are relative to the data repo, except in the demo. */
-export const photoUrl = (src: string) => /^(https?:|data:|demo\/)/.test(src) ? src : DATA_BASE + src
+export const photoUrl = (src: string) => near.get(src) ?? (/^(data:image\/|demo\/)/.test(src) ? src : DATA_BASE + src)

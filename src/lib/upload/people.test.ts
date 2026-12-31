@@ -18,8 +18,8 @@ test('an old log loads, with the starting names and anyone a run names', () => {
 test('add, change the photo, take the photo off, remove', () => {
   let c = putPerson(parseRaw(JSON.stringify(old)), { name: ' Sam ' }, 'aa'); expect(c.files).toEqual([{ path: 'people/sam-aa.jpg', key: 'face' }]); expect(c.log.people).toHaveLength(GUESTS.length + 1)
   const again = putPerson(c.log, { name: 'Sam' }, 'aa'); expect(again.log).toEqual(c.log); expect(again.remove).toEqual([])
-  c = putPerson(c.log, { name: 'sam' }, 'bb'); expect(c.remove).toEqual(['people/sam-aa.jpg']); expect(c.log.people).toHaveLength(GUESTS.length + 1)
-  const off = dropPerson(c.log, 'Sam', true); expect(off.remove).toEqual(['people/sam-bb.jpg']); expect(off.log.people as object[]).toContainEqual({ id: 'sam', name: 'Sam' })
+  c = putPerson(c.log, { name: 'sam' }, 'bb'); expect(c.remove).toEqual([]); expect(putPerson(c.log, { name: 'Sam' }, 'cc').remove).toEqual(['people/sam-aa.jpg']); expect(c.log.people).toHaveLength(GUESTS.length + 1)
+  const off = dropPerson(c.log, 'Sam', true); expect(off.remove).toEqual(['people/sam-bb.jpg', 'people/sam-aa.jpg']); expect(off.log.people as object[]).toContainEqual({ id: 'sam', name: 'Sam' })
   expect(board(cleanLog(dropPerson(c.log, 'Sam', false).log, net), runs).find(f => f.name === 'Sam')!.did).toHaveLength(1)
   const host = putPerson(c.log, { name: 'Hal', host: true }, 'cc'); expect(board(cleanLog(host.log, net), runs)[1]).toMatchObject({ name: 'Hal', host: true, photo: 'people/hal-cc.jpg' })
 })
@@ -27,13 +27,19 @@ test('two names with the same letters get different ids, and junk is dropped', (
   const a = putPerson(putPerson(parseRaw(null), { name: 'Zoe' }).log, { name: 'Zoe!' }).log.people as { id: string }[]; expect(new Set(a.map(p => p.id)).size).toBe(a.length)
   const log = cleanLog({ ...old, people: [null, { id: 'x', name: 'X', photo: 'https://elsewhere/x.jpg' }, { id: '../y', name: 'Y' }, { id: 'z', name: 'x' }] }, net) as Log; expect(log.people).toEqual([{ id: 'x', name: 'X' }])
 })
-test('a photo reaches the repo and the old one leaves it', async () => {
+test('a photo reaches the repo, and the one before stays until the next', async () => {
   const gh = new FakeGitHub(); gh.push({ 'log.json': JSON.stringify(old) }); const repo = new PhotoRepo('t', gh.fetch), add = (h: string) => repo.commit({ message: 'x', plan: r => putPerson(r, { name: 'Sam' }, h), photos: [{ key: 'face', bytes: () => new Uint8Array([1, 2]) }] })
-  await add('aa'); await add('bb'); expect(Object.keys(gh.files()).sort()).toEqual(['log.json', 'people/sam-bb.jpg']); expect(gh.log().entries).toEqual(old.entries)
+  await add('aa'); await add('bb'); expect(Object.keys(gh.files()).sort()).toEqual(['log.json', 'people/sam-aa.jpg', 'people/sam-bb.jpg'])
+  await add('cc'); expect(Object.keys(gh.files()).sort()).toEqual(['log.json', 'people/sam-bb.jpg', 'people/sam-cc.jpg'])
+  await repo.commit({ message: 'x', plan: r => dropPerson(r, 'Sam', false) }); expect(Object.keys(gh.files())).toEqual(['log.json']); await add('dd'); expect(gh.log().entries).toEqual(old.entries)
 })
 test('keeps who is coming when only the date of a plan changes', () => {
   const at = (raw: any) => (raw.log as any).planned
   const a = setPlan({ version: 1, entries: [], planned: [] }, run.id, '2027-01-02', ['Dom']); expect(at(a)).toEqual([{ runId: run.id, date: '2027-01-02', guests: ['Dom'] }])
   const b = setPlan(a.log as any, run.id, '2027-01-09'); expect(at(b)).toEqual([{ runId: run.id, date: '2027-01-09', guests: ['Dom'] }])
   expect(at(setPlan(b.log as any, run.id, '2027-01-09', []))).toEqual([{ runId: run.id, date: '2027-01-09' }])
+})
+test('two phones add the same name at once: one person', async () => {
+  const gh = new FakeGitHub(); gh.push({ 'log.json': JSON.stringify(old) }); const add = (name: string) => new PhotoRepo('t', gh.fetch, async () => {}).commit({ message: 'x', plan: r => putPerson(r, { name }) })
+  await Promise.all([add('Zed'), add(' zed'), add('Jose\u0301'), add('Jos\u00e9')]); expect(gh.log().people.map((p: any) => p.name.toLowerCase()).filter((n: string) => /zed|jos/.test(n)).sort()).toEqual(['jos\u00e9', 'zed'])
 })

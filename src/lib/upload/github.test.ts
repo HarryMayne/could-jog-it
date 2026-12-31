@@ -3,7 +3,7 @@ import network from '../../../public/data/network.json'
 import type { Entry, Network } from '../types'
 import { FakeGitHub } from './fake'
 import { PhotoRepo, saveEntry, UploadError, type Progress } from './github'
-import { cleanLog, EntryGone, removeEntry, setPlan, type DraftEntry } from './log'
+import { cleanLog, EntryGone, putEntry, removeEntry, revOf, setPlan, type DraftEntry } from './log'
 const net = network as unknown as Network, runs = new Map(net.runs.map(r => [r.id, r]))
 const RUN = 'waterloo-city-waterloo-bank', LOG0 = JSON.stringify({ version: 1, entries: [], planned: [] })
 const entry = (id: string, over: Partial<DraftEntry> = {}): DraftEntry => ({ id, runId: RUN, date: '2027-01-02', done: [[0, 1]], guests: [], photos: [], ...over })
@@ -115,4 +115,68 @@ test('hostile log entries are dropped or cleaned', () => {
   expect(l.entries[1]).toMatchObject({ done: [[0, 1]], guests: [], photos: [{ src: 'photos/p/1.jpg' }] }); expect(l.entries[1].km).toBeUndefined()
   expect(l.entries[1].photos[0].station).toBeUndefined(); expect(l.planned).toHaveLength(1)
   expect(cleanLog('nonsense', net).entries).toEqual([])
+})
+
+// Failures a real Saturday could bring
+const reply = (status: number, message: string, headers: Record<string, string> = {}) => new Response(JSON.stringify({ message }), { status, headers })
+test('every save counts up, and saving nothing new does not', async () => {
+  const gh = start(); expect((await save(gh, entry('a', { note: 'x' }))).rev).toBe(1); const r = await save(gh, entry('b', { date: '2027-01-09' })); expect(r.rev).toBe(2); expect(gh.log().rev).toBe(2)
+  const base = clean(gh, 'a'), n = gh.commits.size; expect((await save(gh, base, base)).rev).toBe(2); expect(gh.commits.size).toBe(n)
+  expect(revOf({ rev: 'x' })).toBe(0); expect(revOf({ rev: 1e300 })).toBe(0); expect(revOf(null)).toBe(0)
+})
+test('page dies after sending the save: the draft knows, and trying again changes nothing', async () => {
+  const gh = start(); await save(gh, entry('a')); const base = clean(gh, 'a'), progress: Progress = { blobs: {} }; let draft = ''
+  const e = { ...base, photos: [photo('p1'), photo('p2')] }, args = { entry: e, base, runs, message: 'm', bytes: (k: string) => new TextEncoder().encode(k) }
+  await saveEntry(repoFor(gh), { ...args, progress, onprogress: () => { draft = JSON.stringify(progress) } })
+  expect(JSON.parse(draft).attempt.sha).toBe(gh.main)
+  await saveEntry(repoFor(gh), { ...args, progress: JSON.parse(draft) }); expect(clean(gh, 'a').photos).toHaveLength(2)
+})
+test('a save we lost track of altogether still does not double the photos', async () => {
+  const gh = start(); await save(gh, entry('a')); const base = clean(gh, 'a'), e = { ...base, photos: [photo('p1'), photo('p2')] }
+  await save(gh, e, base, { blobs: {} }); await save(gh, { ...e, photos: [photo('p1', { caption: 'hi' }), photo('p2'), photo('p3')] }, base, { blobs: {} })
+  expect(clean(gh, 'a').photos.map(p => [text(gh.read(p.src)), p.caption])).toEqual([['p1', 'hi'], ['p2', undefined], ['p3', undefined]])
+})
+test('GitHub in trouble while we ask whether a save landed: not taken as a no', async () => {
+  const gh = start(); gh.before = (_, p) => p.startsWith('/compare') ? reply(502, 'Bad gateway') : undefined
+  await expect(repoFor(gh).landed('c1')).rejects.toThrow('502')
+})
+test('both tap Mark as done: one run', async () => {
+  const gh = start(); await Promise.all([save(gh, entry('harry')), save(gh, entry('hal'))]); expect(gh.log().entries).toHaveLength(1)
+  await save(gh, entry('later', { date: '2027-01-03' })); await save(gh, entry('more', { photos: [photo('p')] })); expect(gh.log().entries).toHaveLength(3)
+})
+test('a number is never used for a second photo', async () => {
+  const gh = start(); await save(gh, entry('a', { photos: [photo('1'), photo('2')] })); let base = clean(gh, 'a')
+  await save(gh, { ...base, photos: [base.photos[0]] }, base); base = clean(gh, 'a')
+  await save(gh, { ...base, photos: [...base.photos, photo('3')] }, base); expect(clean(gh, 'a').photos.map(p => p.src)).toEqual(['photos/a/1.jpg', 'photos/a/3.jpg'])
+})
+test('two phones add the same guest over different stretches: one guest', () => {
+  const raw = { version: 1 as const, planned: [], entries: [entry('a')] }, base = cleanLog(raw, net).entries[0], VIC = 'victoria-brixton-walthamstow-central'
+  const wide = { ...raw, entries: [{ ...base, runId: VIC, done: [[0, 5]], guests: [{ name: 'Sam', from: 0, to: 5 }] }] }, b = { ...base, runId: VIC, done: [[0, 5]] as [number, number][] }
+  expect(putEntry(wide, { ...b, guests: [{ name: 'sam ', from: 1, to: 2 }] }, b, runs).entry!.guests).toEqual([{ name: 'sam ', from: 1, to: 2 }])
+})
+test('25 photos on a signal that drops one request in four', async () => {
+  const gh = start(), progress: Progress = { blobs: {} }, keys = Array.from({ length: 25 }, (_, i) => `photo ${i}`); let n = 0, tries = 0
+  gh.before = () => { if (++n % 4 === 0) throw new TypeError('Load failed') }; gh.after = () => { if (n % 7 === 0) throw new TypeError('Load failed') }
+  for (; tries < 9; tries++) try { await save(gh, entry('a', { photos: keys.map(k => photo(k)) }), null, progress); break } catch (e) { expect(e).toMatchObject({ kind: 'offline' }) }
+  expect(tries).toBeLessThan(9); gh.before = gh.after = undefined
+  expect(gh.log().entries).toHaveLength(1); expect(clean(gh, 'a').photos.map(p => text(gh.read(p.src)))).toEqual(keys)
+})
+test('photos sent are handed over to show at once, also when the reply is lost', async () => {
+  const gh = start(), got = new Map<string, string>(), repo = repoFor(gh); repo.saved = (p, b) => got.set(p, text(b)!); let lose = true
+  gh.after = m => { if (m === 'PATCH' && lose) { lose = false; throw new TypeError('gone') } }
+  await saveEntry(repo, { entry: entry('a', { photos: [photo('p1')] }), base: null, runs, progress: { blobs: {} }, message: 'm', bytes: k => new TextEncoder().encode(k) })
+  expect([...got]).toEqual([['photos/a/1.jpg', 'p1']])
+})
+test('rate limits: a short wait is waited out, a long one says how long', async () => {
+  const gh = start(), waits: number[] = [], repo = new PhotoRepo('t', gh.fetch, async ms => { waits.push(ms) }); let n = 0
+  gh.before = () => n++ ? undefined : reply(403, 'You have exceeded a secondary rate limit', { 'retry-after': '30' }); await repo.readLog(); expect(waits).toEqual([30_000])
+  gh.before = () => reply(403, 'API rate limit exceeded', { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Date.now() / 1000 + 1190) }); await expect(repo.readLog()).rejects.toThrow('20 minutes'); expect(waits).toHaveLength(1)
+})
+test('a silly log is cut down to size and has nothing in it twice', () => {
+  const g = (name: unknown) => ({ name, from: 0, to: 1 }), pic = { src: 'photos/a/1.jpg', w: 1, h: 20000 }, html = '<img src=x onerror=alert(1)>'
+  const l = cleanLog({ version: 1, entries: Array.from({ length: 3000 }, (_, i) => ({ ...entry('e' + i), note: 'x'.repeat(1e4), guests: [g('Sam'), g(' sam'), g('\u200b'), g('\ud800'), ...Array.from({ length: 90 }, (_, k) => g(`${i} ${k}`))], photos: [pic, pic] })),
+    planned: [{ runId: RUN, date: '2027-01-02', guests: ['Harry', 'Dom', 'dom', html, 'y'.repeat(1e6), 7] }, { runId: RUN, date: '2027-01-03' }] }, net)
+  expect(l.entries).toHaveLength(1000); expect(l.entries[0]).toMatchObject({ photos: [{ src: 'photos/a/1.jpg', w: 4, h: 3 }] }); expect(l.entries.flatMap(e => e.photos)).toHaveLength(1)   // pages list photos by path, over every run
+  expect(l.entries[0].note).toHaveLength(2000); expect(l.entries[0].guests.map(x => x.name).slice(0, 2)).toEqual(['Sam', '0 0']); expect(l.entries.flatMap(e => e.guests)).toHaveLength(2000)
+  expect(l.planned).toEqual([{ runId: RUN, date: '2027-01-02', guests: ['Dom', html, 'y'.repeat(40)] }])   // HTML is only text: Svelte escapes it
 })

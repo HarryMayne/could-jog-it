@@ -13,7 +13,8 @@ export class FakeGitHub {
   slow = 0
   private n = 0
   private id = (k: string) => k + String(++this.n).padStart(8, '0')
-  private blob(b: Uint8Array) { const s = this.id('b'); this.blobs.set(s, b); return s }
+  /** Named after what is in it, as Git does. */
+  private blob(b: Uint8Array) { let h = 7, g = 11; for (const x of b) { h = Math.imul(h ^ x, 16777619); g = Math.imul(g + x, 1540483477) ^ g >>> 13 } const s = `b${(h >>> 0).toString(16)}-${(g >>> 0).toString(16)}-${b.length}`; this.blobs.set(s, b); return s }
   /** Straight to the branch, as somebody else would. */
   push(files: Record<string, string | null>, message = 'someone else') {
     const t: Tree = { ...(this.main ? this.trees.get(this.commits.get(this.main)!.tree) : {}) }
@@ -60,7 +61,7 @@ export class FakeGitHub {
         else if (!this.blobs.has(f.sha)) return no(422, `tree.sha ${f.sha} is not a valid blob`)
         else t[f.path] = f.sha
       }
-      const s = this.id('t'); this.trees.set(s, t); return ok({ sha: s }, 201)
+      const old = [...this.trees].find(([, x]) => JSON.stringify(Object.entries(x).sort()) === JSON.stringify(Object.entries(t).sort()))?.[0], s = old ?? this.id('t'); this.trees.set(s, t); return ok({ sha: s }, 201)
     }
     if (method === 'POST' && p === '/git/commits') { const s = this.id('c'); this.commits.set(s, { tree: b.tree, parent: b.parents[0], message: b.message }); return ok({ sha: s }, 201) }
     if (method === 'PATCH' && p === '/git/refs/heads/main') { if (!this.has(b.sha, this.main!)) return no(422, 'Update is not a fast forward'); this.main = b.sha; return ok({ object: { sha: b.sha } }) }

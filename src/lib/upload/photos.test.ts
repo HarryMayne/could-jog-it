@@ -23,6 +23,9 @@ test('exif is read, then every trace is stripped', () => {
   expect(metadataBlocks(j).map(m => m.marker)).toEqual([0xe1, 0xe1, 0xfe])
   const s = stripMetadata(j); expect(s).toEqual(TOY); expect(metadataBlocks(s)).toEqual([]); expect(readExif(s)).toEqual({})
 })
+test('a JPEG we cannot follow to its picture is refused, not passed as clean', () => {
+  expect(() => metadataBlocks(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 4, 1, 2, 0x45, 0x78, 0x69, 0x66]))).toThrow('whole'); expect(() => metadataBlocks(new Uint8Array([1, 2, 3]))).toThrow('Not a JPEG')
+})
 test('junk never throws', () => { for (let i = 0; i < 300; i++) { const j = withExif(TOY, { lat: 1, lon: 1, time: '2027:01:02 10:11:12' }); for (let k = 0; k < 20; k++) j[10 + Math.floor(Math.random() * 300)] = Math.random() * 256; readExif(j) } expect(readExif(new Uint8Array())).toEqual({}) })
 
 const VIC = stops('victoria-brixton-walthamstow-central'), at = (i: number, t: number, s = VIC): Exif => ({ lat: s[i].lat + 0.001, lon: s[i].lon, time: t })

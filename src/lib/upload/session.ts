@@ -4,7 +4,8 @@ const KEY = 'could-jog-it:upload'
 let token: string | null = null
 /** null means there is no vault.json yet: uploads have not been switched on. */
 export async function loadVault(): Promise<Vault | null> {
-  const r = await fetch('data/vault.json', { cache: 'no-cache' })
+  const load = () => fetch('data/vault.json', { cache: 'no-cache', signal: AbortSignal.timeout(20_000) })
+  const r = await load().catch(() => load()).catch(() => { throw new Error('No signal. Try again.') })
   if (r.status === 404) return null
   if (!r.ok) throw new Error(`The upload settings did not load (${r.status}).`)
   // The dev server answers a missing file with the home page, so look before parsing.
