@@ -1,4 +1,4 @@
-{"title": "South Bank to Harrow", "blurb": "", "highlights": [], "warnings": [],
+{"title": "South Bank to Harrow", "blurb": "Over the Thames and through Soho to Regent's Park and Little Venice, then along the canal and through Northwick Park to Harrow.", "highlights": ["Golden Jubilee Bridge", "Regent's Park", "Little Venice", "Grand Union Canal", "Northwick Park"], "warnings": ["Paddington Recreation Ground (about km 12) opens at 7am and shuts around dusk, 4.30pm in midwinter."],
 "points":[
 ["s", "elephant-and-castle"],
 ["v", 51.49381, -0.10496, "Brook Drive"],
@@ -24,6 +24,7 @@
 ["v", 51.51832, -0.17455, "Paddington Basin"],
 ["s", "paddington", 51.5178, -0.1762],
 ["v", 51.521, -0.183, "Little Venice"],
+["v", 51.52137, -0.18363, "Blomfield Road"],
 ["s", "warwick-avenue", 51.52332, -0.18371],
 ["s", "maida-vale"],
 ["v", 51.5314, -0.19104, "Paddington Recreation Ground"],

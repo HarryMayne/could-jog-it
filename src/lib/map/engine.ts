@@ -12,7 +12,7 @@ export interface State {
   part: [number, number] | null
 }
 interface MapEdge extends Edge { key: string; run: string; twin: boolean; at: Float32Array; w: number }
-interface Stop { id: string; name: string; d: number[]; g: [number, number]; side: [string, string]; pin: [number, number]; big: boolean; rank: number; tick: [number, number]; at: number[]; line: string; ends: { e: MapEdge; i: number; pin: number }[]; rings: Seg[]; ring: Seg; /** How far towards the real map it is, 0 to 1. */ k: number }
+interface Stop { id: string; name: string; d: number[]; g: [number, number]; side: [string, string]; pin: [number, number]; big: boolean; /** An ordinary stop on track several lines share: a tick on the diagram, not a ring. */ plain: boolean; rank: number; tick: [number, number]; at: number[]; line: string; ends: { e: MapEdge; i: number; pin: number }[]; rings: Seg[]; ring: Seg; /** How far towards the real map it is, 0 to 1. */ k: number }
 type Box = [number, number, number, number]
 type Seg = [number, number, number, number]
 /** A name's place as sums of three parts: nudge x zoom, gap, and text size. Order: x, box (x, y, w, h), then a baseline per line. */
@@ -71,7 +71,7 @@ export class MapEngine {
       let tick: [number, number] = [-dy / l, dx / l]; const want = [a.side.includes('e') ? 1 : a.side.includes('w') ? -1 : 0, a.side.includes('s') ? 1 : a.side.includes('n') ? -1 : 0]
       if (tick[0] * want[0] + tick[1] * want[1] < 0) tick = [-tick[0], -tick[1]]
       const rank = (LANDMARKS.has(st.id) ? 20 : 0) + st.lines.length * 2 + (ends.has(st.id) ? 4 : 0)
-      return { id: st.id, name: st.name, d: m.p, g: project(st.lon, st.lat), side: [m.d, m.g], pin: [a.pin, 0], big: st.lines.length > 1 || m.p.length > 2 || (degree.get(st.id) ?? 0) > 2, rank, tick, at: m.p.map(() => 0), line: e.line, ends: this.edges.flatMap(e => e.a === st.id ? [{ e, i: 0, pin: near(m.p, e, 0) }] : e.b === st.id ? [{ e, i: e.n - 1, pin: near(m.p, e, e.n - 1) }] : []), rings: [], ring: [0, 0, 0, 0], k: 0 }
+      return { id: st.id, name: st.name, d: m.p, g: project(st.lon, st.lat), side: [m.d, m.g], pin: [a.pin, 0], big: st.lines.length > 1 || m.p.length > 2 || (degree.get(st.id) ?? 0) > 2, plain: !!m.plain, rank, tick, at: m.p.map(() => 0), line: e.line, ends: this.edges.flatMap(e => e.a === st.id ? [{ e, i: 0, pin: near(m.p, e, 0) }] : e.b === st.id ? [{ e, i: e.n - 1, pin: near(m.p, e, e.n - 1) }] : []), rings: [], ring: [0, 0, 0, 0], k: 0 }
     })
     for (const q of this.stops) this.stop.set(q.id, q)
     this.river = buildRiver(sch)
@@ -379,20 +379,24 @@ export class MapEngine {
     const r = Math.max(1.9, W), rim = Math.max(1.3, W * .34), dots = new Path2D(); let anyDot = false
     for (const q of this.stops) {
       const [x0, y0, x1, y1] = q.ring, tick = clamp(1 - q.k * 2, 0, 1), dot = 1 - tick, k = on && !on.has(q.id) ? 1 : 0; if (Math.max(x0, x1) < -40 || Math.min(x0, x1) > w + 40 || Math.max(y0, y1) < -40 || Math.min(y0, y1) > h + 40) continue
-      if (q.big) q.rings.forEach((g, i) => {
+      if (ringed(q)) q.rings.forEach((g, i) => {
         for (const p of [ring[k], core[k]]) { p.moveTo(g[0], g[1]); p.lineTo(g[2] + .01, g[3]) }
         if (i) { const o = q.rings[i - 1]; link[k].moveTo((o[0] + o[2]) / 2, (o[1] + o[3]) / 2); link[k].lineTo((g[0] + g[2]) / 2, (g[1] + g[3]) / 2) }
       })
       else if (small > 0) {
-        const X = x0, Y = y0
+        // On shared track the tick grows from the outermost line on the name's side.
+        let X = x0, Y = y0, line = q.line
+        if (q.plain) { let far = -Infinity; for (const { e, i } of q.ends) { const x = e.at[i * 2], y = e.at[i * 2 + 1], d = x * q.tick[0] + y * q.tick[1]; if (d > far) { far = d; X = x; Y = y; line = e.line } } }
         if (tick > 0) {
-          const run = s.progress.stations.has(q.id) || !!on?.has(q.id), full = this.color(q.line), c = run ? full : blend(full, page, k ? .42 : .6), a = W * .3, l = W * (.5 + .72 * tick)
+          const run = s.progress.stations.has(q.id) || !!on?.has(q.id), full = this.color(line), c = run ? full : blend(full, page, k ? .42 : .6), a = W * .3, l = W * (.5 + .72 * tick)
           let p = ticks.get(k && run ? blend(full, page, .6) : c); if (!p) ticks.set(k && run ? blend(full, page, .6) : c, p = new Path2D())
           p.moveTo(X + q.tick[0] * a, Y + q.tick[1] * a); p.lineTo(X + q.tick[0] * l, Y + q.tick[1] * l)
         }
-        if (dot > 0) { const a = W * .27 * dot; dots.moveTo(X + a, Y); dots.arc(X, Y, a, 0, 7); anyDot = true }
+        if (dot > 0 && !q.plain) { const a = W * .27 * dot; dots.moveTo(X + a, Y); dots.arc(X, Y, a, 0, 7); anyDot = true }
       }
     }
+    // One station under two names
+    for (const [a, b] of LINKED) { const p = this.stop.get(a)?.rings[0], q = this.stop.get(b)?.rings[0], k = on && !(on.has(a) && on.has(b)) ? 1 : 0; if (p && q) { link[k].moveTo((p[0] + p[2]) / 2, (p[1] + p[3]) / 2); link[k].lineTo((q[0] + q[2]) / 2, (q[1] + q[3]) / 2) } }
     ctx.globalAlpha = small; ctx.lineCap = 'butt'; ctx.lineWidth = Math.max(1.2, W * .62); for (const [c, p] of ticks) { ctx.strokeStyle = c; ctx.stroke(p) }
     if (anyDot) { ctx.fillStyle = page; ctx.fill(dots) } ctx.globalAlpha = 1; ctx.lineCap = 'round'
     for (const k of [1, 0]) { ctx.strokeStyle = k ? soft : ink; ctx.lineWidth = rim * 1.25; ctx.stroke(link[k]); ctx.lineWidth = r * 2; ctx.stroke(ring[k]); ctx.strokeStyle = page; ctx.lineWidth = r * 2 - rim * 2; ctx.stroke(core[k]) }
@@ -471,7 +475,7 @@ export class MapEngine {
     const { w, h, s } = this, on = this.lit(), size = this.textSize(z), grid = new Map<number, Box[]>(), next = new Set<string>(), first = !this.names.size
     const hit = (b: Box, add: boolean, pad = 1) => { for (let x = Math.floor((b[0] - pad) / 64); x <= Math.floor((b[0] + b[2] + pad) / 64); x++) for (let y = Math.floor((b[1] - pad) / 64); y <= Math.floor((b[1] + b[3] + pad) / 64); y++) { const k = x * 4096 + y, c = grid.get(k); if (add) c ? c.push(b) : grid.set(k, [b]); else if (c?.some(q => b[0] < q[0] + q[2] + pad && b[0] + b[2] + pad > q[0] && b[1] < q[1] + q[3] && b[1] + b[3] > q[1])) return true } return false }
     // a label may not cover another interchange
-    for (const q of this.stops) if (q.big) for (const [x0, y0, x1, y1] of q.rings) { if (Math.max(x0, x1) < -w || Math.min(x0, x1) > w * 2 || Math.max(y0, y1) < -h || Math.min(y0, y1) > h * 2) continue; const r = W * .85, m = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / r) || 1; for (let i = 0; i <= m; i++) hit([mix(x0, x1, i / m) - r, mix(y0, y1, i / m) - r, r * 2, r * 2], true) }
+    for (const q of this.stops) if (q.big && !(q.plain && !geo)) for (const [x0, y0, x1, y1] of q.rings) { if (Math.max(x0, x1) < -w || Math.min(x0, x1) > w * 2 || Math.max(y0, y1) < -h || Math.min(y0, y1) > h * 2) continue; const r = W * .85, m = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / r) || 1; for (let i = 0; i <= m; i++) hit([mix(x0, x1, i / m) - r, mix(y0, y1, i / m) - r, r * 2, r * 2], true) }
     // The drawn positions are solved for the diagram at reading size. Elsewhere text looks for the side with least track under it.
     const free = geo === 1 || z < 9, track = free ? this.trackCells(z) : null, ox = w / 2 - this.cam.x * z, oy = h / 2 - this.cam.y * z, lz = this.lz; this.lz = z
     const cover = (b: Box) => { let n = 0, all = 0; for (let x = Math.floor((b[0] - ox) / CELL); x <= Math.floor((b[0] + b[2] - ox) / CELL); x++) for (let y = Math.floor((b[1] - oy) / CELL); y <= Math.floor((b[1] + b[3] - oy) / CELL); y++) { all++; if (track!.has((x + 8192) * 16384 + y + 8192)) n++ } return n / all }
@@ -482,7 +486,7 @@ export class MapEngine {
     const most = z < 2.4 ? 14 : z < 3.6 ? 26 : 420
     for (const [, q] of list) {
       const must = !!on?.has(q.id) || q.id === s.selectedStation; if (next.size >= most && !must) break
-      if (z < 7.6 && !must && !q.big && q.rank < 15) continue
+      if (z < 7.6 && !must && (!q.big || q.plain && !geo) && q.rank < 15) continue
       const gap = this.gap(q, z, W, !free, geo), own = q.side[geo]; let side = own
       if (free) {
         let best: Box | null = null, cost = Infinity, under = 0
@@ -491,7 +495,7 @@ export class MapEngine {
           const u = cover(b), c = u + (a === own ? 0 : .15) - (held.get(q.id) === a ? .15 : 0) + (this.room(b) < 4 ? .5 : 0)
           if (c < cost) { cost = c; under = u; best = b; side = a }
         }
-        if (!best || under > (must ? 1 : q.rank > 15 ? .5 : .25)) continue
+        if (!best || under > (must ? 1 : geo ? q.rank > 15 ? .5 : .25 : q.rank > 15 ? .2 : .08)) continue
         hit(best, true)
       }
       const key = q.id + '|' + side, old = this.names.get(key); next.add(key)
@@ -515,6 +519,7 @@ export class MapEngine {
   }
 }
 
+const LINKED = [['bank', 'monument']], ringed = (q: Stop) => q.big && !(q.plain && q.k < .5)
 const CELL = 6, SIDES = ['e', 'w', 'n', 's', 'ne', 'se', 'nw', 'sw']
 /** A ring just long enough to cover every lane given, a plain circle when that is wide enough. */
 function across(pts: number[][], W: number): Seg {

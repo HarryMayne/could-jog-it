@@ -1,11 +1,19 @@
 {
  "bakerloo-elephant-and-castle-harrow-and-wealdstone": {
   "km": 31.0,
-  "ascent": 90,
+  "ascent": 83,
   "title": "South Bank to Harrow",
-  "blurb": "",
-  "highlights": [],
-  "warnings": []
+  "blurb": "Over the Thames and through Soho to Regent's Park and Little Venice, then along the canal and through Northwick Park to Harrow.",
+  "highlights": [
+   "Golden Jubilee Bridge",
+   "Regent's Park",
+   "Little Venice",
+   "Grand Union Canal",
+   "Northwick Park"
+  ],
+  "warnings": [
+   "Paddington Recreation Ground (about km 12) opens at 7am and shuts around dusk, 4.30pm in midwinter."
+  ]
  },
  "central-ealing-broadway-north-acton": {
   "km": 5.4,
@@ -24,12 +32,21 @@
   ]
  },
  "circle-hammersmith-edgware-road": {
-  "km": 36.0,
-  "ascent": 78,
-  "title": "",
-  "blurb": "",
-  "highlights": [],
-  "warnings": []
+  "km": 36.5,
+  "ascent": 75,
+  "title": "Three parks and the Thames",
+  "blurb": "Little Venice and Regent's Park, back streets to the City, then the river, St James's Park and Kensington Gardens.",
+  "highlights": [
+   "Little Venice",
+   "Regent's Park",
+   "Thames Path at Blackfriars",
+   "St James's Park",
+   "Kensington Gardens"
+  ],
+  "warnings": [
+   "Kensington Gardens (km 34 to 35) opens at 6am and shuts at dusk.",
+   "Victoria Embankment Gardens (km 23 to 24) opens at 7.30am. The riverside pavement is the way round."
+  ]
  },
  "district-earls-court-kensington-olympia": {
   "km": 4.3,
@@ -272,12 +289,20 @@
   ]
  },
  "northern-battersea-power-station-edgware": {
-  "km": 32.7,
+  "km": 33.2,
   "ascent": 229,
-  "title": "",
-  "blurb": "",
-  "highlights": [],
-  "warnings": []
+  "title": "Battersea to Edgware over the Heath",
+  "blurb": "From the river through Soho and Camden to Primrose Hill and Hampstead Heath, then parks and quiet streets out to Edgware.",
+  "highlights": [
+   "Golden Jubilee Bridge",
+   "Regent's Canal at Camden",
+   "Primrose Hill",
+   "Hampstead Heath",
+   "Silk Stream Park"
+  ],
+  "warnings": [
+   "Golders Hill Park (km 21 to 22) opens at 7.30am and shuts at dusk, 4.30pm in midwinter."
+  ]
  },
  "northern-mill-hill-east-finchley-central": {
   "km": 5.2,
@@ -348,12 +373,21 @@
   "warnings": []
  },
  "suffragette-gospel-oak-barking-riverside": {
-  "km": 32.9,
+  "km": 32.8,
   "ascent": 52,
-  "title": "Heath, reservoirs and flats",
-  "blurb": "",
-  "highlights": [],
-  "warnings": []
+  "title": "Heath, marshes and flats",
+  "blurb": "From Hampstead Heath along an old railway line and the River Lea, across Wanstead Flats and through Barking to the Thames.",
+  "highlights": [
+   "Parliament Hill Fields",
+   "Parkland Walk",
+   "River Lea towpath",
+   "Walthamstow Marshes",
+   "Wanstead Flats"
+  ],
+  "warnings": [
+   "The railway bridge on Coppermill Lane (about km 12) has only 1.5 m of headroom.",
+   "There are steps on the footbridge over the River Lea and the one over the North Circular."
+  ]
  },
  "victoria-brixton-walthamstow-central": {
   "km": 28.2,
@@ -391,6 +425,23 @@
   ],
   "warnings": [
    "Enfield parks open at 8am, or 8.30am on Sundays and bank holidays, and close at sunset."
+  ]
+ },
+ "windrush-surrey-quays-clapham-junction": {
+  "km": 15.5,
+  "ascent": 51,
+  "title": "Parks across south London",
+  "blurb": "Round Southwark Park, along the path behind Millwall's ground, then west through Peckham, Ruskin Park and Clapham Common.",
+  "highlights": [
+   "Southwark Park",
+   "Bridgehouse Meadows",
+   "Ruskin Park",
+   "Rectory Grove",
+   "Clapham Common"
+  ],
+  "warnings": [
+   "Southwark Park opens at 07:30 and closes around sunset.",
+   "Ruskin Park officially opens at 07:00 and closes 15 minutes before sunset."
   ]
  },
  "windrush-sydenham-crystal-palace": {

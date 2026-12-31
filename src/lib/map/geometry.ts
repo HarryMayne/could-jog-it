@@ -5,7 +5,7 @@ import type { Station } from '../types.ts'
  *  A slot is a sideways shift in line widths, right of travel positive, so shared track sits side by side. */
 export interface SchematicEdge { a: string; b: string; p: number[]; via?: string[]; g?: number[] }
 export interface Schematic {
-  stations: Record<string, { p: number[]; d: string; g: string }>   // p: x,y pairs (more than one means a capsule); d, g: label side in each view, then the index of the pair it hangs on if not the first ("ne1")
+  stations: Record<string, { p: number[]; d: string; g: string; plain?: boolean }>   // p: x,y pairs (more than one means a capsule); d, g: label side in each view, then the index of the pair it hangs on if not the first ("ne1")
   lines: Record<string, SchematicEdge[][]>                          // line -> chains -> edges in order
   river: { d: number[][][]; g: number[][][] }                       // matching reaches in each view, geographic ones as lon,lat
 }
