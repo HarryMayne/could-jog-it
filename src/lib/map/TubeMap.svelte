@@ -13,14 +13,14 @@
   import type { Progress } from '../progress'
   import { MapEngine, type State } from './engine'
   type Inset = { top: number; right: number; bottom: number; left: number }
-  let { world, progress, view = $bindable('diagram'), selectedRun = null, selectedStation = null, planned = [], inset, interactive = true, animateRun = null, at = null, onrun, onstation }: {
+  let { world, progress, view = $bindable('diagram'), selectedRun = null, selectedStation = null, planned = [], inset, interactive = true, animateRun = null, at = null, part = null, onrun, onstation }: {
     world: World; progress: Progress; view?: 'diagram' | 'geographic'; selectedRun?: string | null; selectedStation?: string | null; planned?: string[]
-    inset?: Inset; interactive?: boolean; animateRun?: string | null; at?: number | null; onrun?: (id: string) => void; onstation?: (id: string) => void
+    inset?: Inset; interactive?: boolean; animateRun?: string | null; at?: number | null; part?: [number, number] | null; onrun?: (id: string) => void; onstation?: (id: string) => void
   } = $props()
   let box: HTMLDivElement, canvas: HTMLCanvasElement
   let engine = $state.raw<MapEngine>(), failed = $state(false), atFit = $state(false), backdrop = $state(false)
   const names = $derived([...world.net.stations].sort((a, b) => a.name.localeCompare(b.name)))
-  const current = (): State => ({ progress, view, selectedRun, selectedStation, planned, inset: inset ?? { top: 0, right: 0, bottom: 0, left: 0 }, interactive, animateRun, at })
+  const current = (): State => ({ progress, view, selectedRun, selectedStation, planned, inset: inset ?? { top: 0, right: 0, bottom: 0, left: 0 }, interactive, animateRun, at, part })
 
   onMount(() => {
     let gone = false

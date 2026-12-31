@@ -8,17 +8,19 @@ export interface State {
   inset: { top: number; right: number; bottom: number; left: number }; interactive: boolean; animateRun: string | null
   /** Index into the selected run's stations: the camera follows it. */
   at: number | null
+  /** Station indices of the stretch of the selected run to colour. The rest of it stays as faint as other track. */
+  part: [number, number] | null
 }
 interface Cam { x: number; y: number; z: number }
 interface MapEdge extends Edge { key: string; run: string; twin: boolean; at: Float32Array; w: number }
-interface Stop { id: string; name: string; d: number[]; g: [number, number]; side: [string, string]; pin: [number, number]; big: boolean; rank: number; tick: [number, number]; at: number[]; line: string; end: { e: MapEdge; i: number } }
+interface Stop { id: string; name: string; d: number[]; g: [number, number]; side: [string, string]; pin: [number, number]; big: boolean; rank: number; tick: [number, number]; at: number[]; line: string; ends: { e: MapEdge; i: number }[]; ring: [number, number, number, number] }
 type Box = [number, number, number, number]
 
 /** Real London, already projected to map units. Widths are in map units too. */
 interface Backdrop { park: Path2D; water: Path2D; boundary: Path2D; rivers: { w: number; p: Path2D }[] }
 interface Geo { features: { properties: { kind: string; width?: number }; geometry: { type: string; coordinates: any } }[] }
 
-const MORPH = 1250, DRAW = 2400, MAX_Z = 30
+const MORPH = 1250, DRAW = 2400, MAX_Z = 24
 // Sizes in map units, the ones the label solver in tools/schematic works with.
 const TRACK = .74, PITCH = 1.05, TEXT = 1.12
 const FONT = '"Google Sans Flex", system-ui, sans-serif'
@@ -40,7 +42,7 @@ export class MapEngine {
   private fly: { t0: number; ms: number; a: Cam; b: Cam } | null = null; private vel = { x: 0, y: 0 }; private draw0 = 0; private labelFade = 1; private labelT = 0
   private raf = 0; private dirty = true; private dead = false; private off: (() => void)[] = []
   private css = {} as Record<'page' | 'ink' | 'unrun' | 'river' | 'northern' | 'focus', string>; private dark = false; private tint = new Map<string, string>()
-  private sprites = new Map<string, HTMLCanvasElement>(); private widths = new Map<string, number>(); private shown: { id: string; box: Box }[] = []; private kept = new Map<string, string>()
+  private sprites = new Map<string, HTMLCanvasElement>(); private widths = new Map<string, number>(); private shown: { id: string; box: Box }[] = []; private kept = new Map<string, string>(); private moving = false; private wheelEnd = 0; private wheelTimer = 0
   private ptr = new Map<number, { x: number; y: number }>(); private press: { x: number; y: number; t: number; moved: boolean; multi: boolean } | null = null; private lastTap = { t: 0, x: 0, y: 0 }; private tapTimer = 0
   private home: 'centre' | 'fit' | 'free' = 'centre'
   private reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -60,7 +62,7 @@ export class MapEngine {
       let tick: [number, number] = [-dy / l, dx / l]; const want = [a.side.includes('e') ? 1 : a.side.includes('w') ? -1 : 0, a.side.includes('s') ? 1 : a.side.includes('n') ? -1 : 0]
       if (tick[0] * want[0] + tick[1] * want[1] < 0) tick = [-tick[0], -tick[1]]
       const rank = (LANDMARKS.has(st.id) ? 20 : 0) + st.lines.length * 2 + (ends.has(st.id) ? 4 : 0)
-      return { id: st.id, name: st.name, d: m.p, g: project(st.lon, st.lat), side: [m.d, m.g], pin: [a.pin, 0], big: st.lines.length > 1 || m.p.length > 2 || (degree.get(st.id) ?? 0) > 2, rank, tick, at: m.p.map(() => 0), line: e.line, end: { e, i } }
+      return { id: st.id, name: st.name, d: m.p, g: project(st.lon, st.lat), side: [m.d, m.g], pin: [a.pin, 0], big: st.lines.length > 1 || m.p.length > 2 || (degree.get(st.id) ?? 0) > 2, rank, tick, at: m.p.map(() => 0), line: e.line, ends: this.edges.flatMap(e => e.a === st.id ? [{ e, i: 0 }] : e.b === st.id ? [{ e, i: e.n - 1 }] : []), ring: [0, 0, 0, 0] }
     })
     for (const q of this.stops) this.stop.set(q.id, q)
     this.river = buildRiver(sch)
@@ -82,7 +84,7 @@ export class MapEngine {
     }
     b.rivers = [...rivers].map(([w, p]) => ({ w: w / 1000 * KM, p })); this.backdrop = b; this.wake()
   }
-  destroy() { this.dead = true; cancelAnimationFrame(this.raf); clearTimeout(this.tapTimer); this.off.forEach(f => f()) }
+  destroy() { this.dead = true; cancelAnimationFrame(this.raf); clearTimeout(this.tapTimer); clearTimeout(this.wheelTimer); this.off.forEach(f => f()) }
 
   update(s: State) {
     const o = this.s; this.s = s
@@ -128,6 +130,13 @@ export class MapEngine {
     const z = clamp(Math.min((a.w / 2 - padX) / dx, (a.h / 2 - padY) / dy), .6, 13)
     return { z, x: p[0] - (a.cx - this.w / 2) / z, y: p[1] - (a.cy - this.h / 2) / z }
   }
+  /** The stations and track of the selected run that are drawn at full strength. */
+  private lit(): Set<string> | null { const run = this.world.run.get(this.s.selectedRun ?? ''), p = this.s.part; return !this.s.selectedRun ? null : new Set(p ? run?.stations.slice(Math.min(...p), Math.max(...p) + 1) : run?.stations) }
+  private strong() {
+    const run = this.world.run.get(this.s.selectedRun ?? ''), es = this.byRun.get(this.s.selectedRun ?? '') ?? [], p = this.s.part; if (!run || !p) return es
+    const keys = new Set<string>(); for (let i = Math.min(...p); i < Math.max(...p) && i + 1 < run.stations.length; i++) keys.add(edgeKey(run.stations[i], run.stations[i + 1]))
+    return es.filter(q => keys.has(q.e.key))
+  }
   /** The end of track that meets station i of the selected run. */
   private endAt(i: number): { e: MapEdge; i: number } | null {
     const id = this.world.run.get(this.s.selectedRun ?? '')?.stations[i]; if (!id) return null
@@ -164,7 +173,7 @@ export class MapEngine {
     add(matchMedia('(prefers-color-scheme: dark)'), 'change', () => { this.theme(); this.wake() })
     if (!this.s.interactive) return
     const c = this.canvas, pos = (e: PointerEvent | WheelEvent) => { const r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } }
-    add(c, 'wheel', (e: WheelEvent) => { e.preventDefault(); if (this.morph) return; const p = pos(e), k = e.deltaMode ? 16 : 1; this.vel = { x: 0, y: 0 }; this.zoomAt(p.x, p.y, Math.exp(-clamp(e.deltaY * k, -120, 120) * (e.ctrlKey ? .012 : .0028))) }, { passive: false })
+    add(c, 'wheel', (e: WheelEvent) => { e.preventDefault(); if (this.morph) return; const p = pos(e), k = e.deltaMode ? 16 : 1; this.wheelEnd = performance.now() + 150; clearTimeout(this.wheelTimer); this.wheelTimer = window.setTimeout(() => this.wake(), 170); this.vel = { x: 0, y: 0 }; this.zoomAt(p.x, p.y, Math.exp(-clamp(e.deltaY * k, -120, 120) * (e.ctrlKey ? .012 : .0028))) }, { passive: false })
     add(c, 'pointerdown', (e: PointerEvent) => {
       if (e.button) return; c.setPointerCapture(e.pointerId); const p = pos(e); this.ptr.set(e.pointerId, p); this.vel = { x: 0, y: 0 }; if (!this.morph) this.fly = null
       if (this.ptr.size === 1) this.press = { ...p, t: performance.now(), moved: false, multi: false }; else if (this.press) this.press.multi = this.press.moved = true
@@ -202,7 +211,7 @@ export class MapEngine {
   private hit(x: number, y: number, reach: number): { station?: string; run?: string } | null {
     if (this.morph) return null
     let bs = '', ds = Infinity
-    for (const q of this.stops) for (let i = 0; i < q.at.length; i += 2) { const j = i + 2 < q.at.length && this.t < .5 ? i + 2 : i, d = segment(x, y, q.at[i], q.at[i + 1], q.at[j], q.at[j + 1]); if (d < ds) { ds = d; bs = q.id } }
+    for (const q of this.stops) { const d = segment(x, y, ...q.ring); if (d < ds) { ds = d; bs = q.id } }
     if (ds < Math.min(reach * .7, Math.max(6, this.cam.z * 1.1))) return { station: bs }
     let br = '', de = Infinity
     for (const e of this.edges) if (e.run) { const a = e.at; for (let i = 2; i < a.length; i += 2) { if (Math.min(a[i - 2], a[i]) - reach > x || Math.max(a[i - 2], a[i]) + reach < x) continue; let d = segment(x, y, a[i - 2], a[i - 1], a[i], a[i + 1]); if (e.run === this.s.selectedRun) d -= 3; if (d < de) { de = d; br = e.run } } }
@@ -243,16 +252,18 @@ export class MapEngine {
     const dt = Math.min(40, now - this.lastT); this.lastT = now; let more = false
     if (this.morph) {
       const m = this.morph, p = clamp((now - m.t0) / MORPH, 0, 1), k = ease(p); this.t = mix(m.from, m.to, k); this.cam = MapEngine.between(m.cam0, m.cam1, k)
-      if (p >= 1) { this.t = m.to; this.morph = null } more = true
-    } else if (this.fly) { const f = this.fly, p = clamp((now - f.t0) / f.ms, 0, 1); this.cam = MapEngine.between(f.a, f.b, 1 - (1 - p) ** 3); if (p >= 1) this.fly = null; more = true }
+      if (p >= 1) { this.t = m.to; this.cam = { ...m.cam1 }; this.morph = null } more = true
+    } else if (this.fly) { const f = this.fly, p = clamp((now - f.t0) / f.ms, 0, 1); this.cam = MapEngine.between(f.a, f.b, 1 - (1 - p) ** 3); if (p >= 1) { this.cam = { ...f.b }; this.fly = null } more = true }
     else if (!this.ptr.size && Math.hypot(this.vel.x, this.vel.y) > .02) { this.cam.x -= this.vel.x * dt / this.cam.z; this.cam.y -= this.vel.y * dt / this.cam.z; const f = Math.exp(-dt / 190); this.vel.x *= f; this.vel.y *= f; this.limit(); more = true }
+    // Names hold their side while the map moves, then are placed afresh, so where they rest depends only on the camera.
+    const moving = more || this.ptr.size > 0 || now < this.wheelEnd; if (moving !== this.moving) { this.moving = moving; this.dirty = true }
     const want = this.morph ? 0 : 1; if (this.labelFade !== want) { this.labelFade = this.reduced.matches ? want : clamp(this.labelFade + (want ? dt / 260 : -dt / 140), 0, 1); more = true }
     if (this.draw0 && now < this.draw0 + DRAW) more = true
     if (this.backdrop && this.backdropFade < 1 && this.t > 0) { this.backdropFade = this.reduced.matches ? 1 : Math.min(1, this.backdropFade + dt / 400); more = true }
     if (this.dirty || more) { this.dirty = false; this.render(now) }
     if (more) this.wake()
   }
-  private line(z: number) { return clamp(z * TRACK, 1.7, 14) * mix(1, .85, this.t) }
+  private line(z: number) { return Math.max(z * TRACK, 1.7) * mix(1, .85, this.t) }
 
   private render(now: number) {
     const { ctx, cam, w, h, t, s } = this, z = cam.z, W = this.line(z), pitch = W * PITCH, ox = w / 2 - cam.x * z, oy = h / 2 - cam.y * z
@@ -280,15 +291,16 @@ export class MapEngine {
       if (casing) { ctx.strokeStyle = this.css.page; ctx.lineWidth = wide + casing; ctx.stroke() }
       ctx.strokeStyle = c; ctx.lineWidth = wide; ctx.stroke(); if (twin && wide > 2.2) { ctx.strokeStyle = this.css.page; ctx.lineWidth = wide * .34; ctx.stroke() }
     }
+    const strong = new Set(this.strong().map(q => q.e))
     const lines = this.world.net.lines, groups = lines.map(l => ({ l, off: [] as MapEdge[], on: [] as MapEdge[] })), at = new Map(groups.map(q => [q.l.id, q])), back = (c: string, keep: number) => sel ? blend(c, this.css.page, keep) : c
-    for (const e of this.edges) if (e.w && e.run !== sel) { const q = at.get(e.line)!; (s.progress.edges.get(e.line)?.has(e.key) && e.run !== animating ? q.on : q.off).push(e) }
+    for (const e of this.edges) if (e.w && !strong.has(e)) { const q = at.get(e.line)!; (s.progress.edges.get(e.line)?.has(e.key) && e.run !== animating ? q.on : q.off).push(e) }
     for (const q of groups) stroke(q.off, back(this.faded(q.l.id), .72), W, q.l.mode !== 'tube')
     for (const q of groups) stroke(q.on, back(this.color(q.l.id), .6), W, q.l.mode !== 'tube')
     for (const id of plan) if (id !== sel) { // dashed outline in the line's colour, open in the middle
       const es = (this.byRun.get(id) ?? []).map(q => q.e).filter(e => e.w && !s.progress.edges.get(e.line)?.has(e.key)); if (!es.length) continue
       const c = this.color(es[0].line); path(es); ctx.lineCap = 'butt'; ctx.setLineDash([W * 1.5, W * .9]); ctx.strokeStyle = sel ? blend(c, this.css.page, .3) : c; ctx.lineWidth = W * 1.35; ctx.stroke(); ctx.setLineDash([]); ctx.strokeStyle = this.css.page; ctx.lineWidth = W * .6; ctx.stroke(); ctx.lineCap = 'round'
     }
-    if (sel) { const es = (this.byRun.get(sel) ?? []); if (es.length && sel !== animating) stroke(es.map(q => q.e), this.color(es[0].e.line), W * 1.2, es[0].e.twin, 2) }
+    if (strong.size && sel !== animating) { const es = [...strong]; stroke(es, this.color(es[0].line), W * 1.2, es[0].twin, 2) }
     if (animating) this.grow(animating, ease(grow), W * (sel === animating ? 1.2 : 1))
     this.stations(z, W, t, sel); this.labels(z, W, sel)
   }
@@ -314,16 +326,15 @@ export class MapEngine {
     if (f < 1) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, wide * 1.3, 0, 7); ctx.fill() }
   }
   private stations(z: number, W: number, t: number, sel: string | null) {
-    const { ctx, cam, w, h, s } = this, ox = w / 2 - cam.x * z, oy = h / 2 - cam.y * z, on = sel ? new Set(this.world.run.get(sel)?.stations) : null, small = clamp((z - 2.2) / 1.2, 0, 1)
+    const { ctx, cam, w, h, s } = this, ox = w / 2 - cam.x * z, oy = h / 2 - cam.y * z, on = this.lit(), small = clamp((z - 2.2) / 1.2, 0, 1)
     const { ring: ink } = this.look, page = this.css.page, soft = blend(ink, page, .5), ring = [new Path2D(), new Path2D()], core = [new Path2D(), new Path2D()], ticks = new Map<string, Path2D>()
     const r = Math.max(1.9, W), rim = Math.max(1.3, W * .34), tick = clamp(1 - t * 2, 0, 1), dot = 1 - tick, dots = new Path2D(), pitch = W * PITCH
     for (const q of this.stops) {
       for (let i = 0; i < q.d.length; i += 2) { q.at[i] = mix(q.d[i], q.g[0], t) * z + ox; q.at[i + 1] = mix(q.d[i + 1], q.g[1], t) * z + oy }
-      const [x, y] = q.at; if (x < -40 || x > w + 40 || y < -40 || y > h + 40) continue
-      const k = on && !on.has(q.id) ? 1 : 0
-      if (q.big) { ring[k].moveTo(x, y); core[k].moveTo(x, y); for (let i = 0; i < q.at.length; i += 2) { ring[k].lineTo(q.at[i] + .01, q.at[i + 1]); core[k].lineTo(q.at[i] + .01, q.at[i + 1]) } }
+      this.span(q, W); const [x0, y0, x1, y1] = q.ring, k = on && !on.has(q.id) ? 1 : 0; if (Math.max(x0, x1) < -40 || Math.min(x0, x1) > w + 40 || Math.max(y0, y1) < -40 || Math.min(y0, y1) > h + 40) continue
+      if (q.big) for (const p of [ring[k], core[k]]) { p.moveTo(x0, y0); p.lineTo(x1 + .01, y1) }
       else if (small > 0) {
-        const { e, i } = q.end, X = e.at[i * 2], Y = e.at[i * 2 + 1]
+        const X = x0, Y = y0
         if (tick > 0) {
           const run = s.progress.stations.has(q.id) || !!on?.has(q.id), full = this.color(q.line), c = run ? full : blend(full, page, k ? .42 : .6), a = W * .3, l = W * (.5 + .72 * tick)
           let p = ticks.get(k && run ? blend(full, page, .6) : c); if (!p) ticks.set(k && run ? blend(full, page, .6) : c, p = new Path2D())
@@ -336,37 +347,50 @@ export class MapEngine {
     if (dot > 0) { ctx.fillStyle = page; ctx.fill(dots) } ctx.globalAlpha = 1; ctx.lineCap = 'round'
     for (const k of [1, 0]) { ctx.strokeStyle = k ? soft : ink; ctx.lineWidth = r * 2; ctx.stroke(ring[k]); ctx.strokeStyle = page; ctx.lineWidth = r * 2 - rim * 2; ctx.stroke(core[k]) }
     const q = s.selectedStation && this.stop.get(s.selectedStation)
-    if (q) { ctx.beginPath(); ctx.moveTo(q.at[0], q.at[1]); for (let i = 0; i < q.at.length; i += 2) ctx.lineTo(q.at[i] + .01, q.at[i + 1]); for (const [wide, c] of [[r * 2 + 10, ink], [r * 2 + 6, this.css.focus], [r * 2 - 2, ink]] as const) { ctx.lineWidth = Math.max(2, wide); ctx.strokeStyle = c; ctx.stroke() } }
+    if (q) { ctx.beginPath(); ctx.moveTo(q.ring[0], q.ring[1]); ctx.lineTo(q.ring[2] + .01, q.ring[3]); for (const [wide, c] of [[r * 2 + 10, ink], [r * 2 + 6, this.css.focus], [r * 2 - 2, ink]] as const) { ctx.lineWidth = Math.max(2, wide); ctx.strokeStyle = c; ctx.stroke() } }
     const here = s.at === null ? null : this.endAt(s.at)
     if (here) {
       const x = here.e.at[here.i * 2], y = here.e.at[here.i * 2 + 1], R = Math.max(9, W * 1.5), c = this.color(here.e.line)
       for (const [size, fill] of [[R + 3, page], [R, c], [R * .38, page]] as const) { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, size, 0, 7); ctx.fill() }
     }
   }
+  /** Where a station's ring lies on screen: a capsule across every lane it serves, a plain circle when that is wide enough. */
+  private span(q: Stop, W: number) {
+    const pts = q.ends.map(({ e, i }) => [e.at[i * 2], e.at[i * 2 + 1]]); if (!q.big) { const [x, y] = pts[0]; q.ring = [x, y, x, y]; return }
+    // along the drawn capsule if there is one, else across the widest pair of lanes
+    const n = q.at.length, pins = [[q.at[0], q.at[1]], [q.at[n - 2], q.at[n - 1]]]; let [a, b] = pins, far = Math.hypot(b[0] - a[0], b[1] - a[1]); const capsule = far > W
+    if (!capsule) { far = 0; for (const p of pts) for (const o of pts) { const d = Math.hypot(o[0] - p[0], o[1] - p[1]); if (d > far) { far = d; a = p; b = o } } }
+    if (far < .5) { const [x, y] = pts[0]; q.ring = [x, y, x, y]; return }
+    const ux = (b[0] - a[0]) / far, uy = (b[1] - a[1]) / far, along = pts.map(p => (p[0] - a[0]) * ux + (p[1] - a[1]) * uy), across = pts.map(p => (p[1] - a[1]) * ux - (p[0] - a[0]) * uy)
+    // the cap is wider than a lane, so it can stop half a lane short and still cover the outermost one
+    let lo = Math.min(...along) + W / 2, hi = Math.max(...along) - W / 2; if (capsule) { lo = Math.min(lo, 0); hi = Math.max(hi, far) } if (lo > hi) lo = hi = (lo + hi) / 2
+    const v = (Math.min(...across) + Math.max(...across)) / 2; q.ring = [a[0] + ux * lo - uy * v, a[1] + uy * lo + ux * v, a[0] + ux * hi - uy * v, a[1] + uy * hi + ux * v]
+  }
   private measure(size: number) { return (s: string) => { const k = s; let v = this.widths.get(k); if (v === undefined) { this.ctx.font = `500 100px ${FONT}`; v = this.ctx.measureText(s).width / 100; this.widths.set(k, v) } return v * size } }
   private labels(z: number, W: number, sel: string | null) {
     this.shown = []; if (this.labelFade <= 0) return
-    const { ctx, w, h, s } = this, geo = this.t > .5 ? 1 : 0, size = Math.round(clamp(z * TEXT, 10.5, 17) * 2) / 2, on = sel ? new Set(this.world.run.get(sel)?.stations) : null, width = this.measure(size), grid = new Map<number, Box[]>(), next = new Map<string, string>()
+    const { ctx, w, h, s } = this, geo = this.t > .5 ? 1 : 0, size = Math.round(clamp(z * TEXT, 10.5, 19) * 2) / 2, on = this.lit(), width = this.measure(size), grid = new Map<number, Box[]>(), next = new Map<string, string>()
     const hit = (b: Box, add: boolean, pad = 1) => { for (let x = Math.floor((b[0] - pad) / 64); x <= Math.floor((b[0] + b[2] + pad) / 64); x++) for (let y = Math.floor((b[1] - pad) / 64); y <= Math.floor((b[1] + b[3] + pad) / 64); y++) { const k = x * 4096 + y, c = grid.get(k); if (add) c ? c.push(b) : grid.set(k, [b]); else if (c?.some(q => b[0] < q[0] + q[2] + pad && b[0] + b[2] + pad > q[0] && b[1] < q[1] + q[3] && b[1] + b[3] > q[1])) return true } return false }
     // a label may not cover another interchange
-    for (const q of this.stops) if (q.big) { const r = W * .85; for (let i = 0; i < q.at.length; i += 2) if (q.at[i] > -20 && q.at[i] < w + 20 && q.at[i + 1] > -20 && q.at[i + 1] < h + 20) hit([q.at[i] - r, q.at[i + 1] - r, r * 2, r * 2], true) }
+    for (const q of this.stops) if (q.big && Math.max(q.ring[0], q.ring[2]) > -40 && Math.min(q.ring[0], q.ring[2]) < w + 40 && Math.max(q.ring[1], q.ring[3]) > -40 && Math.min(q.ring[1], q.ring[3]) < h + 40) { const [x0, y0, x1, y1] = q.ring, r = W * .85, m = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / r) || 1; for (let i = 0; i <= m; i++) hit([mix(x0, x1, i / m) - r, mix(y0, y1, i / m) - r, r * 2, r * 2], true) }
     if (geo && this.backdrop) { const i = s.inset; hit([i.left + 8, h - i.bottom - 34, 190, 30], true) }   // the map credit
     // The drawn positions are solved for the diagram at reading size. Elsewhere text looks for the side with least track under it.
     const free = geo === 1 || z < 9, track = free ? this.trackCells(z) : null, ox = w / 2 - this.cam.x * z, oy = h / 2 - this.cam.y * z
     const cover = (b: Box) => { let n = 0, all = 0; for (let x = Math.floor((b[0] - ox) / CELL); x <= Math.floor((b[0] + b[2] - ox) / CELL); x++) for (let y = Math.floor((b[1] - oy) / CELL); y <= Math.floor((b[1] + b[3] - oy) / CELL); y++) { all++; if (track!.has((x + 8192) * 16384 + y + 8192)) n++ } return n / all }
-    const score = (q: Stop) => q.rank + (q.id === s.selectedStation ? 1000 : 0) + (on?.has(q.id) ? 200 : 0) + (this.kept.has(q.id) ? 1.5 : 0)
+    const score = (q: Stop) => q.rank + (q.id === s.selectedStation ? 1000 : 0) + (on?.has(q.id) ? 200 : 0) + (this.moving && this.kept.has(q.id) ? 1.5 : 0)
     const list = this.stops.filter(q => q.at[0] > -80 && q.at[0] < w + 80 && q.at[1] > -30 && q.at[1] < h + 30 && (!on || on.has(q.id) || z > 7)).map(q => [score(q), q] as const).sort((a, b) => b[0] - a[0])
     const most = z < 2.4 ? 14 : z < 3.6 ? 26 : 400; let n = 0
     for (const [, q] of list) {
       const must = !!on?.has(q.id) || q.id === s.selectedStation; if (n >= most && !must) break
       if (z < 6.5 && !must && !q.big && q.rank < 15) continue
-      const at = q.pin[geo] * 2, gap = Math.max(q.big ? W * .95 + 3 : (geo ? W * .5 : W * 1.15) + 3, (q.big ? 1.25 : 1) * Math.min(z, 16) * (geo ? .9 : 1)), own = q.side[geo]
+      const at = q.pin[geo] * 2, solved = (q.big ? 1.25 : 1) * z, gap = free ? Math.max(q.big ? W * .95 + 3 : (geo ? W * .5 : W * 1.15) + 3, Math.min(solved, 20) * (geo ? .9 : 1)) : solved, own = q.side[geo]
       let best: { l: ReturnType<typeof labelLayout>; b: Box; side: string } | null = null, cost = Infinity
       for (const side of free ? [own, ...SIDES] : [own]) {
         // laid out in map units, the units a nudge like "ne:0.4,-0.2" is written in, then scaled up
         const l = scaled(labelLayout(q.name, side, q.at[at] / z, q.at[at + 1] / z, size / z, gap / z, t => width(t) / z), z), b: Box = [l.box[0], l.box[1] + size * .1, l.box[2], l.box[3] - size * .2]
-        if (hit(b, false)) continue
-        const c = free ? cover(b) + (side === own ? 0 : .06) - (this.kept.get(q.id) === side ? .12 : 0) + (must && (b[0] < s.inset.left || b[0] + b[2] > w - s.inset.right) ? .5 : 0) : 0
+        // solved positions are known to be clear of each other, so none is dropped
+        if (free && hit(b, false)) continue
+        const c = free ? cover(b) + (side === own ? 0 : .15) - (this.moving && this.kept.get(q.id) === side ? .15 : 0) + (must && (b[0] < s.inset.left || b[0] + b[2] > w - s.inset.right) ? .5 : 0) : 0
         if (c < cost) { cost = c; best = { l, b, side } } if (!free) break
       }
       if (!best || (free && cost > (must ? 2 : q.rank > 15 ? .6 : .3))) continue

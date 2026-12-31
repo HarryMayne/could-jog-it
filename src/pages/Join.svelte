@@ -39,7 +39,7 @@
       {:else}<h1 class="lost">This invitation does not match a run</h1><a class="btn" href="#/">See the map</a>{/if}
       <Footer />
     </div></Sheet>
-    <div class="map"><TubeMap {world} progress={p} selectedRun={run?.id ?? null} {inset} /></div>
+    <div class="map"><TubeMap {world} progress={p} selectedRun={run?.id ?? null} part={bit} {inset} /></div>
   </div></div>
 <style>
   .app { position: fixed; inset: 0; height: 100dvh; display: flex; flex-direction: column; overflow: clip } .stage { position: relative; flex: 1; min-height: 0; overflow: clip } .map { position: absolute; inset: 0; z-index: 0 }
