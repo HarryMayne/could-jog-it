@@ -3,22 +3,19 @@
   import { photoUrl, type World } from '../data'
   import type { Entry } from '../types'
   import { saveEntry, UploadError, wentTo, type PhotoRepo, type Progress } from './github'
-  import { cleanText, EntryGone, isDate, newEntryId, takeBack, type DraftEntry, type DraftPhoto, type RawLog } from './log'
-  import { prepare, Unread, type Exif } from './photos'
-  import { suggest, type Why } from './suggest'
+  import { blank, FIRST, fullYear, gaps, plainly, problem, rebase, spans, toEntry, unread, type Bad, type Form, type FormGuest, type Item } from './form'
+  import { EntryGone, newEntryId, takeBack, withNames, type DraftEntry, type RawLog } from './log'
+  import { prepare, Unread } from './photos'
+  import { suggest } from './suggest'
   import * as store from './draft'
-  import { dayOf, drafts, flush, forms, settle, spend } from './outbox.svelte'
+  import { unsaved } from './coming.svelte'
+  import { dayOf, drafts, flush, forms, notKept, settle, spend } from './outbox.svelte'
   import { board, sameName } from '../people'
   import Faces from '../ui/Faces.svelte'
+  import { hold as still } from '../ui/hold'
   import PersonForm from './PersonForm.svelte'
   import { niceDate, say, stationName, today } from './names'
 
-  interface Item { key?: string; src?: string; w: number; h: number; station: string; caption: string; by?: string; auto: boolean; why?: Why; exif: Exif; file?: string; /** What the prepared photo is made of, to know it again. */ hash?: string }
-  interface Form {
-    id: string; runId: string; date: string; km: string; hours: string; mins: string
-    parts: { from: number; to: number }[]; guests: { name: string; whole: boolean; from: number; to: number }[]
-    note: string; photos: Item[]
-  }
   interface Draft extends store.Kept { form: Form }
   let { world, repo, begin, waiting, off, entry, files, came, demo, demoUrl, onbusy, onlost, onsaved, onproblem, onclose }: {
     world: World; repo?: PhotoRepo; /** Gets the repo, asking for the password if it has to, then carries on. */ begin: (then: () => void) => void; waiting: string; off: string
@@ -27,39 +24,42 @@
     /** `at` is the run it is on now. */ onsaved: (r: RawLog, at: string) => void; onproblem: (e: unknown) => void; onclose: () => void
   } = $props()
 
-  function blank(e: Entry): Form {
-    const lo = Math.min(...e.done.flat()), hi = Math.max(...e.done.flat())
-    return {
-      id: e.id, runId: e.runId, date: e.date, km: e.km ? String(e.km) : '', hours: e.minutes && e.minutes >= 60 ? String(Math.floor(e.minutes / 60)) : '', mins: e.minutes ? String(Math.round(e.minutes % 60)) : '',
-      parts: e.done.map(([from, to]) => ({ from, to })),
-      guests: e.guests.map(g => ({ ...g, whole: g.from <= lo && g.to >= hi })), note: e.note ?? '',
-      photos: e.photos.map(p => ({ src: p.src, w: p.w, h: p.h, station: p.station ?? '', caption: p.caption ?? '', by: p.by, auto: false, exif: {} })),
-    }
-  }
+  /** The run with the taps that are not sent yet. */
+  const here = () => withNames(entry, came)
   // The form belongs to one entry: the page makes a new form when the entry changes.
   // svelte-ignore state_referenced_locally
   const draftId = entry.id
   // svelte-ignore state_referenced_locally
   let base = $state.raw<Entry | null>(entry), progress: Progress = { blobs: {} }
   // svelte-ignore state_referenced_locally
-  let f = $state<Form>(blank(entry))
+  let f = $state<Form>(blank(here())), who = here().guests
   // svelte-ignore state_referenced_locally
-  let start = JSON.stringify($state.snapshot(f))
+  let start = JSON.stringify($state.snapshot(f)), blind = false, put = false
   const bytes = new Map<string, Uint8Array<ArrayBuffer>>()
   let urls = $state<Record<string, string>>({})
   let ready = $state(false), restored = $state(false), keeps = $state(true), closed = false, dead = false
-  let reading = $state(''), bad = $state<string[]>([]), error = $state(''), gone = $state(false), saving = $state(''), sent = $state(0), total = $state(0)
+  let reading = $state(''), bad = $state.raw<Bad[]>([]), again = $state(''), error = $state(''), gone = $state(false), saving = $state(''), sent = $state(0), total = $state(0)
   let box = $state<HTMLElement>(), more = $state(false), asking = $state(false), adding = $state(false), sure = $state(false), fromNew = $state(false)
   const faces = $derived(board(world.log, world.run).filter(p => !p.host))
-  const toggle = (name: string) => { const i = f.guests.findIndex(g => sameName(g.name, name)); if (i < 0) f.guests.push({ name, whole: true, from: 0, to: end }); else f.guests.splice(i, 1) }
+  /** Taken off while the form is open, with the part they ran and their place, in case that was a slip. */
+  let tookOff = [] as { at: number; guest: FormGuest }[]
+  function toggle(name: string) {
+    const i = f.guests.findIndex(g => sameName(g.name, name))
+    if (i >= 0) { tookOff = [...tookOff.filter(o => !sameName(o.guest.name, name)), { at: i, guest: $state.snapshot(f.guests[i]) }]; f.guests.splice(i, 1); return }
+    const was = tookOff.find(o => sameName(o.guest.name, name)); f.guests.splice(was?.at ?? f.guests.length, 0, was?.guest ?? { name, whole: true, from: 0, to: end })
+  }
 
   const run = $derived(world.run.get(f.runId))
   const names = $derived(run?.stations.map(s => stationName(world, s)) ?? [])
   const end = $derived(names.length - 1)
-  const done = $derived<[number, number][]>(!run ? [] : f.parts.map(p => [Math.min(p.from, p.to), Math.max(p.from, p.to)]))
+  const done = $derived(run ? spans(f.parts) : [])
+  /** What is still to be covered, by this or any other day of the run. */
+  const rest = $derived(gaps([...done, ...world.log.entries.filter(e => e.runId === f.runId && e.id !== f.id && e.id !== draftId).flatMap(e => e.done)], end))
   /** From and To the other way round mean it was run that way. */
   const reversed = $derived(f.parts.some(p => p.from !== p.to) && f.parts.every(p => p.from >= p.to)), ends = $derived(done.length ? [Math.min(...done.flat()), Math.max(...done.flat())] : [0, end])
   function turn() { f.parts = f.parts.map(p => ({ from: p.to, to: p.from })).reverse(); place() }
+  /** Starts as the next part not covered. What is below it stays where it is. */
+  function another() { const below = box?.querySelector('textarea')?.closest('label'); if (below) still(below); f.parts.push({ from: rest[0][0], to: rest[0][1] }); place() }
   const onRoute = $derived([...new Set(run?.stations)])
 
   // Drafts
@@ -72,12 +72,13 @@
   /** Puts the form away on this phone. False if it would not go. */
   async function keep(): Promise<boolean> {
     clearTimeout(timer); timer = undefined
-    if (demo || closed || !ready) return keeps
+    if (demo || closed || !ready || blind) return keeps
     const form = $state.snapshot(f)
-    const now = JSON.stringify(form); if (now === start) return keeps
+    const now = JSON.stringify(form); if (now === start) { if (put) { put = false; delete drafts[draftId]; await store.dropForm(draftId).catch(() => {}) } return keeps }
+    put = true
     const send = pressed?.form === now ? pressed.entry : undefined
-    drafts[draftId] = { run: f.runId, photos: news, ready: !!send, entry: base ?? entry }
-    try { await store.saveDraft(draftId, { form, base, progress: structuredClone(progress), ready: send } satisfies Draft) } catch { keeps = false }
+    drafts[draftId] = { run: f.runId, photos: form.photos.filter(p => p.key).length, ready: !!send, entry: base ?? entry }
+    try { await store.saveDraft(draftId, { form, base, progress: structuredClone(progress), ready: send, came: who } satisfies Draft) } catch { keeps = false }
     return keeps
   }
   $effect(() => { $state.snapshot(f); if (ready) { clearTimeout(timer); timer = setTimeout(keep, 400) } })
@@ -85,21 +86,19 @@
     if (!demo) try {
       const d = await store.loadDraft<Draft>(draftId)
       if (d) {
+        put = true
         const photos: Item[] = []
         for (const p of d.form.photos) {
           if (p.key) { const b = await store.loadPhoto(draftId, p.key); if (!b) continue; hold(p.key, b) }
           photos.push(p)
         }
-        base = d.base; progress = d.progress; f = { ...d.form, photos }; restored = true
-        if (d.ready && photos.length === d.form.photos.length) pressed = { entry: d.ready, form: JSON.stringify($state.snapshot(f)) }
+        const now = d.base && d.base.id === entry.id ? rebase({ ...d.form, photos }, { ...d.base, guests: d.came ?? d.base.guests }, here()) : undefined
+        base = now ? { ...now.base, guests: entry.guests } : d.base; progress = d.progress; f = now?.form ?? { ...d.form, photos }; restored = true; more = !!now?.clash
+        const lost = d.form.photos.length - photos.length; if (lost) again = notKept(lost)
+        if (d.ready && photos.length === d.form.photos.length && !problem($state.snapshot(f), lastDay)) pressed = { entry: toEntry($state.snapshot(f)), form: JSON.stringify($state.snapshot(f)) }
         drafts[draftId] = { run: f.runId, photos: photos.filter(p => p.key).length, ready: !!pressed, entry: base ?? entry }
       }
-    } catch { keeps = false }
-    if (came && !restored) {
-      for (const g of [...f.guests]) if (!came.some(n => sameName(n, g.name))) toggle(g.name)
-      for (const n of came) if (!f.guests.some(g => sameName(g.name, n))) toggle(n)
-      start = JSON.stringify($state.snapshot(f))
-    }
+    } catch { keeps = false; blind = true }     // what is there is not to be written over unseen
     ready = true; top()
     if (files.length) add([...files])
   })
@@ -119,30 +118,36 @@
   const sum = async (b: Uint8Array<ArrayBuffer>) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('')
   /** Photos this phone has already sent to a run, and that are still there, so that the same one is not added twice. */
   const sentHere = (id: string) => store.sentTo(id).filter(([, src]) => f.photos.some(p => p.src === src)).map(([h]) => h)
-  async function discard() { closed = true; clearTimeout(timer); delete drafts[draftId]; if (!demo) await store.dropDraft(draftId).catch(() => {}) }
-  async function startAgain() { if (news && !fromNew) { fromNew = true; return }; fromNew = false; await discard(); base = entry; progress = { blobs: {} }; pressed = undefined; bytes.clear(); f = blank(entry); restored = false; error = ''; gone = false; closed = false }
+  async function discard() { closed = true; round++; clearTimeout(timer); if (!blind) delete drafts[draftId]; if (!demo && !blind) await store.dropDraft(draftId).catch(() => {}) }
+  async function startAgain() { if (!fromNew) { fromNew = true; return }; fromNew = false; await discard(); base = entry; progress = { blobs: {} }; pressed = undefined; bytes.clear(); tookOff = []; bad = []; again = ''; f = blank(here()); who = here().guests; put = false; restored = false; error = ''; gone = false; closed = false }
 
   // Photos
+  /** Goes up when the form is thrown away, so that photos still being read are dropped. */
+  let round = 0
   async function add(files: File[]) {
     if (reading || !files.length) return
-    bad = []; busy++
-    const tell = onbusy, got: Item[] = [], had = new Set(f.photos.map(p => p.file)), same = new Set([...f.photos.flatMap(p => p.hash ?? []), ...sentHere(draftId)])
+    bad = []; again = ''; busy++; let twice = 0
+    const mine = round, tell = onbusy, got: Item[] = [], had = new Set(f.photos.map(p => p.file)), same = new Set([...f.photos.flatMap(p => p.hash ?? []), ...sentHere(draftId)])
     for (const [i, file] of files.entries()) {
+      if (mine !== round) break
       tell(reading = `Reading ${i + 1} of ${files.length}`)
       const tag = `${file.name}/${file.size}/${file.lastModified}`
-      if (had.has(tag)) continue
+      if (had.has(tag)) { twice++; continue }
       had.add(tag)
       try {
         const p = await prepare(file), key = crypto.randomUUID(), hash = await sum(p.bytes)
-        if (same.has(hash)) continue
+        if (mine !== round) break
+        if (same.has(hash)) { twice++; continue }
         same.add(hash)
         hold(key, p.bytes)
-        if (!demo) await store.savePhoto(draftId, key, p.bytes).catch(() => { keeps = false })
+        if (!demo && !blind) await store.savePhoto(draftId, key, p.bytes).catch(() => { keeps = false })
+        if (mine !== round) { if (!demo) store.dropPhoto(draftId, key).catch(() => {}); break }
         const item: Item = { key, w: p.w, h: p.h, station: '', caption: '', auto: true, exif: p.exif, file: tag, hash }
         // Straight into the form, so a phone that gives up half way keeps the ones it has read.
         got.push(item); f.photos.push(item); place(); keep(); if (!dead && f.photos.length === 1) top()
-      } catch (x) { bad.push(x instanceof Unread ? x.hint : say(x)) }
+      } catch (x) { bad = [...bad, { name: file.name, hint: x instanceof Unread ? x.hint : say(x), other: x instanceof Unread && x.other }] }
     }
+    if (mine !== round) { got.length = 0; bad = [] } else if (twice) again = !got.length || twice === files.length ? 'Already added.' : twice === 1 ? 'One was already added.' : `${twice} were already added.`
     if (got.length && got.every(p => p.exif.time !== undefined)) {
       const at = new Map(got.map(p => [p.key, p.exif.time!]))
       f.photos = [...f.photos.filter(p => !at.has(p.key)), ...f.photos.filter(p => at.has(p.key)).sort((a, b) => at.get(a.key)! - at.get(b.key)!)]
@@ -173,40 +178,23 @@
   // Saving
   /** The demo's made-up runs are dated ahead, so they can still be edited. */
   const lastDay = $derived(demo ? '9999-12-31' : today())
-  const number = (s: string) => { const n = Number(s.trim().replace(',', '.')); return s.trim() === '' ? undefined : isFinite(n) && n >= 0 ? n : NaN }
-  function problem(): string {
-    if (!run) return 'Choose which run it was.'
-    if (!isDate(f.date)) return 'Choose the date.'
-    if (f.date > lastDay) return 'That date has not happened yet.'
-    const km = number(f.km), h = number(f.hours), m = number(f.mins)
-    if (Number.isNaN(km) || (km ?? 0) > 500) return 'The distance needs to be a number of kilometres.'
-    if (Number.isNaN(h) || Number.isNaN(m) || (h ?? 0) > 300) return 'The time needs to be hours and minutes, in numbers.'
-    if (!done.length) return 'Add the stretch you ran.'
-    if (done.some(([a, b]) => a === b)) return 'A stretch starts and ends at the same station. Change one end.'
-    if (f.guests.some(g => !g.name.trim())) return 'Someone has no name. Add it or remove them.'
-    if (f.guests.some(g => !g.whole && g.from === g.to)) return 'Someone’s stretch starts and ends at the same station. Change one end.'
-    return ''
+  const wrong = () => run ? problem($state.snapshot(f), lastDay) : 'Choose which run it was.'
+  function save() { if (saving || reading || waiting || adding) return; f.date = fullYear(f.date); bad = []; again = ''; error = wrong(); if (error) send(); else begin(send) }
+  /** Return goes to the next box, and puts the keyboard away on the last. Only Save saves. */
+  function next(e: KeyboardEvent) {
+    const at = e.target; if (e.key !== 'Enter' || e.isComposing || !(at instanceof HTMLInputElement) || at.closest('form') !== box) return
+    e.preventDefault(); if (at.type === 'checkbox' || at.type === 'file') return
+    const all = [...box!.querySelectorAll<HTMLElement>('input[type=text], input[type=date], textarea')], to = all.slice(all.indexOf(at) + 1).find(x => !x.matches('[type=date]'))
+    if (to) to.focus(); else at.blur()
   }
-  function save(e?: SubmitEvent) { e?.preventDefault(); if (saving || reading || waiting || adding) return; bad = []; error = problem(); if (error) send(); else begin(send) }
   async function send() {
     if (saving || reading || !run) return
-    error = problem(); if (error) { more ||= f.parts.every(p => p.from !== p.to) && isDate(f.date) && f.date <= lastDay; return }
+    error = wrong(); if (error) { more ||= !plainly(f, lastDay); return }
     if (!repo) return
     const tell = onbusy, saved = onsaved, lost = onlost, failed = onproblem
     if (!f.id) f.id = newEntryId(f.date, f.runId)
-    const lo = Math.min(...done.flat()), hi = Math.max(...done.flat())
-    const minutes = Math.round((number(f.hours) ?? 0) * 60 + (number(f.mins) ?? 0)) || undefined
-    const s = $state.snapshot(f)
-    const photos: DraftPhoto[] = s.photos.map(p => {
-      const x = { w: p.w, h: p.h, station: p.station || undefined, caption: cleanText(p.caption, 200) || undefined, by: p.by }
-      return p.key ? { ...x, key: p.key } : { ...x, src: p.src! }
-    })
+    const s = $state.snapshot(f), ready = toEntry(s), photos = ready.photos
     saving = photos.some(p => p.key) ? 'Sending' : 'Saving'; tell(saving); sent = 0; total = 0; gone = false; busy++
-    const ready: DraftEntry = {
-      id: s.id, runId: s.runId, date: s.date, km: number(s.km) || undefined, minutes, done: $state.snapshot(done) as [number, number][],
-      guests: s.guests.map(g => ({ name: cleanText(g.name, 40), from: g.whole ? lo : Math.min(g.from, g.to), to: g.whole ? hi : Math.max(g.from, g.to) })),
-      note: cleanText(s.note, 2000) || undefined, photos,
-    }
     pressed = { entry: ready, form: JSON.stringify(s) }; keep()
     const had = new Set(photos.map(p => p.src)), hashes = s.photos.flatMap(p => p.key ? [p.hash ?? ''] : [])
     base?.photos.forEach(p => had.add(p.src))
@@ -214,7 +202,8 @@
       await settle(s.runId)
       const raw = await saveEntry(repo, {
         entry: ready, anew: true,     // photos are worth a run, even one that was taken back
-        base, runs: world.run, progress, bytes: k => bytes.get(k)!, message: `${base ? 'Edit' : 'Add'} ${s.id}`,
+        // Taps sent since the form was opened are on the run already, so leaving somebody out of the form takes them off.
+        base: base && !unsaved(draftId) ? { ...base, guests: who } : base, runs: world.run, progress, bytes: k => bytes.get(k)!, message: `${base ? 'Edit' : 'Add'} ${s.id}`,
         onprogress: (n, of) => { sent = n; total = of; saving = n < of ? `Sending ${n + 1} of ${of}` : 'Saving'; tell(saving); keep() },
       })
       const now = wentTo(raw, ready, progress); if (!demo) store.remember(now, raw, had, hashes)
@@ -247,7 +236,7 @@
     }
     catch (x) { error = say(x); if (dead) lost(error); failed(x) } finally { busy--; saving = ''; tell(''); if (dead) leave() }
   }
-  const unread = $derived(bad.length ? [bad.length === 1 ? 'One photo could not be opened.' : `${bad.length} photos could not be opened.`, ...new Set(bad.filter(Boolean))].join(' ') : '')
+  const heard = $derived([unread(bad), again].filter(Boolean).join(' '))
 </script>
 <svelte:window onbeforeunload={leaving} />
 <svelte:document onvisibilitychange={hidden} />
@@ -260,8 +249,9 @@
 {/snippet}
 
 {#if ready}
-  <form bind:this={box} onsubmit={save}>
-    {#if restored}<div class="notice" role="status"><span>Your unsaved draft</span><button type="button" class="btn plain" onclick={startAgain}>{fromNew ? `Lose ${news === 1 ? 'the photo' : `${news} photos`}?` : 'Start again'}</button></div>{/if}
+  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+  <form bind:this={box} onsubmit={e => e.preventDefault()} onkeydown={next}>
+    {#if restored}<div class="notice" role="status"><span>Your unsaved draft</span><button type="button" class="btn plain" onclick={startAgain}>{!fromNew ? 'Start again' : !news ? 'Lose changes?' : `Lose ${news === 1 ? 'the photo' : `${news} photos`}?`}</button></div>{/if}
     {#if !keeps && news}<p class="notice">Keep this page open until {news === 1 ? 'it is' : 'they are'} sent.</p>{/if}
     <fieldset disabled={!!saving}>
       {#if f.photos.length}
@@ -273,7 +263,7 @@
                 <option value="">Along the way</option>
                 {#each onRoute as s}<option value={s}>{stationName(world, s)}</option>{/each}
               </select>
-              {#if more}<input class="caption" type="text" aria-label={`Caption for photo ${i + 1}`} placeholder="Caption" maxlength="200" bind:value={p.caption} />{/if}
+              {#if more}<input class="caption" type="text" aria-label={`Caption for photo ${i + 1}`} placeholder="Caption" maxlength="200" enterkeyhint="next" bind:value={p.caption} />{/if}
             </li>
           {/each}
         </ol>
@@ -289,18 +279,18 @@
         {@render stretch(p, `Stretch ${i + 1}`, place)}
         {#if f.parts.length > 1}<button type="button" class="btn plain left" onclick={() => { f.parts.splice(i, 1); place() }}>Remove this stretch</button>{/if}
       {/each}
-      <label class="field"><span>Date</span><input type="date" bind:value={f.date} max={lastDay} /></label>
+      <label class="field"><span>Date</span><input type="date" bind:value={f.date} min={FIRST} max={lastDay} onblur={() => f.date = fullYear(f.date)} /></label>
       {#if more}
         <div class="side three">
-          <label class="field"><span>Distance, km</span><input type="text" inputmode="decimal" bind:value={f.km} autocomplete="off" /></label>
-          <label class="field"><span>Hours</span><input type="text" inputmode="numeric" bind:value={f.hours} autocomplete="off" /></label>
-          <label class="field"><span>Minutes</span><input type="text" inputmode="numeric" bind:value={f.mins} autocomplete="off" /></label>
+          <label class="field"><span>Distance, km</span><input type="text" inputmode="decimal" bind:value={f.km} autocomplete="off" enterkeyhint="next" /></label>
+          <label class="field"><span>Hours</span><input type="text" inputmode="numeric" bind:value={f.hours} autocomplete="off" enterkeyhint="next" /></label>
+          <label class="field"><span>Minutes</span><input type="text" inputmode="numeric" bind:value={f.mins} autocomplete="off" enterkeyhint="next" /></label>
         </div>
         {#each f.guests as g (g.name)}
           <label class="tick"><input type="checkbox" checked={!g.whole} onchange={e => g.whole = !e.currentTarget.checked} /> {g.name} ran only part of it</label>
           {#if !g.whole}{@render stretch(g, g.name, () => {})}{/if}
         {/each}
-        <button type="button" class="btn plain left" onclick={() => { f.parts.push({ from: 0, to: end }); place() }}>Add another stretch</button>
+        {#if rest.length}<button type="button" class="btn plain left" onclick={another}>Add another stretch</button>{/if}
         <label class="field"><span>Note</span><textarea rows="3" maxlength="2000" bind:value={f.note} onfocus={clear}></textarea></label>
         {#if base && !asking}<button type="button" class="btn plain left danger" onclick={() => asking = true}>Delete</button>{/if}
       {:else}<button type="button" class="more link" onclick={showMore}>More</button>{/if}
@@ -311,11 +301,11 @@
       <p>Copies stay in the photo repo’s history.</p>
       <div class="end">{#if error || off}<p class="problem" role="alert">{error || off}</p>{/if}<div class="acts"><button type="button" class="btn stop" disabled={!!saving} onclick={remove}>{saving || 'Delete'}</button><button type="button" class="btn plain" disabled={!!saving} onclick={() => asking = false}>Keep</button></div></div>
     {:else if !adding}<div class="end">
-      {#if error || off || bad.length}<p class="problem" role="alert">{error || off || unread}</p>{/if}
+      {#if error || off || bad.length}<p class="problem" role="alert">{error || off || heard}</p>{:else if again}<p class="said" role="status">{again}</p>{/if}
       {#if saving && total}<progress max={total} value={sent} aria-label="Photos sent"></progress>{/if}
       <div class="acts">
       {#if gone}<button type="button" class="btn" onclick={asNew}>Save it as a new run</button>
-      {:else}<button class="btn" disabled={!!saving || !!reading || !!waiting}>{saving || reading || waiting || 'Save'}</button>{/if}
+      {:else}<button type="button" class="btn" onclick={save} disabled={!!saving || !!reading || !!waiting}>{saving || reading || waiting || 'Save'}</button>{/if}
       <button type="button" class={["btn", "plain", sure && "danger"]} disabled={!!saving} onclick={cancel}>{stays ? 'Close' : sure ? 'Lose changes?' : 'Cancel'}</button></div></div>{/if}
   </form>
 {:else}<p role="status">Loading</p>{/if}
@@ -324,7 +314,7 @@
   h3 { font-size: 1.3rem }
   .full { width: 100% } .notice { display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-weight: 500 }
   .two { grid-template-columns: 1fr 1fr } .three { grid-template-columns: 1.4fr 1fr 1fr }
-  .left { width: 100% }
+  .left { width: 100% } .said { font-weight: 600 } .problem { overflow-wrap: anywhere }
   .more { justify-self: start; min-height: 48px; padding: 0; border: 0; background: none; font-weight: 600; cursor: pointer }
   .pickfile { display: block; position: relative }
   .pickfile input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer }

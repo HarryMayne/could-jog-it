@@ -1,13 +1,13 @@
 // Writes to the photo repo as one commit per save, through GitHub's Git data API.
 import { SITE } from '../config'
-import { covers, EntryGone, newEntryId, parseRaw, putEntry, revOf, standIn, whole, type Change, type DraftEntry, type RawLog } from './log'
+import { FIELDS, covers, EntryGone, newEntryId, parseRaw, putEntry, revOf, standIn, whole, type Change, type DraftEntry, type RawLog } from './log'
 import { sameName } from '../people'
 import type { Entry, Run } from '../types'
 import { toBase64 } from './vault'
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>
 /** Kept with the draft, so a retry never uploads a photo twice or saves a run twice. */
-export interface Progress { blobs: Record<string, string>; attempt?: { sha: string; entry?: Entry; files: Change['files'] } }
+export interface Progress { blobs: Record<string, string>; attempt?: { sha: string; entry?: Entry; files: Change['files']; gave?: Change['gave'] } }
 export class UploadError extends Error {
   kind: 'offline' | 'token' | 'other'
   /** Seconds until GitHub will listen again, if it said. */
@@ -196,7 +196,7 @@ export class PhotoRepo {
       }
       if (newTree === baseTree) { landed(); return log }
       const commit = (await this.call('POST', '/git/commits', { message: o.message, tree: newTree, parents: [parent], ...who() })).sha
-      p.attempt = { sha: commit, entry: change.entry, files: [...earlier?.files ?? [], ...change.files] }
+      p.attempt = { sha: commit, entry: change.entry, files: [...earlier?.files ?? [], ...change.files], ...(change.gave && { gave: change.gave }) }
       tell()   // the form keeps this with the draft, in case the page dies before GitHub answers
       try {
         await this.call('PATCH', '/git/refs/heads/main', { sha: commit, force: false })
@@ -217,7 +217,7 @@ export class PhotoRepo {
 }
 /** Save one run. If it has been taken back or deleted since, it joins whatever stands for it now, or with `anew` its new photos start it again. `progress.attempt.entry` says where it went. If an earlier try got through without us hearing, this carries on from it instead of adding everything again. */
 export async function saveEntry(repo: PhotoRepo, o: {
-  entry: DraftEntry; base: Entry | null; runs: Map<string, Run>; progress: Progress; message: string; anew?: boolean
+  entry: DraftEntry; base: Entry | null; runs: Map<string, Run>; progress: Progress; message: string; anew?: boolean; /** Nobody is there to see it: see putEntry. */ late?: boolean
   bytes: (key: string) => Uint8Array; onprogress?: (done: number, total: number) => void
 }): Promise<RawLog> {
   let { entry, base } = o
@@ -228,7 +228,12 @@ export async function saveEntry(repo: PhotoRepo, o: {
       // It went in with whatever the other phone had saved by then. That is not ours, so leaving it out of the form does not take it away.
       const was = base, a = p.attempt.entry, mine = new Set([...was?.photos.map(x => x.src) ?? [], ...entry.photos.map(x => x.src), ...at.values()]), knew = [...was?.guests ?? [], ...entry.guests]
       if (a) base = { ...a, photos: a.photos.filter(x => mine.has(x.src)), guests: a.guests.filter(g => knew.some(k => sameName(k.name, g.name))) }
-      if (a && was) for (const k of ['date', 'km', 'minutes', 'note', 'done'] as const) if (JSON.stringify(entry[k]) === JSON.stringify(was[k])) Object.assign(base!, { [k]: entry[k] })
+      const gave = p.attempt.gave ?? {}, is = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y)
+      if (a && was) for (const k of FIELDS) {
+        if (is(entry[k], was[k])) Object.assign(base!, { [k]: entry[k] })
+        // The other phone's value was kept or joined to ours, so what is there now is right, unless ours has been changed again.
+        else if (k in gave) { if (is(entry[k], gave[k])) entry = { ...entry, [k]: a[k] }; else Object.assign(base!, { [k]: was[k] }) }
+      }
       for (const x of entry.photos) if (x.key !== undefined && at.has(x.key)) repo.saved?.(at.get(x.key)!, o.bytes(x.key))
       entry = { ...entry, id: base?.id ?? entry.id, photos: entry.photos.map(({ key, ...x }) => key === undefined ? { ...x, src: x.src! } : at.has(key) ? { ...x, src: at.get(key)! } : { ...x, src: undefined, key }) }
     } else p.attempt = undefined
@@ -244,11 +249,11 @@ export async function saveEntry(repo: PhotoRepo, o: {
     }) }
   }
   const plan = (raw: RawLog, files: Map<string, string>): Change => {
-    if (!base || raw.entries.some(e => e?.id === entry.id)) return putEntry(raw, found(entry, raw, files), base, o.runs)
+    if (!base || raw.entries.some(e => e?.id === entry.id)) return putEntry(raw, found(entry, raw, files), base, o.runs, o.late)
     const other = covers(raw.entries, entry.runId, entry.done) ? standIn(raw.entries, entry.runId, entry.done) : undefined
     // What an earlier try got through went with the run, so every photo of ours counts as new again.
     const ours = o.entry.photos.filter(x => x.key !== undefined)
-    if (other) return putEntry(raw, found({ ...entry, id: other.id, photos: ours }, raw, files), base, o.runs)
+    if (other) return putEntry(raw, found({ ...entry, id: other.id, photos: ours }, raw, files), base, o.runs, o.late)
     if (!o.anew || !ours.length) throw new EntryGone()
     // Its plan is back. Whoever joined it since is coming too.
     const known = [...entry.guests, ...base.guests].map(g => g.name).concat(base.plan?.guests ?? []), due = raw.planned.find(x => x?.runId === entry.runId)

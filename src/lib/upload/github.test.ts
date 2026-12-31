@@ -3,7 +3,7 @@ import network from '../../../public/data/network.json'
 import type { Entry, Network } from '../types'
 import { FakeGitHub } from './fake'
 import { PhotoRepo, saveEntry, UploadError, type Progress } from './github'
-import { cleanLog, EntryGone, putEntry, putPerson, removeEntry, revOf, setPlan, type DraftEntry } from './log'
+import { cleanText, cleanLog, EntryGone, putEntry, putPerson, removeEntry, revOf, setPlan, type DraftEntry } from './log'
 const net = network as unknown as Network, runs = new Map(net.runs.map(r => [r.id, r]))
 const RUN = 'waterloo-city-waterloo-bank', LOG0 = JSON.stringify({ version: 1, entries: [], planned: [] })
 const entry = (id: string, over: Partial<DraftEntry> = {}): DraftEntry => ({ id, runId: RUN, date: '2027-01-02', done: [[0, 1]], guests: [], photos: [], ...over })
@@ -267,4 +267,19 @@ test('the answer was lost, and the save had taken in what the other phone added:
 test('a run deleted and marked again never uses a photo’s name twice', async () => {
   const gh = start(), del = () => repoFor(gh).commit({ message: 'm', plan: r => removeEntry(r, 'a') }); await save(gh, entry('a', { photos: [photo('1'), photo('2')] })); await del(); await save(gh, entry('a')); await del(); await save(gh, entry('a')); const base = clean(gh, 'a')
   await save(gh, { ...base, photos: [photo('3')] }, base); expect(clean(gh, 'a').photos.map(p => p.src)).toEqual(['photos/a/3.jpg'])
+})
+test('words typed on two phones are both kept, even when the answer to the first try is lost', async () => {
+  const gh = start(); await save(gh, entry('a', { note: 'Cold.', minutes: 30 })); const base = clean(gh, 'a')
+  await save(gh, { ...base, note: 'Cold. Laptop.', minutes: 36 }, base)
+  await save(gh, { ...base, note: 'Cold. Phone.' }, base); expect(gh.log().entries[0]).toMatchObject({ note: 'Cold. Laptop.\n\nPhone.', minutes: 36 })
+  const g2 = start(); await save(g2, entry('a', { note: 'Cold.', minutes: 30 })); const was = clean(g2, 'a'), progress: Progress = { blobs: {} }, mine = { ...was, note: 'Cold. Phone.', minutes: 40 }, late = (e: DraftEntry) => saveEntry(repoFor(g2), { entry: e, base: was, runs, progress, late: true, message: 'm', bytes: k => new TextEncoder().encode(k) })
+  await save(g2, { ...was, note: 'Cold. Laptop.', minutes: 36 }, was); let dead = false
+  g2.after = m => { if (m === 'PATCH') dead = true; if (dead) throw new TypeError('gone') }; g2.before = () => { if (dead) throw new TypeError('gone') }
+  await expect(late(mine)).rejects.toMatchObject({ kind: 'offline' }); g2.before = g2.after = undefined; await late(mine)
+  expect(g2.log().entries).toMatchObject([{ note: 'Cold. Laptop.\n\nPhone.', minutes: 36 }])     // sent by itself, so the time saved since is not replaced unseen
+  await late({ ...mine, note: 'Cold. Phone. More.' }); expect(g2.log().entries[0].note).toMatch(/Laptop/); expect(g2.log().entries[0].note).toMatch(/More/)
+})
+
+test('emoji in a name or a note stay whole', () => {
+  const runner = 'Sam \u{1F3C3}\u200d\u2640\ufe0f'; expect(cleanText(runner, 40)).toBe(runner); expect(cleanText('a'.repeat(39) + '\u{1F600}x', 40)).toBe('a'.repeat(39) + '\u{1F600}'); expect(cleanText('a\u202eb\ud800', 40)).toBe('ab')
 })

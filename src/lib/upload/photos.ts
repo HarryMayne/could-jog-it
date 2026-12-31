@@ -1,4 +1,5 @@
 // Photos are read, resized and stripped on the phone. The original never leaves it.
+import { within } from './limit'
 import { cleanText } from './log'
 export interface Exif { time?: number; lat?: number; lon?: number }
 export interface Prepared { bytes: Uint8Array<ArrayBuffer>; w: number; h: number; exif: Exif }
@@ -66,14 +67,23 @@ export function stripMetadata(b: Uint8Array): Uint8Array<ArrayBuffer> {
 /** A square of the picture, in its own pixels. */
 export interface Crop { x: number; y: number; side: number }
 const FACE_SIDE = 600
-/** `hint` says why, and what to do about it. */
-export class Unread extends Error { hint: string; constructor(hint = '') { super(`That photo could not be opened.${hint && ' ' + hint}`); this.hint = hint } }
+/** `hint` says why, and what to do about it. `other` files are not photos at all. */
+export class Unread extends Error { hint: string; other: boolean; constructor(hint = '', other = false) { super(other ? 'That is not a photo.' : `That photo could not be opened.${hint && ' ' + hint}`); this.hint = hint; this.other = other } }
 class Full extends Unread { constructor() { super('The phone may be short of memory: close some tabs and try again.') } }
+const isOther = (f: Blob & { name?: string }) => f.type ? !f.type.startsWith('image/') : /\.(mov|mp4|m4v|avi|webm|pdf|docx?|txt|zip|gpx|mp3|m4a|wav)$/i.test(f.name ?? '')
+/** Whether a JPEG has an end. One that was cut off on its way here has not. Anything else is given the benefit of the doubt. */
+export async function whole(file: Blob): Promise<boolean> {
+  const head = new Uint8Array(await file.slice(0, 2).arrayBuffer()); if (head[0] !== 0xff || head[1] !== 0xd8) return true
+  const b = new Uint8Array(await file.slice(-65_536).arrayBuffer())
+  for (let i = b.length - 2; i >= 0; i--) if (b[i] === 0xff && b[i + 1] === 0xd9) return true
+  return false
+}
 export async function prepare(file: Blob & { name?: string }, crop?: Crop): Promise<Prepared> {
+  if (isOther(file)) throw new Unread('', true)
   // A photo is still a photo if its time and place cannot be read.
-  const exif = await origin(file).catch(() => ({}))
+  const exif = await within(15, origin(file)).catch(() => ({}))
   // An iPhone frees the last big photo a moment after we let go of it, so a second try often works.
-  const out = await draw(file, crop).catch(async e => { if (!(e instanceof Full)) throw e; await new Promise(r => setTimeout(r, 1000)); return draw(file, crop) })
+  const out = await draw(file, crop).catch(async e => { if (!(e instanceof Full)) throw e; if (!await whole(file)) throw new Unread(); await new Promise(r => setTimeout(r, 1000)); return draw(file, crop) })
   return { ...out, exif }
 }
 /** A JPEG says it all at the start. Reading only that much spares the memory of a 48 megapixel photo. */
@@ -86,10 +96,10 @@ async function draw(file: Blob & { name?: string }, crop?: Crop) {
   try {
     const loaded = new Promise<void>((yes, no) => { img.onload = () => yes(); img.onerror = () => no(new Error()) })
     img.src = url
-    try { await loaded } catch {
+    try { await within(30, loaded) } catch {
       throw new Unread(/hei[cf]/i.test(file.type + (file.name ?? '')) ? 'This browser cannot open HEIC photos. Add them from the iPhone they were taken on, or save them as JPEGs first.' : '')
     }
-    await img.decode().catch(() => {})   // refused for some very big photos that still draw
+    await within(15, img.decode()).catch(() => {})   // refused for some very big photos that still draw
     // Browsers turn the picture the right way up from its EXIF, in both these sizes and drawImage.
     const W = img.naturalWidth, H = img.naturalHeight, k = Math.min(1, LONG_SIDE / Math.max(W, H))
     const w = crop ? Math.max(1, Math.round(Math.min(FACE_SIDE, crop.side))) : Math.max(1, Math.round(W * k)), h = crop ? w : Math.max(1, Math.round(H * k))
@@ -101,7 +111,7 @@ async function draw(file: Blob & { name?: string }, crop?: Crop) {
     // Out of memory, an iPhone draws nothing and says nothing. Photos are solid, so a clear canvas means that.
     if (!/png|webp|gif|svg|avif/.test(file.type) && [.1, .5, .9].every(a => [.1, .5, .9].every(b => x.getImageData(Math.floor(w * a), Math.floor(h * b), 1, 1).data[3] === 0))) throw new Full()
     x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h)
-    const blob = await new Promise<Blob | null>(r => c.toBlob(r, 'image/jpeg', QUALITY))
+    const blob = await within(30, new Promise<Blob | null>(r => c.toBlob(r, 'image/jpeg', QUALITY)), () => new Full())
     if (!blob) throw new Full()
     const bytes = stripMetadata(new Uint8Array(await blob.arrayBuffer()))
     if (metadataBlocks(bytes).length) throw new Error('A photo still had metadata in it, so it was not added.')

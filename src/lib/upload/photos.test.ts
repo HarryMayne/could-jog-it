@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import network from '../../../public/data/network.json'
 import type { Network } from '../types'
-import { metadataBlocks, readExif, stripMetadata, type Exif } from './photos'
+import { metadataBlocks, prepare, readExif, stripMetadata, whole, type Exif } from './photos'
 import { suggest } from './suggest'
 import { withExif } from './testimage'
 import { isVault, lock, tidyPassword, unlock, WrongPassword } from './vault'
@@ -45,4 +45,9 @@ test('no locations at all: in order from the start, or the end if run backwards'
 test('the Circle passes Edgware Road twice', () => {
   const c = stops('circle-hammersmith-edgware-road'), n = c.length
   const r = suggest(c, [at(n - 3, 0, c), at(n - 1, 100, c), { time: 50 }]); expect(r[2].station).toBe(c[n - 2].id)
+})
+test('a photo that was cut off is not blamed on the phone, and a video is not a photo', async () => {
+  const jpg = (...b: number[]) => new Blob([new Uint8Array([0xff, 0xd8, 1, 2, 3, ...b])])
+  expect(await whole(jpg(0xff, 0xd9))).toBe(true); expect(await whole(jpg(0xff, 0xd9, 0, 0, 7))).toBe(true); expect(await whole(jpg())).toBe(false); expect(await whole(new Blob(['heic']))).toBe(true)
+  for (const f of [new File(['x'], 'clip.mov', { type: 'video/quicktime' }), new File(['x'], 't.pdf', { type: 'application/pdf' }), new File(['x'], 't.pdf')]) await expect(prepare(f)).rejects.toMatchObject({ other: true })
 })

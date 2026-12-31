@@ -6,7 +6,7 @@ import { sameName } from '../people'
 import type { Entry, Log, Run } from '../types'
 import { markDate } from '../ui/helpers'
 import { steady } from '../ui/steady'
-import { adopt, failed, forgetTaps, giveBack, lay as layTaps, load as loadTaps, loose, merged, pending, sendTaps, setTaps, tap, tapsFor, whole } from './coming.svelte'
+import { adopt, catchUp, failed, forgetTaps, giveBack, isOver, lay as layTaps, load as loadTaps, loose, merged, over, pending, sendTaps, setTaps, tap, tapsFor, whole } from './coming.svelte'
 import { dropDraft, listDrafts, loadDraft, loadPhoto, remember, saveDraft, type Kept, type Left } from './draft'
 import { newDay } from './day.svelte'
 import { Gate, signal } from './gate.svelte'
@@ -41,7 +41,7 @@ export const waitingRun = () => ops.findLast(o => o.kind === 'mark')?.run
 /** Another tab may have its own, so only ours are touched. */
 function change(f: (l: Op[]) => Op[]) { ops = f(ops); if (!isDemo()) { const l = f(kept()); write(KEY, l.length ? l : undefined); const now = new Set(kept().map(o => o?.n)); lost = ops.some(o => !now.has(o.n)) } }
 const add = (o: Op) => { change(l => [...l, o]); delete failed[o.run]; delete told[o.run]; if (lost) post.late = true; setTimeout(() => { if (ops.some(x => x.n === o.n)) post.late = true }, 4000) }
-const drop = (n: string) => { change(l => l.filter(o => o.n !== n)); if (idle()) post.late = false }
+const drop = (n: string) => { over(n); change(l => l.filter(o => o.n !== n)); if (idle()) post.late = false }
 const idle = () => !ops.length && !pending()
 
 /** What to say about something that has been waiting for a while. */
@@ -128,25 +128,30 @@ async function send(o: Op, repo: PhotoRepo): Promise<RawLog> {
   } })
 }
 
+/** Photos that a full phone would not store went with the page they were chosen on. */
+export const notKept = (n: number) => n === 1 ? '1 photo was not kept on this phone. Add it again.' : `${n} photos were not kept on this phone. Add them again.`
 /** Forms that Save was pressed on, for runs with nothing else waiting. Never while a form is open: that one may be about to change it. */
 const nextForm = (not?: Set<string>) => forms.size ? undefined : Object.entries(drafts).find(([, d]) => d?.ready && !not?.has(d.run) && !waiting(d.run))
 /** Send a form as it was when Save was pressed. */
 async function sendForm(id: string, repo: PhotoRepo) {
   await repo.readLog()     // is anybody there? Nothing is said until they are
   const left = drafts[id]; if (forms.size || !left?.ready) return
-  const run = left.run, d = (working[run] = { what: 'photos', text: 'Sending' }, await loadDraft<Kept>(id).catch(() => undefined))
+  const run = left.run; working[run] = { what: 'photos', text: 'Sending' }
   const later = () => { drafts[id] = { ...left, ready: false } }
+  let d: Kept | undefined
   try {
+    d = await loadDraft<Kept>(id)     // if it cannot be read, that is said, and it is tried again
     if (!d) { delete drafts[id]; return }     // another tab has sent it
     if (!d.ready) return later()
-    const bytes = new Map<string, Uint8Array>(), progress = d.progress, entry = d.ready
+    const bytes = new Map<string, Uint8Array>(), progress = d.progress, entry = d.ready, all = entry.photos.length, form = d
     for (const p of entry.photos) if (p.key !== undefined) { const b = await loadPhoto(id, p.key); if (b) bytes.set(p.key, b) }
     entry.photos = entry.photos.filter(p => p.key === undefined || bytes.has(p.key))
+    const missing = all - entry.photos.length
     const had = new Set([...entry.photos, ...d.base?.photos ?? []].map(p => p.src)), hash = new Map(d.form.photos.map(p => [p.key, p.hash]))
-    const raw = await saveEntry(repo, { entry, base: d.base, runs: world.run, progress, bytes: k => bytes.get(k)!, message: `${d.base ? 'Edit' : 'Add'} ${entry.id}`,
-      onprogress: (n, of) => { working[run] = { what: 'photos', text: n < of ? `Sending ${n + 1} of ${of}` : 'Saving' }; saveDraft(id, { ...d, progress: structuredClone(progress) }).catch(() => {}) } })
+    const raw = await saveEntry(repo, { entry, late: true, base: d.base && d.came ? { ...d.base, guests: d.came } : d.base, runs: world.run, progress, bytes: k => bytes.get(k)!, message: `${d.base ? 'Edit' : 'Add'} ${entry.id}`,
+      onprogress: (n, of) => { working[run] = { what: 'photos', text: n < of ? `Sending ${n + 1} of ${of}` : 'Saving' }; saveDraft(id, { ...form, progress: structuredClone(progress) }).catch(() => {}) } })
     const at = wentTo(raw, entry, progress); remember(at, raw, had, entry.photos.flatMap(p => p.key === undefined ? [] : [hash.get(p.key) ?? '']))
-    await dropDraft(id).catch(() => {}); gate.show(raw); just[run] = { id: at, quiet: true }; delete drafts[id]
+    await dropDraft(id).catch(() => {}); gate.show(raw); just[run] = { id: at, quiet: true }; delete drafts[id]; if (missing) told[run] = notKept(missing)
   } catch (e) {
     if (!(e instanceof EntryGone)) throw e
     // Taken back or deleted by the other phone: whether to start it again is for whoever has the photos to say.
@@ -160,16 +165,17 @@ let going: Promise<void> | undefined, timer: ReturnType<typeof setTimeout> | und
 /** Send everything that is waiting, in order. Resolves when it has gone, or cannot go now. */
 export function flush(): Promise<void> { return going ??= run().finally(() => { going = undefined }) }
 async function run() {
-  const stuck = new Set<string>(); let wait = 0
+  const stuck = new Set<string>(), gone = isOver(); let wait = 0
+  ops = ops.filter(o => !gone(o.n)); catchUp()     // another tab may have dealt with them
   clearTimeout(timer)
   for (;;) {
     adopt(truth().planned)
     const o = ops.find(o => !stuck.has(o.run)), t = o ? undefined : pending(stuck), f = o || t ? undefined : nextForm(stuck), id = o?.run ?? t?.run ?? f?.[1]!.run
-    if (!id) { if (stuck.size) again(wait); else bad = 0; return }
+    if (!id) { if (stuck.size) again(wait); else bad = asked = 0; return }
     if (unheard() && (o || t)) post.late = true     // no need to try for ten seconds first
     if (o?.kind === 'mark' && ops.some(x => x.kind === 'undo' && x.entry.id === o.entry.id && ops.indexOf(x) > ops.indexOf(o))) { drop(o.n); continue }
     await gate.ready(() => {})
-    if (gate.view !== 'open') { post.shut = gate.view; return }
+    if (gate.view !== 'open') { post.shut = gate.view; if (gate.view === 'off') { post.late = true; tick() } return }     // one bad answer can look like that
     post.shut = undefined
     if (gate.error || !gate.repo) return later()
     try {
@@ -191,9 +197,9 @@ async function run() {
 /** Phones do not always say when signal is back, so ask now and then. */
 function later() { post.late = signal.lost = true; tick() }
 const tick = () => { clearTimeout(timer); timer = setTimeout(() => back(false), 20_000) }
-let bad = 0, not = 0
+let bad = 0, not = 0, asked = 0
 /** Refused: after a minute, then less and less often, or when GitHub said. By the clock, because a locked phone stops counting. */
-function again(wait: number) { not = Date.now() + (wait ? wait * 1000 : Math.min(30, 2 ** bad++) * 60_000); tick() }
+function again(wait: number) { not = Date.now() + (wait ? wait * 1000 : Math.min(30, 2 ** bad++) * 60_000); asked = wait ? not : 0; tick() }
 
 /** Everything waiting for this run has to be there before its photos can be. */
 export async function settle(run: string) {
@@ -201,8 +207,11 @@ export async function settle(run: string) {
   if (waiting(run)) throw failed[run] ? new UploadError(failed[run]!) : new UploadError('No signal, or GitHub is not answering.', 'offline')
 }
 
+/** Forms left on this phone. */
+let listed = false
+const list = () => listDrafts().then(l => { listed = true; for (const { id, ...d } of l) if (world.run.has(d.run)) drafts[id] ??= d; if (up && nextForm()) flush() }, () => {})
 let up = false, looked = 0, look = async () => {}
-const back = (woken: boolean) => { if (typeof document !== 'undefined' && document.hidden) return; newDay(); if (ops.length || pending() || nextForm()) { if (woken || Date.now() >= not) flush(); else tick() } look() }
+const back = (woken: boolean) => { if (typeof document !== 'undefined' && document.hidden) return; newDay(); if (woken && !listed && !isDemo()) list(); if (ops.length || pending() || nextForm()) { if (Date.now() >= (woken ? asked : not)) flush(); else tick() } look() }
 /** Makes `world.log` something every page follows, and keeps it up to date. Returns the way to put a newer log in. */
 export async function keepUp(w: World, first: () => Log): Promise<(l: Log) => void> {
   world = w; gate = new Gate(w)
@@ -212,7 +221,7 @@ export async function keepUp(w: World, first: () => Log): Promise<(l: Log) => vo
     for (const o of ops) if (o.kind === 'mark') just[o.run] = { id: o.entry.id }
     loadTaps(w.run)
     // The database can be slow to wake. Whatever it has shows when it does.
-    await Promise.race([listDrafts().then(l => { for (const { id, ...d } of l) if (w.run.has(d.run)) drafts[id] ??= d; if (up && nextForm()) flush() }, () => {}), new Promise(r => setTimeout(r, 400))])
+    await Promise.race([list(), new Promise(r => setTimeout(r, 400))])
   }
   up = false
   let raw = $state.raw(first())

@@ -9,7 +9,7 @@ export { whole } from './log'
 /** Where a tap belongs, in case the run has moved on by the time it is sent: the day it was planned for, or the stretch that was run. */
 export interface Spot { day?: string; done?: [number, number][] }
 /** Taps not saved yet: a name and whether they are in. Without `saves` there is no plan to save them on: they wait on this phone until the run gets a date or is marked. */
-interface Taps extends Spot { run: string; entry?: string; saves: boolean; names: Names }
+interface Taps extends Spot { run: string; entry?: string; saves: boolean; names: Names; /** This version of them. */ n?: string }
 const KEY = 'could-jog-it.taps'
 /** By run or entry id. */
 const taps = $state<Record<string, Taps | undefined>>({})
@@ -17,15 +17,22 @@ const taps = $state<Record<string, Taps | undefined>>({})
 export const failed = $state<Record<string, string | undefined>>({})
 /** Taps this phone would not store: they are only here while the page is open. */
 export const loose = $state({ taps: false })
+/** What has been sent, dropped or replaced, so that another tab that still has it does not send it again. Only what is named here is dropped: storage that was emptied is no reason to forget a run. */
+const OVER = 'could-jog-it.over'
+const overs = (): string[] => { try { const l = JSON.parse(localStorage.getItem(OVER)!); return Array.isArray(l) ? l : [] } catch { return [] } }
+export function over(n?: string) { if (n && !isDemo()) try { localStorage.setItem(OVER, JSON.stringify([...overs().slice(-199), n])) } catch { /* private window, or full */ } }
+export const isOver = () => { const l = new Set(overs()); return (n?: string) => !!n && l.has(n) }
 const stored = (): Record<string, Taps> => { try { const x = JSON.parse(localStorage.getItem(KEY)!); return x && typeof x === 'object' ? x : {} } catch { return {} } }
 /** They survive the page closing. */
 function put(key: string, t?: Taps) {
-  if (t) taps[key] = t; else delete taps[key]
+  over(taps[key]?.n); if (t) taps[key] = t = { ...t, n: crypto.randomUUID() }; else delete taps[key]
   if (isDemo()) return
   const l = stored(); if (t) l[key] = t; else delete l[key]
   try { if (Object.keys(l).length) localStorage.setItem(KEY, JSON.stringify(l)); else localStorage.removeItem(KEY) } catch { /* private window, or full */ }
   const now = stored(); loose.taps = Object.entries(taps).some(([k, t]) => t?.saves && JSON.stringify(now[k]?.names) !== JSON.stringify(t.names))
 }
+/** Another tab may have sent these, or changed them. */
+export function catchUp() { const gone = isOver(), l = stored(); for (const [k, t] of Object.entries(taps)) if (gone(t?.n)) { if (l[k] && !gone(l[k].n)) taps[k] = l[k]; else delete taps[k] } }
 export function load(runs: Map<string, Run>) { for (const [k, t] of Object.entries(stored())) if (runs.has(t?.run) && t.names && typeof t.names === 'object') taps[k] = t }
 
 const has = (l: string[], n: string) => l.some(x => sameName(x, n))
@@ -46,7 +53,7 @@ export function setTaps(run: string, was: string[], now: string[], saves: boolea
   giveBack(run, Object.fromEntries([...now.filter(n => !has(was, n)).map(n => [n, true]), ...was.filter(n => !has(now, n)).map(n => [n, false])]), saves, day)
 }
 export function tap(run: string, entry: string | undefined, name: string, on: boolean, saves: boolean, spot: Spot = {}) {
-  const key = entry ?? run
+  catchUp(); const key = entry ?? run
   put(key, { run, entry, saves, day: spot.day ?? taps[key]?.day, done: spot.done ?? taps[key]?.done, names: { ...taps[key]?.names, [name]: on } }); delete failed[run]
 }
 

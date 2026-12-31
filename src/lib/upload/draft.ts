@@ -1,6 +1,7 @@
+import { within } from './limit'
 import type { Progress } from './github'
 import type { DraftEntry, RawLog } from './log'
-import type { Entry } from '../types'
+import type { Entry, Guest } from '../types'
 // What is in the form, kept on this phone until it is saved. Photo bytes sit in their own store so that
 // typing a caption does not rewrite every photo.
 const open = () => new Promise<IDBDatabase>((yes, no) => {
@@ -9,12 +10,21 @@ const open = () => new Promise<IDBDatabase>((yes, no) => {
   r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error)
 })
 let db: Promise<IDBDatabase> | undefined
-async function tx<T>(mode: IDBTransactionMode, f: (drafts: IDBObjectStore, photos: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
-  const d = await (db ??= open().catch(e => { db = undefined; throw e }))
-  return new Promise((yes, no) => {
-    const t = d.transaction(['drafts', 'photos'], mode), r = f(t.objectStore('drafts'), t.objectStore('photos'))
-    t.oncomplete = () => yes(r?.result); t.onerror = t.onabort = () => no(t.error)
-  })
+/** An iPhone can close the database behind our back, or never answer, so anything but a full phone gets a second try on a new connection. Every step can safely be done twice. */
+async function tx<T>(mode: IDBTransactionMode, f: (drafts: IDBObjectStore, photos: IDBObjectStore) => IDBRequest<T> | void, again = true): Promise<T | undefined> {
+  const mine = db ??= open()
+  try {
+    const d = await within(5, mine)
+    return await within(15, new Promise<T | undefined>((yes, no) => {
+      const t = d.transaction(['drafts', 'photos'], mode), r = f(t.objectStore('drafts'), t.objectStore('photos'))
+      t.oncomplete = () => yes(r?.result); t.onerror = t.onabort = () => no(t.error)
+    }))
+  } catch (e) {
+    if ((e as Error | null)?.name === 'QuotaExceededError') throw e
+    if (db === mine) db = undefined
+    if (again) return tx(mode, f, false)
+    throw e
+  }
 }
 const range = (id: string) => IDBKeyRange.bound([id], [id, []])
 export const saveDraft = (id: string, value: unknown) => tx('readwrite', d => { d.put(value, id) })
@@ -24,8 +34,10 @@ export const savePhoto = (id: string, key: string, bytes: Uint8Array<ArrayBuffer
 export const loadPhoto = (id: string, key: string) => tx<Uint8Array<ArrayBuffer>>('readonly', (_, p) => p.get([id, key]))
 export const dropPhoto = (id: string, key: string) => tx('readwrite', (_, p) => { p.delete([id, key]) })
 export const dropDraft = (id: string) => tx('readwrite', (d, p) => { d.delete(id); p.delete(range(id)) })
-/** As it is kept. `ready` is what Save was pressed on, for as long as nothing has been changed since: it can be sent without the form. */
-export interface Kept { form: { id: string; runId: string; date: string; parts: { from: number; to: number }[]; photos: { key?: string; hash?: string }[] }; base: Entry | null; progress: Progress; ready?: DraftEntry }
+/** Only the words. Its photos have each been taken out already, or are on their way in. */
+export const dropForm = (id: string) => tx('readwrite', d => { d.delete(id) })
+/** As it is kept. `ready` is what Save was pressed on, for as long as nothing has been changed since: it can be sent without the form. `came`: who came when the form was opened, with the taps that had not been sent. */
+export interface Kept { form: { id: string; runId: string; date: string; parts: { from: number; to: number }[]; photos: { key?: string; hash?: string }[] }; base: Entry | null; progress: Progress; ready?: DraftEntry; came?: Guest[] }
 /** What everybody else needs to know of a form not finished. `entry` is the run as it was when the form was opened. */
 export interface Left { run: string; photos: number; ready: boolean; entry?: Entry }
 /** Photos this phone has already sent, by entry, so that the same one is not added twice. */

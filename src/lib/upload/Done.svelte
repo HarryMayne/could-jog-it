@@ -55,7 +55,7 @@
   // Both show at once and send themselves. Only a password, or nowhere to send to, needs anything more.
   function marked() { hold(box); delete trouble[id]; delete told[id]; mark(world, run, left()); land() }
   function takeBack() { hold(box); delete trouble[id]; delete told[id]; if (slip) undo(slip); land() }
-  $effect(() => { if (post.shut && waiting(id) && view === 'idle') untrack(() => gate.ready(() => { flush() }).then(() => { if (gate.view === 'off') forgetRun(id) })) })
+  $effect(() => { if (post.shut && waiting(id) && view === 'idle') untrack(() => gate.ready(() => { flush() })) })
   /** Changes merge with whatever is there by then, so the copy already on this phone will do. */
   async function edit(which: string, add: File[] = []) {
     let e = plain(which) ?? drafts[which]?.entry

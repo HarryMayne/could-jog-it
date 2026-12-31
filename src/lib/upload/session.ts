@@ -6,11 +6,13 @@ let token: string | null = null
 export async function loadVault(): Promise<Vault | null> {
   const load = () => fetch('data/vault.json', { cache: 'no-cache', signal: AbortSignal.timeout(20_000) })
   const r = await load().catch(() => load()).catch(() => { throw new Error('No signal. Try again.') })
-  if (r.status === 404) return null
+  // A phone that has been let in before knows that there is one, so this is only a bad answer.
+  const none = () => { try { if (localStorage.getItem(KEY)) throw new Error() } catch { throw new Error('The upload settings did not load.') } return null }
+  if (r.status === 404) return none()
   if (!r.ok) throw new Error(`The upload settings did not load (${r.status}).`)
   // The dev server answers a missing file with the home page, so look before parsing.
   const text = await r.text()
-  if (text.trimStart().startsWith('<')) return null
+  if (text.trimStart().startsWith('<')) return none()
   let v: unknown
   try { v = JSON.parse(text) } catch { v = null }
   if (!isVault(v)) throw new Error('The upload settings file is damaged. Run the password script again.')

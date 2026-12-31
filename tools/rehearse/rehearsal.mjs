@@ -1,5 +1,5 @@
 // Several phones share one pretend GitHub and play out a run day. Started by rehearse.sh, which builds the site first.
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { serve, launch, Phone, into, net, PORT } from './phones.mjs'
@@ -208,9 +208,9 @@ scene('late-two-days', async () => { // Hal's phone marks and ticks with no sign
 })
 
 scene('stale-tab', async () => { // open since Thursday evening
-  const hub = fresh(['Dom']), a = await phone('harry', hub, EVE), b = await phone('hal', hub, NOON), c = await phone('dom', hub, EVE, INVITE); await c.shot('stale-tab/0-invite'); note(await c.text()); await c.tap('I accept'); await c.shot('stale-tab/0-accepted'); note(await c.text(), await c.page.evaluate(() => window.__shared))
+  const hub = fresh(['Dom']), a = await phone('harry', hub, EVE), b = await phone('hal', hub, NOON), c = await phone('dom', hub, EVE, INVITE); await c.shot('stale-tab/0-invite'); note(await c.text()); await c.tap('I accept'); await c.shot('stale-tab/0-accepted'); ok(await c.sees('Reply copied'), 'accepting an invite copies the reply'); note(await c.text(), await c.page.evaluate(() => window.__shared))
   await b.tap('Mark as done'); await b.quiet(); hub.thaw(); await a.wake('2027-01-02T13:00:00'); await a.settle(1500); await a.shot('stale-tab/1-harry'); note('harry', await a.text()); ok(/2 of 420/.test(await a.text()), 'a tab open since Thursday shows the run once woken')
-  await c.wake('2027-01-02T13:00:00'); await c.settle(1500); await c.shot('stale-tab/2-invite'); note('invite', await c.text()); ok(/ran this on 2 January/.test(await c.text()), 'the open invite says it was run', await c.text())
+  await c.wake('2027-01-02T13:00:00'); await c.settle(1500); await c.shot('stale-tab/2-invite'); note('invite', await c.text()); ok(/run on 2 January/.test(await c.text()), 'the open invite says it was run', await c.text())
   const h2 = fresh(['Dom']), d = await phone('harry2', h2, EVE), i = await phone('dom2', h2, EVE, INVITE); await d.wake(WEEK); await i.wake(WEEK); await d.settle(1200); await d.shot('stale-tab/3-week-later-home'); await i.shot('stale-tab/3-week-later-invite'); const t = await d.text(), u = await i.text(); note(t, u)
   ok(!/Next run, 2 January/.test(t), 'on 9 January an open tab does not say Next run, 2 January', t); ok(!/accept the challenge/.test(u), 'nor does an open invite still ask', u)
 })
@@ -246,6 +246,83 @@ scene('old-page', async () => { // one phone still has the site as it was before
   await b.wake('2027-01-02T12:30:00'); await b.kill(); ok(/Next run, 2 January/.test(await b.text()), 'the old page sees the plan again', await b.text()); await b.tap('Mark as done'); await b.quiet(); await b.pick(pics.n(3)); await b.settle(4000); await b.tap('Save'); await b.saved(); await stored(hub, b, [3], 'the old page marks it again')
   await a.wake('2027-01-02T13:00:00'); await a.kill('#/run/' + RUN); ok(/with Dom and Griffiths/.test(await a.text()), 'the new page reads what the old one wrote', await a.text()); await a.pick(pics.n(4)); await a.settle(4000); await a.tap('Save'); await a.saved(); await stored(hub, a, [3, 4], 'the new page adds to it')
   await b.go('#/'); await b.kill(); ok(/2 of 420/.test(await b.text()), 'and the old page still reads it all', await b.text())
+})
+
+// The edit form, and what goes wrong behind it.
+const FORM = 'form', LONG = 'dlr-canning-town-stratford-international', DAY = '2027-01-02T20:00:00'
+const run = (id, more = {}) => ({ id: `2027-01-02-${id}-x`, runId: id, date: '2027-01-02', done: [[0, id === RUN ? 1 : 6]], guests: [], photos: [], ...more })
+const holding = (...entries) => { const h = new Hub(); h.push({ 'log.json': JSON.stringify({ version: 1, rev: 1, entries, planned: [] }) }); return h }
+const kept = hub => hub.log().entries[0], openForm = p => p.page.locator('form').filter({ has: p.page.locator('.pickfile') }).count()
+const readAll = async p => { await p.page.waitForFunction(() => { const b = document.querySelector('form .pickfile'); return b && !/Reading/.test(b.innerText) }, null, { timeout: 60000 }); await p.settle(500) }
+const put = async (p, label, text) => { await p.page.getByLabel(label, { exact: true }).fill(text) }
+/** What the page has in its photo database, asked for without the page's own connection. */
+const inside = p => p.page.evaluate(() => new Promise(y => { const r = window.__open('could-jog-it', 1); r.onsuccess = () => { const t = r.result.transaction(['drafts', 'photos']), a = t.objectStore('drafts').getAll(), b = t.objectStore('photos').getAllKeys(); t.oncomplete = () => { r.result.close(); y({ drafts: a.result.length, photos: b.result.length }) } } }))
+/** Keeps hold of the page's connections, so that they can be closed as an iPhone does. `more` runs before the page does. */
+const watched = async (name, hub, t, hash = '', more) => {
+  const p = await phone(name, hub, t, hash)
+  await p.ctx.addInitScript(() => { const o = IDBFactory.prototype.open; window.__open = (...a) => o.apply(indexedDB, a); window.__conns = []; IDBFactory.prototype.open = function (...a) { const r = o.apply(this, a); r.addEventListener('success', () => window.__conns.push(r.result)); return r } })
+  if (more) await p.ctx.addInitScript(more); await p.page.reload(); await p.settle(); return p
+}
+
+scene('form-return', async () => { // Return never saves
+  const hub = holding(run(RUN)), a = await phone('harry', hub, DAY, '#/run/' + RUN); await a.pick(pics.n(1, 2)); await readAll(a); await a.tap('More')
+  await a.page.locator('.caption').first().tap(); await a.page.keyboard.type('One'); await a.page.keyboard.press('Enter'); await a.page.keyboard.type('Two'); await a.page.keyboard.press('Enter'); await a.settle()
+  ok(await openForm(a) && !kept(hub).photos.length, 'Return after a caption leaves the form open'); await a.shot(FORM + '/return')
+  await put(a, 'Distance, km', '5.7 km'); await a.page.getByLabel('Distance, km').press('Enter'); ok(await a.page.evaluate(() => document.activeElement.closest('label')?.innerText.trim()) === 'Hours', 'and Return after the distance goes to Hours'); await put(a, 'Minutes', '36:12')
+  await a.tap('Save'); await a.saved(); const e = kept(hub); ok(e.km === 5.7 && e.minutes === 36 && e.photos.map(p => p.caption).join() === 'One,Two', 'Save saves it all: 5.7 km, 36:12 and both captions', e)
+})
+scene('form-year', async () => {
+  const hub = holding(run(RUN)), a = await phone('harry', hub, DAY, '#/run/' + RUN); await a.tap('Edit'); const type = async t => { await a.page.locator('input[type=date]').focus(); await a.page.keyboard.type(t, { delay: 40 }) }
+  await type('01011999'); await a.tap('Save'); ok(/2026/.test((await a.words()).join()) && kept(hub).date === '2027-01-02', '1999 is refused', await a.words()); await a.shot(FORM + '/year')
+  await a.page.locator('.end').tap({ position: { x: 2, y: 2 } }).catch(() => {}); await a.page.locator('input[type=date]').evaluate(e => e.blur()); await type('010127'); await a.tap('Save'); await a.settle(1500); ok(kept(hub).date === '2027-01-01', 'a year typed as 27 is 2027', kept(hub).date)
+})
+scene('form-stretch', async () => {
+  const hub = holding(run(LONG, { done: [[1, 4]], guests: [{ name: 'Dom', from: 1, to: 3 }] })), a = await phone('harry', hub, DAY, '#/run/' + LONG); await a.tap('Edit'); await a.tap('Dom'); await a.tap('Dom'); await a.tap('More')
+  const y = async () => (await a.btn('Save').boundingBox()).y, was = await y(); await a.tap('Add another stretch'); await a.shot(FORM + '/stretch-1'); await a.tap('Add another stretch'); await a.shot(FORM + '/stretch-2'); ok(!await a.sees('Add another stretch'), 'no more stretches are offered once all is covered'); ok(await y() === was, 'Save has not moved')
+  await a.tap('Save'); await a.saved(); ok(JSON.stringify(kept(hub).done) === '[[1,4],[0,1],[4,6]]', 'each new stretch is the next part not covered', kept(hub).done); ok(JSON.stringify(kept(hub).guests) === '[{"name":"Dom","from":1,"to":3}]', 'a face tapped off and on keeps its part', kept(hub).guests)
+  const h2 = holding(run(LONG, { done: [[1, 4]], guests: [{ name: 'Dom', from: 1, to: 3 }] })), b = await phone('hal', h2, DAY, '#/run/' + LONG); await b.tap('Edit'); await b.page.getByLabel('Stretch 1 from').selectOption('4'); await b.page.getByLabel('Stretch 1 to').selectOption('6'); await b.tap('Save'); await b.shot(FORM + '/stretch-guest')
+  ok(/Dom/.test((await b.words()).join()) && kept(h2).done[0][0] === 1, 'a friend on a stretch nobody ran is not saved', await b.words())
+})
+scene('form-two', async () => { // a draft on the phone, then the laptop writes about the same run
+  const hub = holding(run(RUN, { note: 'Cold.' })), a = await phone('phone', hub, DAY, '#/run/' + RUN), b = await phone('laptop', hub, DAY, '#/run/' + RUN)
+  await a.tap('Edit'); await a.tap('More'); await put(a, 'Note', 'Cold. From the phone.'); await put(a, 'Minutes', '40'); await a.settle(600); await a.go('#/')
+  await b.tap('Edit'); await b.tap('More'); await put(b, 'Note', 'Cold. The long version.'); await put(b, 'Minutes', '36'); await put(b, 'Distance, km', '5'); await b.tap('Save'); await b.saved()
+  await a.kill('#/run/' + RUN); await a.tap('Carry on'); await a.shot(FORM + '/two'); ok(await a.page.getByLabel('Minutes').inputValue() === '36', 'the form shows the time that was saved')
+  await a.tap('Save'); await a.saved(); const e = kept(hub); ok(e.note === 'Cold. The long version.\n\nFrom the phone.' && e.minutes === 36 && e.km === 5, 'both notes are kept, and nothing saved is replaced', e)
+})
+scene('form-again', async () => {
+  const hub = holding(run(RUN)), a = await phone('harry', hub, DAY, '#/run/' + RUN); await a.tap('Edit'); await a.tap('More'); await put(a, 'Note', 'Windy'); await a.settle(600); await a.go('#/'); await a.go('#/run/' + RUN); await a.tap('Carry on'); await a.tap('Start again'); await a.shot(FORM + '/again')
+  ok(await a.sees('Lose changes?'), 'Start again asks first, with only words to lose'); await a.tap('Lose changes?'); ok(!await a.sees('Start again'), 'and then it does')
+})
+scene('form-files', async () => {
+  const hub = holding(run(RUN)), a = await watched('harry', hub, DAY, '#/run/' + RUN), odd = join(HERE, 'photos'), cut = join(odd, 'cut.jpg'), clip = join(odd, 'clip.mov'); writeFileSync(cut, readFileSync(pics.n(3)[0]).subarray(0, 400000)); writeFileSync(clip, Buffer.alloc(3000, 7))
+  await a.pick(pics.n(1)); await readAll(a); await a.pick(pics.n(1)); await readAll(a); ok((await a.words()).includes('Already added.'), 'the same photo again: Already added', await a.words()); await a.shot(FORM + '/twice')
+  await a.pick([cut, clip]); await readAll(a); const w = (await a.words()).join(); ok(/cut\.jpg could not be opened\. clip\.mov is not a photo\./.test(w) && !/memory/.test(w), 'a damaged photo and a video are named', w); await a.shot(FORM + '/odd')
+  await a.pick(pics.n(...Array.from({ length: 11 }, (_, i) => i + 2))); await a.settle(600); await a.tap('Close'); await a.page.waitForFunction(() => !/Reading \d/.test(document.body.innerText), null, { timeout: 60000 }); await a.settle(); ok((await a.words()).some(x => /^12 photos/.test(x)), 'closed while reading: all 12 are counted', await a.words())
+  const h2 = holding(run(RUN)), b = await watched('hal', h2, DAY, '#/run/' + RUN); await b.tap('Edit'); await b.pick(pics.n(...Array.from({ length: 12 }, (_, i) => i + 1))); await b.page.waitForFunction(() => /Reading \d/.test(document.body.innerText)); const c = b.btn('Cancel'); if (await c.count()) await c.tap(); if (await b.sees('Lose changes?')) await b.tap('Lose changes?'); const early = await b.sees('Close'); if (!early) { await b.settle(2500); ok(!/Reading \d/.test(await b.text()), 'Cancel stops the reading', await b.text()); const i = await inside(b); ok(!i.drafts && !i.photos, 'and leaves nothing behind', i) } else note('it had read one before Cancel could be tapped')
+  const h3 = holding(run(RUN)), d = await watched('dom', h3, DAY, '#/run/' + RUN); await d.pick(pics.n(1)); await readAll(d); await d.page.getByLabel('Remove photo 1').tap(); await d.settle(); await d.go('#/runs'); await d.go('#/run/' + RUN); ok(!await d.sees('Carry on') && !(await d.words()).join(), 'a photo taken out again leaves no draft', [await d.words(), await inside(d)])
+})
+scene('photo-store', async () => { // the browser closes the photo database, or never opens it
+  const hub = fresh(['Dom']), a = await watched('harry', hub, NOON); await a.tap('Mark as done'); await a.quiet(); await a.lose(); await a.pick(pics.n(1, 2)); await readAll(a); await a.tap('Save'); await a.saved(); await a.settle()
+  await a.page.evaluate(() => window.__conns.forEach(c => c.close())); await a.regain(); await a.wake(); await a.settle(12000); await stored(hub, a, [1, 2], 'closed behind the page’s back')
+  await a.page.evaluate(() => window.__conns.forEach(c => c.close())); await a.pick(pics.n(3)); await readAll(a); ok(!/Keep this page open/.test((await a.words()).join()), 'and a new photo can still be kept', await a.words())
+  const h2 = holding(run(RUN)), b = await phone('hal', h2, NOON); await b.ctx.addInitScript(() => { IDBFactory.prototype.open = () => ({}) }); await b.page.reload(); await b.go('#/run/' + RUN); await b.pick(pics.n(4)); await b.page.locator('form .pickfile').waitFor({ timeout: 20000 }); await readAll(b); await b.shot('photo-store/never'); await b.tap('Save'); await b.saved(); await stored(h2, b, [4], 'a database that never opens')
+})
+scene('photo-lost', async () => { // one of three did not fit, and the page was closed
+  const hub = fresh(['Dom']), a = await watched('harry', hub, NOON, '', () => { const o = IDBObjectStore.prototype.put; let n = 0; IDBObjectStore.prototype.put = function (v, k) { if (this.name === 'photos' && ++n === 2 && !localStorage.__was) { localStorage.__was = 1; throw new DOMException('full', 'QuotaExceededError') } return o.call(this, v, k) } })
+  await a.tap('Mark as done'); await a.quiet(); await a.lose(); await a.pick(pics.n(1, 2, 3)); await readAll(a); await a.tap('Save'); await a.settle(12000); await a.regain(); await a.kill('#/run/' + RUN); await a.settle(6000); await a.shot('photo-lost/1'); ok(/1 photo was not kept/.test((await a.words()).join()), 'the missing one is mentioned', [await a.words(), entry(hub)[0].photos.length])
+})
+scene('settings-gone', async () => { // one 404 for vault.json
+  const hub = fresh(['Dom']), a = await phone('harry', hub, NOON); await a.lose(); await a.tap('Mark as done'); await a.settle(); await a.ctx.route('**/data/vault.json', r => r.fulfill({ status: 404, body: 'x' })); await a.regain(); await a.kill(); await a.settle(3000); await a.shot('settings-gone/1')
+  ok(/2 of 420/.test(await a.text()), 'the run is still marked', [await a.text(), await a.words()]); await a.ctx.unroute('**/data/vault.json'); await a.kill(); await a.quiet(); ok(entry(hub).length === 1, 'and is sent on the next good visit')
+})
+scene('untick', async () => { // ticked, photos saved, unticked, all with no signal
+  const hub = fresh([]), a = await phone('harry', hub, NOON); await a.tap('Mark as done'); await a.quiet(); await a.lose(); await a.go('#/run/' + RUN); await tick(a, 'Dom', 'Griffiths'); await a.pick(pics.n(1)); await readAll(a); await a.tap('Save'); await a.saved(); await a.settle(); await tick(a, 'Dom')
+  await a.regain(); await a.wake(); await a.quiet(); await a.formsGone(); await a.settle(); ok(came(hub) === 'Griffiths' && entry(hub)[0].photos.length === 1, 'who was taken off stays off, who was not stays on, and the photo is there', entry(hub))
+})
+scene('asked-to-wait', async () => {
+  const hub = fresh(['Dom']), a = await phone('harry', hub, NOON); a.fail = l => l.startsWith('OPTIONS') ? null : { status: 403, message: 'You have exceeded a secondary rate limit', headers: { 'retry-after': '1800' } }
+  await a.tap('Mark as done'); await a.settle(3000); const n = () => a.log.filter(l => !/log.json/.test(l)).length, was = n(); for (let i = 0; i < 6; i++) { await a.wake(); await a.settle(300) } ok(n() === was, 'waking does not ask GitHub before the time it gave', n() - was); a.fail = null; await a.wake('2027-01-02T12:31:00'); ok(await a.quiet(), 'and it goes once that has passed')
 })
 
 const picked = only.length ? only : Object.keys(scenes)

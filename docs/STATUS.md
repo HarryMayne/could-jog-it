@@ -41,8 +41,12 @@ Decided while he was away, easy to change:
 - A run marked up to 14 days late takes its planned date.
 - A run finished today stays on Home until midnight if it has no photos yet.
 - Inviting somebody from Members also ticks them on that run, as Home does.
+- While the next run has no date, the newest run's selfies (up to eight) sit above its card on Home. A friend sent the link that evening sees faces first.
+- Copy invite and I accept both only copy. There is no share menu for words.
+- If both phones changed the same thing on a run, a form that sends itself later leaves the saved value. Notes from both are kept.
 
 Questions:
+- May the OpenStreetMap files for Hertfordshire, Essex, Buckinghamshire and Berkshire be downloaded? They are needed to plan round the closed path near Cheshunt and to improve the ends outside London.
 - Heathrow: three of the four runs stop short of Terminals 2 & 3, because no way in on foot was found. Does close count?
 - Willesden Green is on our Metropolitan line; TfL's map shows only the Jubilee stopping there. Remove it?
 - What should happen on Home when all 45 are done?

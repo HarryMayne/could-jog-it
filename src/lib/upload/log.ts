@@ -11,9 +11,9 @@ export function isDate(s: unknown): s is string {
   const d = new Date(s + 'T00:00:00Z')
   return !isNaN(+d) && d.toISOString().startsWith(s)
 }
-/** Plain text only: no control, invisible or direction-changing characters, no half characters, sensible length. */
+/** Plain text only: no control, invisible or direction-changing characters but the one that joins an emoji together, no half characters, sensible length. Counts as cleanName does. */
 export function cleanText(s: unknown, max: number): string {
-  return typeof s === 'string' ? s.slice(0, max * 4).normalize('NFC').replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, '').trim().slice(0, max).replace(/\p{Cs}/gu, '').trim() : ''
+  return typeof s === 'string' ? [...s.slice(0, max * 4).normalize('NFC').replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, '').replace(/\p{Cs}/gu, '').trim()].slice(0, max).join('').trim() : ''
 }
 const num = (x: unknown, max: number) => typeof x === 'number' && isFinite(x) && x > 0 && x <= max ? x : undefined
 const list = (x: unknown): any[] => Array.isArray(x) ? x : []
@@ -97,16 +97,25 @@ export function parseRaw(text: string | null): RawLog {
 /** A photo in the form: already in the repo (src) or waiting to go up (key). */
 export type DraftPhoto = Omit<Photo, 'src'> & ({ src: string; key?: undefined } | { key: string; src?: undefined })
 export type DraftEntry = Omit<Entry, 'photos'> & { photos: DraftPhoto[] }
-export interface Change { log: RawLog; files: { path: string; key: string }[]; remove: string[]; entry?: Entry }
+export interface Change { log: RawLog; files: { path: string; key: string }[]; remove: string[]; entry?: Entry; /** What this phone asked for in anything where the other phone’s value was kept, or joined to it. */ gave?: Partial<Pick<Entry, Field>> }
+export const FIELDS = ['date', 'km', 'minutes', 'note', 'done'] as const
+type Field = typeof FIELDS[number]
 export class EntryGone extends Error { constructor() { super('Somebody deleted this run while you were editing it.') } }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
 /** Three-way: my value if I changed it, otherwise whatever is there now. */
 const pick = <T>(base: T, mine: T, theirs: T) => same(base, mine) ? theirs : mine
+/** Words changed on two phones: what was typed here goes after what is saved, so that neither is lost. */
+export function join(base: string, mine: string, saved: string, between: string): string {
+  const flat = (s: string) => ` ${s.replace(/\s+/g, ' ').trim()} `, on = base && mine.startsWith(base) && /^\s/.test(mine.slice(base.length)), words = (on ? mine.slice(base.length) : mine).trim()
+  return !saved ? mine : !words || flat(saved).includes(flat(words)) ? saved : flat(mine).includes(flat(saved)) ? mine : saved + between + words
+}
 const count = (n: unknown) => Number.isInteger(n) && n as number > 0 && n as number < 90_000 ? n as number : 0
 const fileNo = (src: string) => count(+(/\/(\d+)\.jpg$/.exec(src)?.[1] ?? 0))
 
 const has = (l: string[], n: string) => l.some(x => sameName(x, n))
+/** The run with these people on it, and nobody else. */
+export const withNames = (e: Entry, names?: string[]): Entry => !names ? e : { ...e, guests: [...e.guests.filter(g => has(names, g.name)), ...whole(names.filter(n => !e.guests.some(g => sameName(g.name, n))), e.done)] }
 /** From end to end of what was run, unless the form says otherwise later. */
 export const whole = (names: string[], parts: [number, number][]): Guest[] => names.map(name => ({ name, from: Math.min(...parts.flat()), to: Math.max(...parts.flat()) }))
 /** Names tapped on or off. */
@@ -147,7 +156,8 @@ export function takeBack(raw: RawLog, known: Entry, who: string[], day: string |
   return { ...c, log: { ...c.log, planned: planBack(raw.planned, known.runId, e?.plan ?? known.plan, all, e?.plan?.date ?? known.plan?.date ?? day) } }
 }
 
-export function putEntry(raw: RawLog, mine: DraftEntry, base: Entry | null, runs: Map<string, Run>): Change {
+/** `late` is for a form that sends itself: anything saved elsewhere since it was opened stands, because nobody is there to see it replaced. Words are always kept from both. */
+export function putEntry(raw: RawLog, mine: DraftEntry, base: Entry | null, runs: Map<string, Run>, late = false): Change {
   const at = raw.entries.findIndex(e => e?.id === mine.id)
   if (base && at < 0) throw new EntryGone()
   // Both of them tapping Mark as done is one run, not two.
@@ -182,12 +192,17 @@ export function putEntry(raw: RawLog, mine: DraftEntry, base: Entry | null, runs
   }
   const isIn = (a: Guest[], g: Guest) => a.some(h => same(h, g))
   const bg = was?.guests ?? [], tg = now.guests
-  const stay = mine.guests.filter(g => !isIn(bg, g) || isIn(tg, g)), guests = [...stay, ...tg.filter(g => !isIn(bg, g) && !stay.some(m => sameGuest(m, g)))]
+  const off = (g: Guest) => late && bg.some(h => sameGuest(h, g)) && !tg.some(h => sameGuest(h, g))
+  const stay = mine.guests.filter(g => isIn(tg, g) || !isIn(bg, g) && !off(g)), guests = [...stay, ...tg.filter(g => !isIn(bg, g) && !stay.some(m => sameGuest(m, g)))]
   const due = base ? undefined : raw.planned.find(p => p?.runId === mine.runId && isDate(p.date)), plan = raw.entries[at]?.plan ?? (due ? { date: due.date, ...(called(due.guests).length && { guests: called(due.guests) }) } : mine.plan)
+  const gave: NonNullable<Change['gave']> = {}, own = Object.fromEntries(FIELDS.map(k => {
+    const both = !same(was?.[k], mine[k]) && !same(was?.[k], now[k]) && !same(mine[k], now[k])
+    const v = !both ? pick<unknown>(was?.[k], mine[k], now[k]) : k === 'note' ? join(was?.note ?? '', mine.note ?? '', now.note ?? '', '\n\n') : late ? now[k] : mine[k]
+    if (both && !same(v, mine[k])) Object.assign(gave, { [k]: mine[k] })
+    return [k, v]
+  })) as Pick<Entry, Field>
   const entry = {
-    ...(at < 0 ? {} : raw.entries[at]), id: mine.id, runId: mine.runId,
-    date: pick(was?.date, mine.date, now.date), km: pick(was?.km, mine.km, now.km), minutes: pick(was?.minutes, mine.minutes, now.minutes),
-    done: pick(was?.done, mine.done, now.done), guests, note: pick(was?.note, mine.note, now.note), photos,
+    ...(at < 0 ? {} : raw.entries[at]), id: mine.id, runId: mine.runId, ...own, guests, photos,
     ...(plan && { plan }),
     ...Math.max(0, ...photos.map(p => fileNo(p.src))) < n && { lastPhoto: n },
   }
@@ -195,7 +210,7 @@ export function putEntry(raw: RawLog, mine: DraftEntry, base: Entry | null, runs
   if (at < 0) entries.push(entry); else entries[at] = entry
   // A plan has happened once its run is logged on or after that day.
   const planned = base ? raw.planned : raw.planned.filter(p => !(p?.runId === entry.runId && isDate(p.date) && p.date <= entry.date))
-  return { log: { ...raw, entries, planned }, files, remove, entry }
+  return { log: { ...raw, entries, planned }, files, remove, entry, ...(Object.keys(gave).length && { gave }) }
 }
 /** The last photo number of a run that was deleted. Marked again, it can get the same id, and would get the same file names. */
 const gone = (raw: RawLog, id: string) => { const l = raw.lastPhotos; return l && typeof l === 'object' && Object.hasOwn(l, id) ? count((l as Record<string, unknown>)[id]) : 0 }

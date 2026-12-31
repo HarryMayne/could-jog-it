@@ -4,6 +4,7 @@ import network from '../../../public/data/network.json'
 import type { Log, Network } from '../types'
 import { FakeGitHub } from './fake'
 import { lock } from './vault'
+import { FakeDB, FakeRange } from './testdb'
 const net = network as unknown as Network, RUN = 'waterloo-city-waterloo-bank', run = net.runs.find(r => r.id === RUN)!
 const vault = { ...await lock('github_pat_FAKE', 'one two three four'), open: 'one two three four' }
 let gen = 0, gh: FakeGitHub, down: boolean, store: Map<string, string>
@@ -133,4 +134,63 @@ test('6: somebody taken off stays off when the other phone marks it too, and who
 test('somebody ticked on a run with no date waits on the phone, and comes along when it gets one', async () => {
   gh.push({ 'log.json': JSON.stringify({ version: 1, rev: 3, entries: [], planned: [] }) }); let p = await open(); p.tickOn(p.w, run, 'Dom'); await p.flush(); expect(gh.log().planned).toEqual([])
   p = await open(); gh.push({ 'log.json': JSON.stringify({ version: 1, rev: 4, entries: [], planned: [{ runId: RUN, date: '2027-01-09', guests: ['Zoe'] }] }) }); p = await open(); await p.sent(); expect(names(plan())).toEqual(['Dom', 'Zoe'])
+})
+
+/** Another tab on the same phone. The one before it is frozen: its timers have stopped, but it still has what it knew. */
+async function tab() {
+  gen++; vi.resetModules()
+  const box = await import('./outbox.svelte'), coming = await import('./coming.svelte'), w = { net, routes: {}, station: new Map(), line: new Map(), run: new Map(net.runs.map(r => [r.id, r])) } as any
+  await box.keepUp(w, () => structuredClone(gh.log())); return { ...box, tap: coming.tap, w }
+}
+test('an old tab does not make a run again that another tab has sent and taken back', async () => {
+  const a = await open(); down = true; a.mark(a.w, run, all); await a.flush(); down = false
+  const b = await tab(); await b.flush(); expect(gh.log().entries).toHaveLength(1); b.undo(b.w.log.entries[0]); await b.flush(); expect(gh.log().entries).toHaveLength(0)
+  await a.flush(); expect(gh.log().entries).toHaveLength(0); expect(a.waiting(RUN)).toBe(false)
+})
+test('nor put somebody back who was ticked and then taken off', async () => {
+  const a = await open(); down = true; a.tap(RUN, undefined, 'Zoe', true, true); await a.flush(); down = false; const who = () => names(gh.log().planned[0])
+  const b = await tab(); await b.flush(); expect(who()).toEqual(['Dom', 'Zoe']); b.tap(RUN, undefined, 'Zoe', false, true); await b.flush(); expect(who()).toEqual(['Dom'])
+  a.tap(RUN, undefined, 'Sam', true, true); await a.flush(); expect(who()).toEqual(['Dom', 'Sam'])
+})
+test('storage that was emptied is not a reason to drop what this page still knows', async () => {
+  const a = await open(); down = true; a.mark(a.w, run, all); a.tap(net.runs[1].id, undefined, 'Zoe', true, false); await a.flush(); store.clear(); down = false; await a.flush(); expect(gh.log().entries).toHaveLength(1)
+})
+test('the upload settings are missing for a moment: the mark waits, and goes by itself', async () => {
+  let p = await open(); down = true; p.mark(p.w, run, all); await p.flush(); down = false
+  const f = globalThis.fetch; let miss = true; vi.stubGlobal('fetch', async (u: string, i?: any) => miss && u.endsWith('vault.json') ? new Response('', { status: 404 }) : f(u, i))
+  p = await open(); await p.flush(); expect(p.waiting(RUN)).toBe(true); miss = false; await p.sent(); expect(gh.log().entries).toHaveLength(1)
+})
+test('waking does not ask GitHub again before the time it gave', async () => {
+  const woken: (() => void)[] = []; vi.stubGlobal('addEventListener', (k: string, g: () => void) => { if (k === 'pageshow') woken.push(g) }); let calls = 0
+  gh.before = () => { calls++; return new Response('{"message":"You have exceeded a secondary rate limit"}', { status: 403, headers: { 'retry-after': '1800' } }) }
+  const p = await open(); p.mark(p.w, run, all); await p.flush(); const n = calls; expect(n).toBeGreaterThan(0)
+  for (let i = 0; i < 5; i++) { woken.at(-1)!(); await new Promise(r => real(r, 10)) } expect(calls).toBe(n)
+  gh.before = undefined; vi.setSystemTime(new Date('2027-01-02T12:31:00')); woken.at(-1)!(); await p.sent(); expect(gh.log().entries).toHaveLength(1)
+})
+
+/** A form that Save was pressed on with no signal, with `n` photos, of which `lost` could not be stored. */
+async function put(db: FakeDB, id: string, o: { base?: any; came?: any[]; guests?: any[]; n?: number; lost?: number }) {
+  const photos = Array.from({ length: o.n ?? 1 }, (_, i) => ({ key: `k${i}`, w: 3, h: 4 })), base = o.base ?? gh.log().entries[0]
+  const form = { id, runId: RUN, date: '2027-01-02', parts: [{ from: 0, to: 1 }], photos }
+  db.stores.drafts.set(JSON.stringify(id), { form, base, came: o.came, progress: { blobs: {} }, ready: { ...base, guests: o.guests ?? base.guests, photos } })
+  photos.slice(o.lost ?? 0).forEach((p, i) => db.stores.photos.set(JSON.stringify([id, p.key]), new Uint8Array([i, 9])))
+}
+const withDB = () => { const db = new FakeDB(); vi.stubGlobal('indexedDB', db); vi.stubGlobal('IDBKeyRange', FakeRange); return db }
+const formSent = (p: { drafts: Record<string, unknown> }, id: string) => vi.waitFor(() => { if (p.drafts[id]) throw new Error('still there') }, 5000)
+test('photos are still sent after the browser closes their database', async () => {
+  const db = withDB(); let p = await open(); p.mark(p.w, run, all); await p.sent(); const id = gh.log().entries[0].id; await put(db, id, { n: 2 }); down = true; p = await open(); await p.flush()
+  db.drop(); down = false; await p.flush(); await formSent(p, id); expect(gh.log().entries[0].photos).toHaveLength(2)
+})
+test('a database that cannot be read is not taken to mean that the photos have gone', async () => {
+  const db = withDB(); let p = await open(); p.mark(p.w, run, all); await p.sent(); const id = gh.log().entries[0].id; await put(db, id, {}); down = true; p = await open(); await p.flush()
+  db.drop(); db.dead = true; down = false; await p.flush(); expect(p.drafts[id]).toMatchObject({ photos: 1, ready: true }); expect(p.working[RUN]).toBeUndefined()
+  db.dead = false; await p.flush(); await formSent(p, id); expect(gh.log().entries[0].photos).toHaveLength(1)
+})
+test('somebody taken off after Save was pressed is not put back by the photos', async () => {
+  const db = withDB(); let p = await open(); p.mark(p.w, run, all); await p.sent(); const base = structuredClone(gh.log().entries[0]), id = base.id, zoe = { name: 'Zoe', from: 0, to: 1 }
+  await put(db, id, { came: [...base.guests, zoe], guests: [...base.guests, zoe] }); p = await open(); await formSent(p, id); expect(gh.log().entries[0]).toMatchObject({ guests: base.guests, photos: [{}] })
+})
+test('a photo this phone could not store is mentioned', async () => {
+  const db = withDB(); let p = await open(); p.mark(p.w, run, all); await p.sent(); const id = gh.log().entries[0].id; await put(db, id, { n: 3, lost: 1 }); p = await open(); await formSent(p, id)
+  expect(gh.log().entries[0].photos).toHaveLength(2); expect(p.told[RUN]).toBe('1 photo was not kept on this phone. Add it again.')
 })

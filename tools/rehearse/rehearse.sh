@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Dress rehearsal of a run day, before a release. About twelve minutes. Nothing reaches the real GitHub: every request is answered here.
+# Dress rehearsal of a run day, before a release. About sixteen minutes. Nothing reaches the real GitHub: every request is answered here.
 #   tools/rehearse/rehearse.sh               builds HEAD and plays every scene
 #   tools/rehearse/rehearse.sh .             the working tree as it is
 #   tools/rehearse/rehearse.sh <ref> night   another commit, and only some scenes
