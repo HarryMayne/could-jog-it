@@ -59,16 +59,14 @@ test.each([
   }
 })
 // Each from its own zoom: closer together than this there is no spot nearer to it than to its neighbours.
-test('the big stations keep their names on the real map from the middle zooms in', () => {
-  for (const log of [undefined, demo as unknown as Log]) {
-    const m = map('geographic', 1440, 900, log), from: Record<string, number> = { bank: 9, 'liverpool-street': 8, westminster: 8 }, lost: string[] = []
-    for (const id of BIG) for (const z of [7, 8, 9, 12, 18]) if (z >= (from[id] ?? 7)) {
-      const [x, y] = m.stop.get(id).g; m.cam = { x, y, z }; m.fly = null; m.home = 'free'; m.names.clear(); m.choice = null; m.render(0)
-      if (!m.shown.some((n: any) => n.id === id)) lost.push(`${id} at ${z}`)
-    }
-    expect(lost).toEqual([])
+test.each([['nothing run', undefined], ['the demo’s runs', demo as unknown as Log]] as const)('the big stations keep their names on the real map from the middle zooms in: %s', (_, log) => {
+  const m = map('geographic', 1440, 900, log), from: Record<string, number> = { bank: 9, 'liverpool-street': 8, westminster: 8 }, lost: string[] = []
+  for (const id of BIG) for (const z of [7, 8, 9, 12, 18]) if (z >= (from[id] ?? 7)) {
+    const [x, y] = m.stop.get(id).g; m.cam = { x, y, z }; m.fly = null; m.home = 'free'; m.names.clear(); m.choice = null; m.render(0)
+    if (!m.shown.some((n: any) => n.id === id)) lost.push(`${id} at ${z}`)
   }
-})
+  expect(lost).toEqual([])
+}, 40_000)   // GitHub's machine is several times slower than a laptop
 
 test.each([['diagram', 393, 716, PHONE], ['geographic', 393, 716, PHONE], ['diagram', 1440, 900, LAPTOP], ['geographic', 1440, 900, LAPTOP]] as const)('the same view has the same names, whatever was open before: %s, %i wide', (view, w, h, inset) => {
   const m = map(view, w, h, demo as unknown as Log); m.reduced = { matches: false }; m.home = 'centre'; m.s.interactive = true; m.s.planned = ['district-earls-court-kensington-olympia', 'northern-battersea-power-station-edgware']; let clock = 1e6; vi.spyOn(performance, 'now').mockImplementation(() => clock)
