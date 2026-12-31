@@ -166,18 +166,36 @@ export function setPlan(raw: RawLog, runId: string, date: string | null, guests?
 }
 const peopleIn = (raw: RawLog): any[] => Array.isArray(raw.people) ? raw.people : startPeople()
 const faceFile = (x: unknown): x is string => typeof x === 'string' && x.startsWith('people/') && FACE.test(x)
+function newPerson(people: any[], name: string, host?: boolean) {
+  const slug = name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'guest'
+  let id = slug; for (let n = 2; people.some(p => p?.id === id); n++) id = `${slug}-${n}`
+  return { id, name, ...(host && { host: true }) }
+}
 /**
  * Put someone on the board, or give them a new photo. `hash` names the file, so a new photo never shows an old cached one.
  * The photo before it stays until the next change, because other phones may still be reading a log that names it.
  */
 export function putPerson(raw: RawLog, who: { name: string; host?: boolean }, hash?: string): Change {
   const people = [...peopleIn(raw)], name = cleanText(who.name, 40), at = people.findIndex(p => sameName(String(p?.name ?? ''), name))
-  const slug = name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'guest'
-  let id = slug; for (let n = 2; at < 0 && people.some(p => p?.id === id); n++) id = `${slug}-${n}`
-  const was = at < 0 ? { id, name, ...(who.host && { host: true }) } : people[at], photo = hash && `people/${was.id}-${hash}.jpg`
+  const was = at < 0 ? newPerson(people, name, who.host) : people[at], photo = hash && `people/${was.id}-${hash}.jpg`
   const swap = !!photo && was.photo !== photo, now = { ...was, ...(swap && { photo, old: was.photo }) }
   if (at < 0) people.push(now); else people[at] = now
   return { log: { ...raw, people }, files: photo ? [{ path: photo, key: 'face' }] : [], remove: swap && faceFile(was.old) && was.old !== photo ? [was.old] : [] }
+}
+/**
+ * The board in the order of `names`, then anyone `names` leaves out, such as somebody just added on the other phone.
+ * Harry, Hal and people who are only a name on a run are put on the board so they can have a place. Any other name
+ * that is not there was removed on the other phone, and stays removed.
+ */
+export function arrange(raw: RawLog, names: string[]): Change {
+  const was = peopleIn(raw), is = (p: any, n: string) => sameName(cleanText(p?.name, 40), n), out: any[] = []
+  const wanted = once(names.map(n => cleanText(n, 40)).filter(Boolean), sameName), ran = raw.entries.flatMap(e => list(e?.guests))
+  for (const n of wanted) {
+    const there = was.filter(p => is(p, n)), host = PEOPLE.some(h => sameName(h, n))
+    if (there.length) out.push(...there); else if (host || ran.some(g => is(g, n))) out.push(newPerson([...was, ...out], n, host))
+  }
+  const people = [...out, ...was.filter(p => !wanted.some(n => is(p, n)))]
+  return { log: same(people, was) ? raw : { ...raw, people }, files: [], remove: [] }
 }
 /** Off the board, or only without their photo. Runs they came on still name them. */
 export function dropPerson(raw: RawLog, name: string, onlyPhoto: boolean): Change {

@@ -3,7 +3,7 @@
   import type { Crop } from './photos'
   let { src, w, h, crop = $bindable() }: { src: string; w: number; h: number; crop?: Crop } = $props()
   // svelte-ignore state_referenced_locally
-  let zoom = $state(1), cx = $state(w / 2), cy = $state(Math.min(w, h) / 2 + Math.max(0, h - w) * .3), size = $state(1)
+  let zoom = $state(crop ? Math.min(w, h) / crop.side : 1), cx = $state(crop ? crop.x + crop.side / 2 : w / 2), cy = $state(crop ? crop.y + crop.side / 2 : Math.min(w, h) / 2 + Math.max(0, h - w) * .3), size = $state(1)
   const least = $derived(Math.min(w, h)), side = $derived(least / zoom), k = $derived(size / side)
   const hold = (v: number, max: number) => Math.max(side / 2, Math.min(max - side / 2, v))
   const x = $derived(hold(cx, w) - side / 2), y = $derived(hold(cy, h) - side / 2)

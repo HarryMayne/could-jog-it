@@ -3,7 +3,7 @@ import network from '../../../public/data/network.json'
 import type { Entry, Network } from '../types'
 import { FakeGitHub } from './fake'
 import { PhotoRepo, saveEntry, UploadError, type Progress } from './github'
-import { cleanLog, EntryGone, putEntry, removeEntry, revOf, setPlan, type DraftEntry } from './log'
+import { cleanLog, EntryGone, putEntry, putPerson, removeEntry, revOf, setPlan, type DraftEntry } from './log'
 const net = network as unknown as Network, runs = new Map(net.runs.map(r => [r.id, r]))
 const RUN = 'waterloo-city-waterloo-bank', LOG0 = JSON.stringify({ version: 1, entries: [], planned: [] })
 const entry = (id: string, over: Partial<DraftEntry> = {}): DraftEntry => ({ id, runId: RUN, date: '2027-01-02', done: [[0, 1]], guests: [], photos: [], ...over })
@@ -179,4 +179,62 @@ test('a silly log is cut down to size and has nothing in it twice', () => {
   expect(l.entries).toHaveLength(1000); expect(l.entries[0]).toMatchObject({ photos: [{ src: 'photos/a/1.jpg', w: 4, h: 3 }] }); expect(l.entries.flatMap(e => e.photos)).toHaveLength(1)   // pages list photos by path, over every run
   expect(l.entries[0].note).toHaveLength(2000); expect(l.entries[0].guests.map(x => x.name).slice(0, 2)).toEqual(['Sam', '0 0']); expect(l.entries.flatMap(e => e.guests)).toHaveLength(2000)
   expect(l.planned).toEqual([{ runId: RUN, date: '2027-01-02', guests: ['Dom', html, 'y'.repeat(40)] }])   // HTML is only text: Svelte escapes it
+})
+
+// Quick saves
+const plan = (r: PhotoRepo, d: string | null) => r.commit({ message: 'm', plan: raw => setPlan(raw, RUN, d) }), counted = async (gh: FakeGitHub, f: () => Promise<unknown>) => { const n = gh.calls.length; await f(); return gh.calls.slice(n) }
+const face = (r: PhotoRepo, name: string) => r.commit({ message: 'm', plan: raw => putPerson(raw, { name }, 'aabbccdd'), photos: [{ key: 'face', bytes: () => new Uint8Array([1, 2, 3]) }] })
+test('a small save is four calls in a row, and three straight after a look or another save', async () => {
+  const gh = start(), r = repoFor(gh); expect(await counted(gh, () => plan(r, '2027-01-02'))).toHaveLength(4)
+  expect(await counted(gh, () => plan(r, '2027-01-09'))).toHaveLength(3); expect(await counted(gh, () => face(r, 'Sam'))).toHaveLength(4)     // the face itself is the fourth
+  const w = repoFor(gh); await w.warm(); expect(await counted(gh, () => w.commit({ message: 'm', plan: x => removeEntry(x, 'never') }))).toHaveLength(1)     // looks again before doing nothing
+ ; expect(gh.log().rev).toBe(3); expect(gh.read('people/sam-aabbccdd.jpg')).toEqual(new Uint8Array([1, 2, 3]))
+  gh.push({ 'other.txt': 'x' }); await plan(r, null); expect(gh.log().planned).toEqual([]); expect(gh.files()['other.txt']).toBeTruthy()     // the branch moved after we looked
+})
+test('undo straight after marking waits its turn, and undoing nothing does nothing', async () => {
+  const gh = start(), r = repoFor(gh), mark = saveEntry(r, { entry: entry('a'), base: null, runs, progress: { blobs: {} }, message: 'm', bytes: () => new Uint8Array() }), undo = () => r.commit({ message: 'm', plan: x => removeEntry(x, 'a') })
+  const [one, two] = await Promise.all([mark, undo()]); expect(one.entries).toHaveLength(1); expect(two.entries).toEqual([]); expect(gh.log().entries).toEqual([])
+  const n = gh.commits.size; await undo(); await repoFor(gh).commit({ message: 'm', plan: x => removeEntry(x, 'never') }); expect(gh.commits.size).toBe(n)
+  gh.before = () => { throw new TypeError('Load failed') }; await expect(undo()).rejects.toMatchObject({ kind: 'offline' }); gh.before = undefined; await plan(r, '2027-01-09'); expect(gh.log().planned).toHaveLength(1)     // one failure does not block the next
+})
+test('quick save, reply lost: once in the history, and somebody else’s later change stands', async () => {
+  const gh = start(), r = repoFor(gh); let lose = true; await r.readLog()
+  gh.after = m => { if (m === 'PATCH' && lose) { lose = false; gh.push({ 'log.json': JSON.stringify({ ...gh.log(), planned: [{ runId: RUN, date: '2027-02-02' }] }) }); throw new TypeError('gone') } }
+  expect((await plan(r, '2027-01-09')).planned).toEqual([{ runId: RUN, date: '2027-02-02' }]); expect(gh.commits.size).toBe(3)
+})
+test('quick save, every reply lost, page closed: the next try finds it', async () => {
+  const gh = start(), progress: Progress = { blobs: {} }; let dead = false
+  gh.after = m => { if (m === 'PATCH') dead = true; if (dead) throw new TypeError('gone') }; gh.before = () => { if (dead) throw new TypeError('gone') }
+  await expect(save(gh, entry('a', { note: 'one' }), null, progress)).rejects.toMatchObject({ kind: 'offline' }); gh.before = gh.after = undefined; expect(progress.attempt!.sha).toBe(gh.main)
+  await save(gh, entry('a', { note: 'two' }), null, JSON.parse(JSON.stringify(progress))); expect(gh.log().entries).toMatchObject([{ id: 'a', note: 'two' }])
+})
+test('two phones making quick saves at once, both with a look already in hand', async () => {
+  const gh = start(), a = repoFor(gh), b = repoFor(gh); await Promise.all([a.warm(), b.warm()]); await Promise.all([face(a, 'Ann'), face(b, 'Bo'), plan(a, '2027-01-09')])
+  expect(gh.log().people.map((p: any) => p.name)).toEqual(expect.arrayContaining(['Ann', 'Bo'])); expect(gh.log().planned).toHaveLength(1); expect(gh.log().rev).toBe(3)
+})
+test('GraphQL reads refused: the long way, and it is not asked again', async () => {
+  const gh = start(), r = repoFor(gh); gh.noGraph = true; await face(r, 'Sam'); expect(gh.log().people.some((p: any) => p.name === 'Sam')).toBe(true); expect(await counted(gh, () => plan(r, '2027-01-09'))).not.toContain('POST /graphql')
+  const g2 = start(); g2.before = (_, p) => p === '/graphql' ? reply(403, 'Resource not accessible by personal access token') : undefined; await plan(repoFor(g2), '2027-01-09'); expect(g2.log().planned).toHaveLength(1)
+})
+test('deleting a run with photos still takes its photos', async () => {
+  const gh = start(), r = repoFor(gh); await save(gh, entry('a', { photos: [photo('1')] })); await r.warm(); await r.commit({ message: 'm', plan: x => removeEntry(x, 'a') }); expect(Object.keys(gh.files())).toEqual(['log.json'])
+})
+test('no commit ever carries anybody’s own name or email', async () => {
+  const US = 'Could Jog It <uploads@could-jog-it.invalid>', all: FakeGitHub[] = []
+  for (const noGraph of [false, true]) for (const gh of [start(null), start()]) {
+    const theirs = gh.commits.size, r = repoFor(gh); gh.noGraph = noGraph; all.push(gh)
+    await face(r, 'Sam'); await plan(r, '2027-01-09'); await saveEntry(r, { entry: entry('a', { photos: [photo('1'), photo('2'), photo('3')] }), base: null, runs, progress: { blobs: {} }, message: 'm', bytes: k => new TextEncoder().encode(k) })
+    gh.push({ 'other.txt': 'x' }); await plan(r, null); await r.commit({ message: 'm', plan: x => removeEntry(x, 'a') })     // a conflict, then a delete
+    const made = [...gh.commits.values()].slice(theirs).filter(c => c.message !== 'someone else'); expect(made.length).toBeGreaterThan(4)
+    for (const c of made) expect(c.by).toEqual([US, US])
+    expect(gh.calls.filter(c => !c.startsWith('GET')).map(c => c.split('/').slice(0, 3).join('/')).filter(c => !['POST /git/blobs', 'POST /git/trees', 'POST /git/commits', 'PATCH /git/refs', 'PUT /contents/log.json', 'POST /graphql'].includes(c))).toEqual([])
+  }
+})
+test('trouble reading the log is never taken for an empty log', async () => {
+  const gh = start(); await save(gh, entry('a', { note: 'keep me' })); const target = { oid: gh.main, tree: { oid: 'x' }, log: null, people: null, photos: null }
+  for (const bad of [{ errors: [{ type: 'NOT_FOUND', path: ['repository', 'ref', 'target', 'log'] }] }, { errors: [{ message: 'Something went wrong' }] }, {}]) {
+    gh.before = (_, p) => p === '/graphql' ? new Response(JSON.stringify({ data: { repository: { ref: { target } } }, ...bad })) : undefined
+    await plan(repoFor(gh), '2027-01-09'); expect(gh.log().entries).toMatchObject([{ id: 'a', note: 'keep me' }])
+  }
+  gh.before = (_, p) => p === '/graphql' ? reply(502, 'x') : p.startsWith('/contents') ? reply(500, 'x') : undefined; const n = gh.main; await expect(plan(repoFor(gh), '2027-01-10')).rejects.toThrow(); expect(gh.main).toBe(n)
 })

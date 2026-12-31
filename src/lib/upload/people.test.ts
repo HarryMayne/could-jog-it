@@ -5,7 +5,7 @@ import { board, runCount } from '../people'
 import type { Log, Network } from '../types'
 import { FakeGitHub } from './fake'
 import { PhotoRepo } from './github'
-import { cleanLog, dropPerson, parseRaw, putPerson, setPlan } from './log'
+import { arrange, cleanLog, dropPerson, parseRaw, putPerson, setPlan } from './log'
 const net = network as unknown as Network, runs = new Map(net.runs.map(r => [r.id, r]))
 const run = net.runs.find(r => r.id === 'victoria-brixton-walthamstow-central')!
 const old = { version: 1, entries: [{ id: 'a', runId: run.id, date: '2027-01-02', done: [[0, 3]], guests: [{ name: 'Sam', from: 0, to: 3 }, { name: 'dom', from: 0, to: 3 }], photos: [] }], planned: [] }
@@ -42,4 +42,20 @@ test('keeps who is coming when only the date of a plan changes', () => {
 test('two phones add the same name at once: one person', async () => {
   const gh = new FakeGitHub(); gh.push({ 'log.json': JSON.stringify(old) }); const add = (name: string) => new PhotoRepo('t', gh.fetch, async () => {}).commit({ message: 'x', plan: r => putPerson(r, { name }) })
   await Promise.all([add('Zed'), add(' zed'), add('Jose\u0301'), add('Jos\u00e9')]); expect(gh.log().people.map((p: any) => p.name.toLowerCase()).filter((n: string) => /zed|jos/.test(n)).sort()).toEqual(['jos\u00e9', 'zed'])
+})
+test('a new order for the board: names in order, then the rest', () => {
+  const who = (raw: any) => raw.people.map((p: any) => p?.name), raw = { version: 1 as const, entries: [], planned: [], people: ['Harry', 'Ann', 'Bo', 'Cy'].map(name => ({ id: name, name, extra: 1 })) }
+  expect(who(arrange(raw, ['Cy', 'Bo', 'Ann']).log)).toEqual(['Cy', 'Bo', 'Ann', 'Harry']); expect(arrange(raw, ['Harry', 'Ann']).log).toBe(raw); expect(arrange(raw, []).log).toBe(raw)
+  const newer = { ...raw, people: [...raw.people.filter(p => p.name !== 'Bo'), { id: 'z', name: 'Zed', extra: 1 }] }     // Bo was removed and Zed added on the other phone
+  const done = arrange(newer, ['cy ', 'Bo', 'Ann', 'Cy', 'Harry']).log as any; expect(who(done)).toEqual(['Cy', 'Ann', 'Harry', 'Zed']); expect(done.people.every((p: any) => p.extra === 1)).toBe(true)
+  expect(who(arrange({ ...raw, people: [null, ...raw.people, { id: 'a2', name: 'ann' }] as any }, ['Bo', 'Ann']).log)).toEqual(['Bo', 'Ann', 'ann', undefined, 'Harry', 'Cy'])
+})
+test('a new order puts the hosts and people who are only on a run on the board', () => {
+  const names = ['Sam', 'Hal', ...GUESTS, 'Harry'], first = arrange(parseRaw(JSON.stringify(old)), names).log as any
+  expect(first.people.map((p: any) => p.name)).toEqual(names); expect(first.people.filter((p: any) => p.host).map((p: any) => p.name)).toEqual(['Hal', 'Harry'])
+  expect(cleanLog(first, net).people).toHaveLength(names.length); expect(arrange(first, names).log).toBe(first)     // every id is good, and again changes nothing
+})
+test('the board keeps the order it was given, hosts and all, once both hosts are on it', () => {
+  const at = (names: string[]) => board(cleanLog({ version: 1, entries: old.entries, planned: [], people: names.map(name => ({ id: name.toLowerCase(), name })) }, net), runs).map(f => f.name)
+  expect(at(['Dom', 'Hal', 'Zed', 'Harry'])).toEqual(['Dom', 'Hal', 'Zed', 'Harry', 'Sam']); expect(at(['Dom', 'Hal'])).toEqual(['Harry', 'Hal', 'Dom', 'Sam'])
 })

@@ -3,7 +3,9 @@ import { toBase64, fromBase64 } from './vault'
 type Tree = Record<string, string>
 export class FakeGitHub {
   blobs = new Map<string, Uint8Array>(); trees = new Map<string, Tree>()
-  commits = new Map<string, { tree: string; parent?: string; message: string }>()
+  commits = new Map<string, { tree: string; parent?: string; message: string; by?: string[] }>()
+  /** Whose key it is: GitHub signs with this wherever a commit does not say who made it. */
+  static OWNER = 'Account Owner <private@example.com>'
   main: string | null = null
   calls: string[] = []
   /** Called before each request: return a Response to answer instead, or throw to drop the connection. */
@@ -29,7 +31,7 @@ export class FakeGitHub {
   private has(from: string | null | undefined, sha: string) { for (let c = from; c; c = this.commits.get(c)?.parent) if (c === sha) return true; return false }
 
   fetch = async (url: string, init: RequestInit = {}): Promise<Response> => {
-    const method = init.method ?? 'GET', path = url.replace(/^https:\/\/api\.github\.com\/repos\/[^/]+\/[^/?]+/, '')
+    const method = init.method ?? 'GET', path = url.endsWith('/graphql') ? '/graphql' : url.replace(/^https:\/\/api\.github\.com\/repos\/[^/]+\/[^/?]+/, '')
     this.calls.push(`${method} ${path}`)
     if (this.slow) await new Promise(r => setTimeout(r, this.slow))
     const early = await this.before?.(method, path)
@@ -38,18 +40,32 @@ export class FakeGitHub {
     this.after?.(method, path)
     return res
   }
+  /** Set to refuse this way of reading. */
+  noGraph = false
+  private graph(b: any): Response {
+    const ok = (data: unknown, errors?: object[]) => new Response(JSON.stringify({ data, errors }))
+    if (this.noGraph || !b.query.startsWith('query')) return new Response(JSON.stringify({ data: null, errors: [{ type: 'FORBIDDEN', message: 'Resource not accessible by personal access token' }] }))
+    if (!this.main) return ok({ repository: { ref: null } })
+    const f = this.files(), under = (d: string) => Object.entries(f).filter(([k]) => k.startsWith(d + '/')).map(([k, oid]) => ({ name: k.slice(d.length + 1), oid })), dirs = [...new Set(under('photos').map(x => x.name.split('/')[0]))]
+    // As the real one does: what is there, and an error for each path that is not.
+    const errors = Object.entries({ log: 'log.json', people: 'people', photos: 'photos' }).filter(([, d]) => !f[d] && !under(d).length).map(([key, d]) => ({ type: 'NOT_FOUND', path: ['repository', 'ref', 'target', key], message: `Could not resolve file for path '${d}'.` }))
+    return ok({ repository: { ref: { target: { oid: this.main, tree: { oid: this.commits.get(this.main)!.tree }, log: f['log.json'] ? { oid: f['log.json'], object: { text: new TextDecoder().decode(this.read('log.json')!), isTruncated: false } } : null,
+      people: under('people').length ? { object: { entries: under('people') } } : null, photos: dirs.length ? { object: { entries: dirs.map(name => ({ name, object: { entries: under('photos/' + name) } })) } } : null } } } }, errors.length ? errors : undefined)
+  }
   private answer(method: string, path: string, b: any): Response {
+    const sign = (x: any) => x ? `${x.name} <${x.email}>` : FakeGitHub.OWNER, by = [sign(b?.author), sign(b?.committer ?? (path === '/git/commits' ? b?.author : undefined))]
     const ok = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status })
     const no = (status: number, message: string) => ok({ message }, status)
     const [p] = path.split('?'), last = p.split('/').pop()!
     if (p === '') return ok({ full_name: 'demo' })
-    if (method === 'PUT' && p === '/contents/log.json') { this.push({ 'log.json': new TextDecoder().decode(fromBase64(b.content)) }, b.message); return ok({}, 201) }
+    if (method === 'PUT' && p === '/contents/log.json') { this.push({ 'log.json': new TextDecoder().decode(fromBase64(b.content)) }, b.message); this.commits.get(this.main!)!.by = by; return ok({}, 201) }
+    if (p === '/graphql') return this.graph(b)
     if (!this.main) return no(409, 'Git Repository is empty.')
     if (method === 'GET') {
       if (p === '/git/ref/heads/main') return ok({ object: { sha: this.main } })
       if (p === '/contents/log.json') { const s = this.files(new URLSearchParams(path.split('?')[1]).get('ref'))['log.json']; return s ? new Response(new TextDecoder().decode(this.blobs.get(s)!)) : no(404, 'Not Found') }
       if (p.startsWith('/git/commits/')) { const c = this.commits.get(last); return c ? ok({ sha: last, tree: { sha: c.tree } }) : no(404, 'Not Found') }
-      if (p.startsWith('/git/trees/')) { const t = this.trees.get(last); return t ? ok({ tree: Object.entries(t).map(([path, sha]) => ({ path, sha, type: 'blob' })) }) : no(404, 'Not Found') }
+      if (p.startsWith('/git/trees/')) { const t = this.trees.get(this.commits.get(last)?.tree ?? last); return t ? ok({ tree: Object.entries(t).map(([path, sha]) => ({ path, sha, type: 'blob' })) }) : no(404, 'Not Found') }
       if (p.startsWith('/compare/')) { const sha = last.split('...')[0]; return this.commits.has(sha) ? ok({ status: sha === this.main ? 'identical' : this.has(this.main, sha) ? 'ahead' : 'diverged' }) : no(404, 'Not Found') }
     }
     if (method === 'POST' && p === '/git/blobs') return ok({ sha: this.blob(fromBase64(b.content)) }, 201)
@@ -63,7 +79,7 @@ export class FakeGitHub {
       }
       const old = [...this.trees].find(([, x]) => JSON.stringify(Object.entries(x).sort()) === JSON.stringify(Object.entries(t).sort()))?.[0], s = old ?? this.id('t'); this.trees.set(s, t); return ok({ sha: s }, 201)
     }
-    if (method === 'POST' && p === '/git/commits') { const s = this.id('c'); this.commits.set(s, { tree: b.tree, parent: b.parents[0], message: b.message }); return ok({ sha: s }, 201) }
+    if (method === 'POST' && p === '/git/commits') { const s = this.id('c'); this.commits.set(s, { tree: b.tree, parent: b.parents[0], message: b.message, by }); return ok({ sha: s }, 201) }
     if (method === 'PATCH' && p === '/git/refs/heads/main') { if (!this.has(b.sha, this.main!)) return no(422, 'Update is not a fast forward'); this.main = b.sha; return ok({ object: { sha: b.sha } }) }
     return no(404, 'Not Found')
   }

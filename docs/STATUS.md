@@ -1,27 +1,31 @@
 # Current project status
 
-**31 Dec, 09:30.** Guests is now called Members (`#/members`; old links still work). Uploads can be left open with no password: `node tools/set-password.mjs open` (Harry's choice for now). Not on yet: it needs his GitHub token. The phone sheet now moves clear of the keyboard (`Sheet.svelte`). Map names no longer cover an open run's line (`tools/map-audit.mjs` checks it).
-
-31 December 2026, 07:26, by Claude main. This page is the current state; git log is the history.
+31 December 2026, 11:00, by Claude main. This page is the current state; git log is the history.
 
 ## Live
-- Home: the station count, then one card for the next run: its route, who is coming (tap Add), Download, See more, Mark as done. Every selfie follows once there are any.
-- Runs: all 45 in order. They open in place; the map goes to the open one and comes back when it closes. Scrolling the list never moves the map.
-- Guests: the board of people. Invites are made by tapping faces.
-- Map: redrawn diagram, real parks and water, and a switch between them that keeps the centre and zoom where they were. With Reduce Motion on, it fades instead of moving.
-- A first visit shows the page within about 1.2 seconds even if the photo store is slow; the log fills in when it arrives.
+- Home: "0 of 420 stations, 0 of 1,190 km", then one card for the next run: its route, who is coming, See more, Mark as done, Download GPX, Card. Every selfie follows once there are any.
+- Who's coming (`src/lib/ui/Coming.svelte`, `src/lib/upload/coming.svelte.ts`): one row of faces. Add brings in everybody else, a tap ticks them and saves by itself, and there are always the same two buttons, Share invite and Done. The same piece asks who came, once a run is marked as done.
+- Card (`CardButton.svelte`, `print/card.ts`): pops up over the page, with Copy and Save to Photos. Works for any run, done or not.
+- Runs: all 45 in order. They open in place; the map goes to the open one and comes back when it closes. Mark as done shows at once, saves behind, and can be undone later while it has nothing in it.
+- Members: the board of people, with photos. `#/guests` links still work.
+- Uploads are on, with no password: Harry's choice for now. `node tools/set-password.mjs` adds one. The key works only on `could-jog-it-photos`; if made with 90 days it expires about 31 March 2027.
+- Full-screen route map: streets for all of Greater London, from the OpenStreetMap file Harry agreed to download, cut into squares by `tools/route-streets/build.py`. Seven runs go outside it and show only parks and rivers there; `tools/route-streets/outside.json` lists them.
+- On iPhones the page runs on 120px under Safari's toolbar (`--under` in `app.css`). A fixed page is cut off above the toolbar and leaves a flat strip.
 
 ## Data
-- 45 runs, 420 stations, 770 km station to station in straight lines. All station positions were compared with OpenStreetMap on 31 December: Custom House, Heathrow Terminal 5 and Blackfriars were corrected.
-- People, planned dates (with who is coming) and photos live in `could-jog-it-photos`.
+- 45 runs, 420 stations, 770 km station to station in straight lines, 1,190 km by the routes. Station positions were compared with OpenStreetMap on 31 December.
+- People, planned dates (with who is coming) and photos live in `could-jog-it-photos`. Friends are adding themselves there: never remove anyone you did not add, and never test against it without cleaning up.
+
+## Rules learned the hard way
+- Tests must block `api.github.com` or use `?demo`: tapping a face saves.
+- Commits to the photo store always carry "Could Jog It" and an `.invalid` address. GitHub's own commit call would use Harry's email, so it is not used.
 
 ## Not finished
-- Routes: all 45 runs have one; nobody has run any yet.
-- Locked gates or private paths were found on Highbury & Islington to West Croydon, Shenfield to Whitechapel, Epping to West Ruislip and Reading to Abbey Wood. The live versions carry warnings. Corrected specs are in the working tree but not built: do not publish them until each is rebuilt, looked at and checked, or the warnings vanish while the line still goes through the gate. Fixes and coordinates: agents/reports/claude/routes-H.md.
-- Waterloo to Bank (2 January) had its final check: the live file is right, the paths are public, and Tower Wharf is open 07:00 to 19:00.
-- Private paths: the 16 runs with a street map were checked against OpenStreetMap tags on 31 December and are clear, apart from 15 m of cycle lane on Midland Road (Victoria). That check does not cover gates. Waterloo to Bank and Canning Town to Stratford International were also checked for gates and are clear: the gate mapped at Blackfriars Bridge looks like the one onto the river stairs. The other 24 still need the check. The map server dropped us again at 07:23: do not ask it again today. The better way is the Greater London OpenStreetMap file, which needs Harry's OK to download.
-- Heathrow: the four runs there have no blurb, and three stop short of Terminals 2 & 3 because no way in on foot was found. Ask Harry.
-- BRouter refused this machine again at 07:10 on 31 December. Leave it for the rest of the day. The four corrected routes wait for it.
-- `public/streets`: street maps for the big route view, one per route, being built. The view works without them.
-- Uploads are off until Harry does the set-up in `docs/uploads.md`. Never create or commit credentials for him.
-- Willesden Green is on our Metropolitan line; TfL's map shows only the Jubilee stopping there. Ask Harry.
+- Routes: `agents/reports/claude/route-safety.md` checks all 45 against OpenStreetMap. 16 cannot be run exactly as drawn (station gates, locked gates); fixes are being made. Waterloo to Bank is fine as drawn. Four specs in the working tree are not built: do not publish them until they are.
+- BRouter refused this machine at 07:10 on 31 December. Leave it for the rest of the day.
+- Streets outside Greater London need the county files, which need Harry's OK.
+
+## For Harry
+- Heathrow: three of the four runs stop short of Terminals 2 & 3, because no way in on foot was found. Does close count?
+- Willesden Green is on our Metropolitan line; TfL's map shows only the Jubilee stopping there. Remove it?
+- What should happen on Home when all 45 are done?

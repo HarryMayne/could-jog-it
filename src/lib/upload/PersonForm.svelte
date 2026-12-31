@@ -1,19 +1,26 @@
+<script lang="ts" module>
+  import type { Gate as Way } from './gate.svelte'
+  import type { Crop as Square } from './photos'
+  /** Everything in the form when Save was pressed, so that it can come back just as it was. */
+  export interface Draft { name: string; who?: { name: string; host?: boolean }; pic?: { blob: Blob; w: number; h: number }; crop?: Square; face?: Uint8Array<ArrayBuffer>; gate: Way; error?: string }
+</script>
 <script lang="ts">
   // Someone new, or a new photo for someone already there: choose, crop, save.
   import { onDestroy, onMount, tick } from 'svelte'
   import type { World } from '../data'
   import { board, reveal, sameName } from '../people'
   import { cleanName } from '../ui/helpers'
+  import Portrait from '../ui/Portrait.svelte'
   import Crop from './Crop.svelte'
   import { Gate } from './gate.svelte'
   import { say } from './names'
   import { prepare, type Crop as Box } from './photos'
   import Unlock from './Unlock.svelte'
-  /** `onoff` gets the name when there is nowhere to save it, so it can still be used for an invite. */
-  let { world, who, file, onsaved, onoff, onclose }: { world: World; who?: { name: string; host?: boolean }; file?: File; onsaved: (name: string) => void; onoff?: (name: string) => void; onclose: () => void } = $props()
+  /** `taken` are names still on their way to the board. `onoff` gets the name when there is nowhere to save it, so it can still be used for an invite. With `onsend` the page does the saving, and gives the `draft` back if it fails. */
+  let { world, who, file, onsaved, onsend, draft, onoff, onclose, taken = [] }: { world: World; who?: { name: string; host?: boolean }; file?: File; onsaved?: (name: string) => void; onsend?: (d: Draft) => void; draft?: Draft; onoff?: (name: string) => void; onclose: () => void; taken?: string[] } = $props()
   // svelte-ignore state_referenced_locally
-  const gate = new Gate(world)
-  let name = $state(''), pic = $state.raw<{ url: string; blob: Blob; w: number; h: number }>(), crop = $state.raw<Box>(), reading = $state(false), saving = $state(false), error = $state(''), field = $state<HTMLInputElement>(), box = $state<HTMLElement>(), gone = false
+  const back = draft, gate = back?.gate ?? new Gate(world), open = (p: { blob: Blob; w: number; h: number }) => ({ ...p, url: URL.createObjectURL(p.blob) })
+  let name = $state(back?.name ?? ''), pic = $state.raw(back?.pic && open(back.pic)), crop = $state.raw<Box | undefined>(back?.crop), shot = $state(''), reading = $state(false), saving = $state(false), error = $state(back?.error ?? ''), field = $state<HTMLInputElement>(), box = $state<HTMLElement>(), gone = false
   // While someone types, the name and the buttons matter more than the photo above them.
   const see = () => { if (box) reveal(box, field && (error || document.activeElement === field) ? field : box.querySelector('[role=alert]') ?? box) }
   // The sheet makes room when the keyboard comes up; look again once it has.
@@ -22,33 +29,38 @@
     const up = () => { clearTimeout(wait); wait = window.setTimeout(() => { if (document.activeElement === field) see() }, 120) }
     v?.addEventListener('resize', up); return () => { clearTimeout(wait); v?.removeEventListener('resize', up) }
   })
+  $effect(() => { if (gate.view === 'locked') tick().then(() => { const u = box?.previousElementSibling; if (u) reveal(u) }) })
   async function read(f?: File) {
     if (!f) return
     reading = true; error = ''; await tick(); see()
-    try { const p = await prepare(f), blob = new Blob([p.bytes], { type: 'image/jpeg' }); if (pic) URL.revokeObjectURL(pic.url); pic = { url: URL.createObjectURL(blob), blob, w: p.w, h: p.h } } catch (e) { error = say(e) } finally { reading = false; await tick(); see() }
+    try { const p = await prepare(f), blob = new Blob([p.bytes], { type: 'image/jpeg' }); if (pic) URL.revokeObjectURL(pic.url); crop = undefined; pic = open({ blob, w: p.w, h: p.h }) } catch (e) { error = say(e) } finally { reading = false; await tick(); see() }
   }
   async function send() {
     const called = who?.name ?? cleanName(name)
     saving = true; error = ''
     try {
       const face = pic && crop ? (await prepare(pic.blob, crop)).bytes : undefined
+      if (gone) return
+      if (onsend) return onsend({ name: called, who, pic: pic && { blob: pic.blob, w: pic.w, h: pic.h }, crop, face, gate })
+      if (face) shot = URL.createObjectURL(new Blob([face], { type: 'image/jpeg' }))
       await gate.person({ name: called, host: who?.host }, face)
-      if (!gone) onsaved(called)
-    } catch (e) { error = say(e); gate.problem(e) } finally { saving = false; await tick(); if (error) see() }
+      if (!gone) onsaved?.(called)
+    } catch (e) { error = say(e); gate.problem(e) } finally { saving = false; if (shot) URL.revokeObjectURL(shot); shot = ''; await tick(); if (error) see() }
   }
   async function save() {
     if (saving || reading || gate.busy) return
     if (!who && !cleanName(name)) { error = 'Type a name.'; field?.focus(); return }
     // Saving over somebody would swap their photo for this one.
-    const there = who ? undefined : board(world.log, world.run).find(f => f.saved && sameName(f.name, cleanName(name)))
-    if (there) { error = `${there.name} is already a member.`; field?.focus({ preventScroll: true }); await tick(); see(); return }
+    const there = who ? undefined : [...board(world.log, world.run).filter(f => f.saved).map(f => f.name), ...taken].find(n => sameName(n, cleanName(name)))
+    if (there) { error = `${there} is already a member.`; field?.focus({ preventScroll: true }); await tick(); see(); return }
     error = ''
+    if (onsend) return send()
     await gate.ready(send)
     if (gate.view === 'off') onoff?.(cleanName(name))
   }
   // The keyboard goes back to the faces when this closes.
   let home: Element | null = null
-  onMount(() => { home = box?.closest('.scroll') ?? null; field?.focus({ preventScroll: true }); if (file) read(file); else see() })
+  onMount(() => { home = box?.closest('.scroll') ?? null; gate.warm(); if (back && gate.view === 'locked') gate.next = save; field?.focus({ preventScroll: true }); if (file && !back) read(file); else tick().then(see) })
   onDestroy(() => {
     gone = true
     if (pic) URL.revokeObjectURL(pic.url)
@@ -56,19 +68,21 @@
   })
 </script>
 {#if gate.view === 'locked' && gate.vault}<Unlock vault={gate.vault} notice={gate.notice} onopen={gate.unlocked} oncancel={() => gate.view = 'open'} />{/if}
-<div class="person" bind:this={box} hidden={gate.view === 'locked'}>
+<div class={["person", saving && !onsend && "away"]} bind:this={box} hidden={gate.view === 'locked'}>
+  {#if saving && !onsend}<div class="face"><Portrait name={who?.name ?? cleanName(name)} photo={shot || undefined} busy /></div>{/if}
   {#if pic}{#key pic.url}<Crop src={pic.url} w={pic.w} h={pic.h} bind:crop />{/key}{:else if reading}<div class="wait"></div>{/if}
   {#if !who}<input bind:this={field} bind:value={name} aria-label="Their first name" placeholder="First name" maxlength="40" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" readonly={saving} enterkeyhint="done" oninput={() => error = ''} onkeydown={e => { if (e.key === 'Enter') { e.preventDefault(); save() } }} />{/if}
   {#if error || gate.error}<p role="alert">{error || gate.error}</p>{:else if gate.view === 'off'}<p role="status">Uploads are not set up yet.</p>{/if}
   <div class="acts">
-    {#if !who || pic || reading}<button type="button" class="btn full" disabled={saving || reading || !!gate.busy} onclick={save}>{saving || gate.busy ? 'Saving' : 'Save'}</button>{/if}
+    {#if !who || pic || reading}<button type="button" class="btn full" disabled={saving || reading || !!gate.busy} onclick={save}>Save</button>{/if}
     <label class={["btn plain", (reading || saving) && "off"]}>{reading ? 'Reading' : pic ? 'Another photo' : who ? 'Choose photo' : 'Add photo'}<input class="sr" type="file" accept="image/*" disabled={reading || saving} onchange={e => { read(e.currentTarget.files?.[0]); e.currentTarget.value = '' }} /></label>
     <button type="button" class="btn plain" disabled={saving} onclick={onclose}>Cancel</button>
   </div>
 </div>
 <style>
   .person:not([hidden]) { display: grid; gap: .8rem } .person > :global(.crop) { justify-self: center }
-  .wait { justify-self: center; width: min(100%, 220px); aspect-ratio: 1; border-radius: 50%; background: var(--soft); animation: wait .7s infinite alternate } @keyframes wait { to { opacity: .4 } }
+  .person { position: relative } .away > :not(.face) { visibility: hidden } .face { position: absolute; inset: 0; display: grid; place-content: center; grid-template-columns: 112px }
+  .wait { justify-self: center; width: min(100%, 220px); aspect-ratio: 1; border-radius: 50%; background: var(--soft); animation: wait .7s infinite alternate } @keyframes wait { to { opacity: .4 } } @media (prefers-reduced-motion: reduce) { .wait { animation: none } }
   /* One block: rounded outside, square inside. */
   .acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; border-radius: 26px; overflow: clip } .acts > * { min-height: 52px; padding-inline: .8rem; border-radius: 6px; white-space: nowrap } .acts > .full { grid-column: 1 / -1 }
   .acts > :is(:focus-visible, :focus-within) { outline: 3px solid var(--focus); outline-offset: -5px }

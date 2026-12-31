@@ -1,10 +1,10 @@
 // The way to the photo repo, shared by everything that edits: asks for the password only if this device does not have it.
 import { isDemo, keepLog, keepPhoto, type World } from '../data'
 import type { FakeGitHub } from './fake'
-import { PhotoRepo, UploadError } from './github'
-import { cleanLog, putPerson, type RawLog } from './log'
+import { ours, PhotoRepo, UploadError } from './github'
+import { arrange, cleanLog, putPerson, type RawLog } from './log'
 import { say } from './names'
-import { currentToken, forget, loadVault, recall, signIn } from './session'
+import { currentToken, enter, forget, loadVault } from './session'
 import type { Vault } from './vault'
 
 export class Gate {
@@ -18,6 +18,8 @@ export class Gate {
 
   private real(token: string) { const r = new PhotoRepo(token); r.saved = (path, b) => { keepPhoto(path, new Uint8Array(b)) }; return r }
 
+  /** Call when a form opens: gets the slow part of ready() out of the way. Says nothing, whatever happens, and can be called any number of times. */
+  warm() { if (!this.demo) enter().then(({ token }) => { if (token) return this.real(token).warm() }).catch(() => {}) }
   async ready(then: () => void) {
     if (this.busy) return
     this.next = then; this.notice = this.error = ''; this.view = 'open'
@@ -27,12 +29,11 @@ export class Gate {
         if (this.demo) {
           const g = globalThis as { couldJogItDemo?: FakeGitHub }       // one pretend repo per page load, so edits carry across pages
           if (!g.couldJogItDemo) { const { FakeGitHub } = await import('./fake'); g.couldJogItDemo ??= new FakeGitHub(); if (!g.couldJogItDemo.main) g.couldJogItDemo.push({ 'log.json': JSON.stringify(this.world.log) }) }
-          this.fake = g.couldJogItDemo; this.repo = new PhotoRepo('demo', this.fake.fetch)
+          this.fake = g.couldJogItDemo; this.repo = new PhotoRepo('demo', this.fake.fetch, undefined, ours)
         } else {
-          const v = await loadVault()
+          const { vault: v, token: t } = await enter()
           if (!v) { this.view = 'off'; return }
           this.vault = v
-          const t = recall(v) ?? (v.open ? await signIn(v, v.open, true) : null)
           if (!t) { this.view = 'locked'; return }
           this.repo = this.real(t)
         }
@@ -55,6 +56,8 @@ export class Gate {
     const log = cleanLog(raw, this.world.net), here = (src: string) => this.fake?.dataUrl(src) ?? src
     this.world.log = { ...log, entries: log.entries.map(e => ({ ...e, photos: e.photos.map(p => ({ ...p, src: here(p.src) })) })), ...(log.people && { people: log.people.map(p => p.photo ? { ...p, photo: here(p.photo) } : p) }) }
   }
+  /** Keep the board in this order. Call it through ready(), like person(). */
+  async arrange(names: string[]) { this.show(await this.repo!.commit({ message: 'Board: new order', plan: raw => arrange(raw, names) })) }
   /** Put someone on the board, or change their photo. The photo has already been cropped and stripped. */
   async person(who: { name: string; host?: boolean }, face?: Uint8Array<ArrayBuffer>) {
     const hash = face && [...new Uint8Array(await crypto.subtle.digest('SHA-256', face))].slice(0, 4).map(b => b.toString(16).padStart(2, '0')).join('')

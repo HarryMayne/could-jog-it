@@ -9,11 +9,13 @@ export interface Face extends Person { did: Did[]; saved: boolean }
 export const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 export const startPeople = (): Person[] => GUESTS.map(name => ({ id: name.toLowerCase(), name }))
 
-/** Hosts first, then the board, then anyone a run names who is not on it. */
+/** The board in its own order, then anyone a run names who is not on it. Until both hosts are on the board they come first. */
 export function board(log: Log, runs: Map<string, Run>): Face[] {
   const people = log.people ?? startPeople(), isHost = (n: string) => PEOPLE.some(h => sameName(h, n)), out: Face[] = []
   for (const name of PEOPLE) out.push({ ...people.find(p => sameName(p.name, name)) ?? { id: name.toLowerCase(), name }, host: true, did: [], saved: true })
+  const placed = PEOPLE.every(h => people.some(p => sameName(p.name, h)))
   for (const p of people) if (!isHost(p.name)) out.push({ ...p, host: false, did: [], saved: true })
+  if (placed) { const at = (f: Face) => people.findIndex(p => sameName(p.name, f.name)); out.sort((a, b) => at(a) - at(b)) }
   for (const entry of [...log.entries].sort((a, b) => a.date.localeCompare(b.date))) {
     const run = runs.get(entry.runId); if (!run) continue
     for (const guest of entry.guests) {

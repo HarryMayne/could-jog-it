@@ -32,4 +32,12 @@ export async function signIn(v: Vault, password: string, remember: boolean) {
   if (remember) try { localStorage.setItem(KEY, JSON.stringify({ vault: v.iv, token })) } catch { /* storage blocked: memory only */ }
   return token
 }
-export function forget() { token = null; try { localStorage.removeItem(KEY) } catch { /* nothing kept */ } }
+let going: Promise<Entered> | undefined
+export interface Entered { vault: Vault | null; token: string | null }
+/** The vault, and the token if this device can open it alone. Everybody who asks while it is on its way shares the one try, and a try that worked is kept. */
+export function enter(): Promise<Entered> {
+  const mine = going ??= loadVault().then(async vault => ({ vault, token: vault && (recall(vault) ?? (vault.open ? await signIn(vault, vault.open, true) : null)) }))
+  mine.then(e => { if (!e.token && going === mine) going = undefined }, () => { if (going === mine) going = undefined })
+  return mine
+}
+export function forget() { token = null; going = undefined; try { localStorage.removeItem(KEY) } catch { /* nothing kept */ } }
