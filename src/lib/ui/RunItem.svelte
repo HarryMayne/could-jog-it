@@ -22,7 +22,7 @@
   {#if pics.length}<div class="pics" aria-hidden="true">{#each pics as p (p.photo.src)}<Snap photo={p.photo} alt="" />{/each}</div>{/if}
   <div class="fold" inert={!open}><div class="more">
     <div class="track" aria-hidden="true">{#each run.stations as _, i}<i class:end={i === 0 || i === n - 1} class:been={s === 'done' || !entries.length || been.has(i)}></i>{/each}</div>
-    {#if open}<div class="tray"><Done {world} {run} more="#/run/{run.id}" /></div>{/if}
+    {#if open}<div class="acts on-line"><Done {world} {run} more="#/run/{run.id}" /></div>{/if}
   </div></div>
 </div>
 <style>
@@ -38,7 +38,7 @@
   .open .km { font-weight: 500; line-height: 1.75rem }
   .fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .4s var(--spring) } .fold > * { min-height: 0; overflow: hidden; opacity: 0; transition: opacity .25s } .open .fold { grid-template-rows: 1fr } .open .fold > * { opacity: 1 }
   .title .fold > * { font-weight: 500; line-height: 1.6 }
-  .more { padding: 0 1.1rem } .tray { margin: 0 -.75rem .35rem; padding: .7rem; border-radius: 21px; background: var(--page); color: var(--ink) }
+  .more { padding: 0 1.1rem } .acts { margin: 0 -.1rem; padding-bottom: 1.1rem }
   .track { display: flex; justify-content: space-between; align-items: center; height: 16px; margin: .8rem .3rem 1.1rem; background: linear-gradient(currentColor, currentColor) 50% / calc(100% - 20px) 5px no-repeat }
   .track i { width: 5px; height: 11px; border-radius: 2px; background: currentColor } .track .end { width: 16px; height: 16px; border: 4px solid; border-radius: 50%; background: var(--line) } .track i:not(.been) { opacity: 1; background: var(--line); height: 5px; width: 3px } .track .end:not(.been) { width: 16px; height: 16px }
   .pics { display: flex; gap: 3px; padding: 0 1.2rem .9rem } .pics :global(img), .pics :global(.broken) { width: 100%; aspect-ratio: 1; border-radius: 9px; font-size: 0 } .pics > :global(*) { flex: 0 1 44px; min-width: 0 }
