@@ -2,6 +2,7 @@
 import { EMPTY } from '../data'
 import { PEOPLE } from '../config'
 import { sameName, startPeople } from '../people'
+import { SEALED } from './mail'
 import type { Entry, Guest, Log, Network, Person, Photo, Planned, Run } from '../types'
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,150}$/
@@ -61,7 +62,7 @@ export function cleanPeople(x: unknown): Person[] {
   for (const p of list(x).slice(0, 500)) {
     const name = cleanText(p?.name, 40)
     if (!name || typeof p.id !== 'string' || !ID.test(p.id) || out.some(o => o.id === p.id || sameName(o.name, name))) continue
-    out.push({ id: p.id, name, ...(typeof p.photo === 'string' && FACE.test(p.photo) && !p.photo.includes('..') && { photo: p.photo }), ...(p.host === true && { host: true }) })
+    out.push({ id: p.id, name, ...(typeof p.photo === 'string' && FACE.test(p.photo) && !p.photo.includes('..') && { photo: p.photo }), ...(p.host === true && { host: true }), ...(typeof p.mail === 'string' && SEALED.test(p.mail) && { mail: p.mail }) })
   }
   return out
 }
@@ -239,10 +240,11 @@ function newPerson(people: any[], name: string, host?: boolean) {
  * Put someone on the board, or give them a new photo. `hash` names the file, so a new photo never shows an old cached one.
  * The photo before it stays until the next change, because other phones may still be reading a log that names it.
  */
-export function putPerson(raw: RawLog, who: { name: string; host?: boolean }, hash?: string): Change {
+export function putPerson(raw: RawLog, who: { name: string; host?: boolean; /** Locked. Empty takes it off. */ mail?: string }, hash?: string): Change {
   const people = [...peopleIn(raw)], name = cleanText(who.name, 40), at = people.findIndex(p => sameName(String(p?.name ?? ''), name))
   const was = at < 0 ? newPerson(people, name, who.host) : people[at], photo = hash && `people/${was.id}-${hash}.jpg`
-  const swap = !!photo && was.photo !== photo, now = { ...was, ...(swap && { photo, old: was.photo }) }
+  const swap = !!photo && was.photo !== photo, now = { ...was, ...(swap && { photo, old: was.photo }), ...(who.mail && { mail: who.mail }) }
+  if (who.mail === '') delete now.mail
   if (at < 0) people.push(now); else people[at] = now
   return { log: { ...raw, people }, files: photo ? [{ path: photo, key: 'face' }] : [], remove: swap && faceFile(was.old) && was.old !== photo ? [was.old] : [] }
 }

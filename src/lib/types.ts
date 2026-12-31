@@ -27,6 +27,6 @@ export interface Entry {
 /** `guests`: the names of who is coming, besides Harry and Hal. */
 export interface Planned { runId: string; date: string; guests?: string[] }
 /** Someone on the board. Entries know guests by name, so names are how the two meet. */
-export interface Person { id: string; name: string; photo?: string; host?: boolean }
+export interface Person { id: string; name: string; photo?: string; host?: boolean; /** Their email, locked: see upload/mail.ts. Never a plain one. */ mail?: string }
 /** No `people` means nobody has edited the board yet: see GUESTS in config.ts. */
 export interface Log { version: 1; entries: Entry[]; planned: Planned[]; people?: Person[] }
