@@ -40,7 +40,7 @@
     <h2>{runName(world, run)}</h2>
     <p>{lineName(line)}, {runKm(world, run)} km</p>
   </header>
-  {#await geo then g}{#if g}<div class="map"><RoutePreview {world} {run} route={g.line} bare /><a class="btn plain" href="gpx/{run.id}.gpx" download="could-jog-it-{run.id}.gpx">Download</a></div>{/if}{/await}
+  {#await geo then g}{#if g}<div class="map"><RoutePreview {world} {run} route={g.line} bare /><a class="btn plain" href="gpx/{run.id}.gpx" download="could-jog-it-{run.id}.gpx">Download GPX</a></div>{/if}{/await}
   <div class="foot">
     {#if !done && !picking}
       <div class="people">

@@ -37,7 +37,7 @@ The map is the site. Beside it, one fixed sidebar with three tabs that never mov
 - Unrun track is the line's colour at 34%. Full colour is earned by running it.
 - No boxes in boxes. A card holds text and buttons directly: never a panel, tray or framed form inside another card.
 - One plain statement per screen. No taglines, subtitles, captions that explain the page, grey asides, quotes or slogans.
-- No all-caps labels, middle dots, arrows, emoji, borders, gradients or shadows on the page itself. Pill buttons, one primary. Joined blocks read as one rectangle: rounded outside, square inside, 3px gaps, and still so when one is open.
+- No all-caps labels, middle dots, arrows, emoji, borders, gradients or shadows on the page itself. Pill buttons, one primary, symmetric: equal widths in pairs or full width. The primary keeps its place and size when a press changes the state. Joined blocks read as one rectangle: rounded outside, square inside, 3px gaps, and still so when one is open.
 - Station names never touch each other or a track they do not belong to.
 - Phone first: people use this mid-run, one-handed. Tap targets 44px. Light and dark both. Keyboard and reduced motion work.
 - Copy: British English, plain, short. No em dashes. "Overground", "Elizabeth line".

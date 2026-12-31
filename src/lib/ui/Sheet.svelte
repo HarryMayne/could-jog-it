@@ -74,9 +74,10 @@
   <div class="scroll" bind:this={scroller} style={phone ? `padding-bottom:${shown.full - shown[stop] + keys}px` : ''}>{@render children()}</div>
 </main>
 <style>
-  main { position: absolute; z-index: 2; inset: 12px auto 12px 12px; width: min(460px, 44vw); border-radius: 28px; background: var(--page); box-shadow: 0 2px 24px rgb(18 19 23 / .15); display: flex; flex-direction: column; overflow: clip }
-  .scroll { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none }
-  .phone { inset: auto 0 0; width: auto; border-radius: 28px 28px 0 0; overflow: visible; box-shadow: 0 -4px 24px rgb(18 19 23 / .14); transition: transform .4s cubic-bezier(.2, 1.1, .3, 1); will-change: transform }
+  main { position: absolute; z-index: 2; inset: 12px auto auto 12px; max-height: calc(100% - 24px); width: min(460px, 44vw); border-radius: 28px; background: var(--page); box-shadow: 0 2px 24px rgb(18 19 23 / .15); display: flex; flex-direction: column; overflow: clip }
+  .scroll { flex: 0 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none }
+  .phone { inset: auto 0 0; width: auto; max-height: none; border-radius: 28px 28px 0 0; overflow: visible; box-shadow: 0 -4px 24px rgb(18 19 23 / .14); transition: transform .4s cubic-bezier(.2, 1.1, .3, 1); will-change: transform }
+  .phone .scroll { flex: 1 }
   .phone.dragging { transition: none }
   .grip { flex: none; height: 26px; margin-bottom: -4px; border: 0; background: none; display: grid; place-items: center; cursor: grab; touch-action: none; border-radius: 28px; position: relative; z-index: 1 }
   .grip::after { content: ''; position: absolute; inset: -10px 0 -8px }
