@@ -46,6 +46,22 @@
    "About a kilometre of pavement beside the High Road, from Chigwell to Luxborough Lane."
   ]
  },
+ "central-leytonstone-hainault": {
+  "km": 18.2,
+  "ascent": 47,
+  "title": "Wanstead Park to Fairlop Waters",
+  "blurb": "Through Wanstead Park and up the River Roding, across Valentines Park, then farm paths and the lake at Fairlop Waters.",
+  "highlights": [
+   "Wanstead Park",
+   "River Roding",
+   "Valentines Park",
+   "Fairlop Waters"
+  ],
+  "warnings": [
+   "Valentines Park opens at 08:00 and closes around dusk.",
+   "Paths by the Roding and across the fields at Barkingside can be muddy."
+  ]
+ },
  "circle-hammersmith-edgware-road": {
   "km": 36.5,
   "ascent": 75,
@@ -126,6 +142,43 @@
   "warnings": [
    "Ravenscourt Park is locked at 7pm in winter and 10pm in summer.",
    "There are steps on the footbridge over the North Circular, west of Barking."
+  ]
+ },
+ "dlr-bank-woolwich-arsenal": {
+  "km": 20.5,
+  "ascent": 17,
+  "title": "Docks all the way to Woolwich",
+  "blurb": "Past the Tower and one dock after another from St Katharine to the Royals, through Thames Barrier Park, then under the river to Woolwich.",
+  "highlights": [
+   "St Katharine Docks",
+   "Shadwell Basin",
+   "East India Dock Basin",
+   "Royal Victoria Dock",
+   "Thames Barrier Park",
+   "Woolwich Foot Tunnel"
+  ],
+  "warnings": [
+   "St Dunstan in the East garden is locked at night; St Dunstan's Hill goes round it.",
+   "Lift works may close the Woolwich Foot Tunnel at times. Check the Royal Greenwich website; the free ferry is the alternative.",
+   "Thames Barrier Park is open from dawn until dusk."
+  ]
+ },
+ "dlr-lewisham-stratford": {
+  "km": 18.1,
+  "ascent": 25,
+  "title": "Under the river to Stratford",
+  "blurb": "Down the Ravensbourne to Greenwich, under the Thames on foot, then past the docks, the Limehouse Cut and Three Mills to the Olympic Park.",
+  "highlights": [
+   "Brookmill Park",
+   "Old Royal Naval College",
+   "Greenwich Foot Tunnel",
+   "Mudchute Park and Farm",
+   "Three Mills",
+   "Queen Elizabeth Olympic Park"
+  ],
+  "warnings": [
+   "Check the Greenwich Foot Tunnel is open on the Royal Greenwich website before setting off.",
+   "The Old Royal Naval College grounds open at 08:00 and close at 23:00."
   ]
  },
  "dlr-tower-gateway-shadwell": {
@@ -483,6 +536,26 @@
   "warnings": [
    "Hackney Downs opens by 7.30am and closes as early as 5pm in winter.",
    "The marsh and forest paths are unpaved."
+  ]
+ },
+ "weaver-liverpool-street-cheshunt": {
+  "km": 34.0,
+  "ascent": 57,
+  "title": "Hackney parks and the New River",
+  "blurb": "Brick Lane, the Regent's Canal and Hackney's parks, back streets through Tottenham and Edmonton, then the New River over the M25 and lakes to Cheshunt.",
+  "highlights": [
+   "Brick Lane",
+   "Regent's Canal",
+   "London Fields",
+   "Bruce Castle Park",
+   "New River",
+   "Cedars Park",
+   "Lee Valley Park"
+  ],
+  "warnings": [
+   "The New River path from the M25 to Theobalds Lane has been closed for works. Check with Thames Water that it is open.",
+   "Cedars Park opens at 07:00 and closes between 16:00 in winter and 21:00 in midsummer.",
+   "Pymmes Park opens at 08:00, or 08:30 on Sundays and bank holidays."
   ]
  },
  "windrush-surrey-quays-clapham-junction": {
