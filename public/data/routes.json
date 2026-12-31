@@ -70,12 +70,21 @@
   ]
  },
  "district-upminster-richmond": {
-  "km": 59.4,
+  "km": 58.8,
   "ascent": 47,
-  "title": "",
-  "blurb": "",
-  "highlights": [],
-  "warnings": []
+  "title": "Upminster to Richmond",
+  "blurb": "Through the parks of Dagenham and Barking, along the Greenway and Three Mills, across the City and Westminster, then by the river at Hammersmith and Strand-on-the-Green; it splits well at Barking, Tower Hill or Hammersmith.",
+  "highlights": [
+   "Eastbrookend Country Park",
+   "Three Mills",
+   "St James's Park",
+   "Ravenscourt Park",
+   "Strand-on-the-Green"
+  ],
+  "warnings": [
+   "Ravenscourt Park is locked at 7pm in winter and 10pm in summer.",
+   "There are steps on the footbridge over the North Circular, west of Barking."
+  ]
  },
  "dlr-tower-gateway-shadwell": {
   "km": 4.0,
@@ -128,10 +137,21 @@
  "jubilee-stanmore-stratford": {
   "km": 66.7,
   "ascent": 117,
-  "title": "",
-  "blurb": "",
-  "highlights": [],
-  "warnings": []
+  "title": "Stanmore to Stratford by the river",
+  "blurb": "Through Canons Park, Fryent Country Park and Regent's Park to Westminster, then along both banks of the Thames and through two foot tunnels to Stratford; it splits well at Baker Street, London Bridge or North Greenwich.",
+  "highlights": [
+   "Fryent Country Park",
+   "Regent's Park",
+   "Rotherhithe and Wapping riverside",
+   "Greenwich Peninsula",
+   "Thames Barrier"
+  ],
+  "warnings": [
+   "Walk through the Greenwich and Woolwich foot tunnels.",
+   "Regent's Park opens at 5am and shuts around dusk.",
+   "Southwark Park opens at 7.30am and is locked in the evening, at 4.30pm in December.",
+   "Thames Barrier Park is open from 7am to dusk."
+  ]
  },
  "liberty-romford-upminster": {
   "km": 8.0,
@@ -172,10 +192,18 @@
  "metropolitan-chesham-aldgate": {
   "km": 60.9,
   "ascent": 408,
-  "title": "",
-  "blurb": "",
-  "highlights": [],
-  "warnings": []
+  "title": "Chess Valley to Aldgate",
+  "blurb": "Down the Chess Valley and over Chorleywood Common, through the north-west suburbs to Primrose Hill and Regent's Park, then by back streets to the City; it splits well at Rickmansworth, Harrow-on-the-Hill or Baker Street.",
+  "highlights": [
+   "Chess Valley",
+   "Chorleywood Common",
+   "Gladstone Park",
+   "Primrose Hill",
+   "Regent's Park"
+  ],
+  "warnings": [
+   "Regent's Park opens at 5am and shuts around dusk."
+  ]
  },
  "metropolitan-uxbridge-harrow-on-the-hill": {
   "km": 17.7,
@@ -278,11 +306,17 @@
   ]
  },
  "piccadilly-uxbridge-cockfosters": {
-  "km": 68.7,
+  "km": 68.0,
   "ascent": 328,
-  "title": "",
-  "blurb": "",
-  "highlights": [],
+  "title": "Uxbridge to Cockfosters",
+  "blurb": "Over Horsenden Hill to the Grand Union Canal, along the Thames from Chiswick to Hammersmith, through the West End and north by Finsbury Park to Trent Park; it splits well at Acton Town or King's Cross St Pancras.",
+  "highlights": [
+   "Horsenden Hill",
+   "Grand Union Canal",
+   "Chiswick Mall",
+   "Finsbury Park",
+   "Trent Park"
+  ],
   "warnings": []
  },
  "suffragette-gospel-oak-barking-riverside": {

@@ -1,4 +1,4 @@
-{"title": "", "blurb": "", "highlights": [], "warnings": ["Draft route. Check pedestrian access before running."],
+{"title": "Chess Valley to Aldgate", "blurb": "Down the Chess Valley and over Chorleywood Common, through the north-west suburbs to Primrose Hill and Regent's Park, then by back streets to the City; it splits well at Rickmansworth, Harrow-on-the-Hill or Baker Street.", "highlights": ["Chess Valley", "Chorleywood Common", "Gladstone Park", "Primrose Hill", "Regent's Park"], "warnings": ["Regent's Park opens at 5am and shuts around dusk."],
 "points":[["s", "chesham", 51.705208, -0.611247],
  ["v", 51.695178, -0.601628, "Chesham Moor"],
  ["v", 51.68811, -0.58161, "Chess Valley Walk, Blackwell Farm"],

@@ -1,4 +1,4 @@
-{"title": "", "blurb": "", "highlights": [], "warnings": ["Draft route. Check pedestrian access before running."],
+{"title": "Stanmore to Stratford by the river", "blurb": "Through Canons Park, Fryent Country Park and Regent's Park to Westminster, then along both banks of the Thames and through two foot tunnels to Stratford; it splits well at Baker Street, London Bridge or North Greenwich.", "highlights": ["Fryent Country Park", "Regent's Park", "Rotherhithe and Wapping riverside", "Greenwich Peninsula", "Thames Barrier"], "warnings": ["Walk through the Greenwich and Woolwich foot tunnels.", "Regent's Park opens at 5am and shuts around dusk.", "Southwark Park opens at 7.30am and is locked in the evening, at 4.30pm in December.", "Thames Barrier Park is open from 7am to dusk."],
 "points":[["s", "stanmore", 51.6197308, -0.3031354],
  ["v", 51.6117, -0.2945, "Canons Park"],
  ["s", "canons-park", 51.60752, -0.292058],

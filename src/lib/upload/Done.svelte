@@ -10,7 +10,7 @@
 </script>
 <script lang="ts">
   // Inside an open run: mark it as done in one tap, undo that, edit it, or set the date it is planned for.
-  import { onMount } from 'svelte'
+  import { onMount, tick } from 'svelte'
   import type { World } from '../data'
   import { progress } from '../progress'
   import { board, sameName } from '../people'
@@ -39,7 +39,9 @@
   const undoable = $derived(just[run.id] && !just[run.id]!.edited && mine.some(e => e.id === just[run.id]!.id))
 
   const ready = (then: () => void) => { if (busy) return; delete trouble[run.id]; return gate.ready(then) }
-  function close() { view = 'idle'; if (gate.view === 'locked') gate.view = 'open'; box?.scrollIntoView({ block: 'nearest' }); onclose?.() }
+  /** The button just pressed may be gone: keep the keyboard in this run. */
+  async function land() { await tick(); if (document.activeElement === document.body) box?.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true }) }
+  function close() { view = 'idle'; land(); if (gate.view === 'locked') gate.view = 'open'; box?.scrollIntoView({ block: 'nearest' }); onclose?.() }
 
   /** The parts of the run nobody has covered yet: all of it, the first time. */
   function left(): [number, number][] {
@@ -60,7 +62,7 @@
     } catch (e) {
       world.log = { ...world.log, planned, entries: world.log.entries.filter(x => x.id !== rest.id) }
       delete just[id]; trouble[id] = say(e); gate.next = mark; problem(e)
-    } finally { saving = '' }
+    } finally { saving = ''; land() }
   }
   /** Take back what was just marked. Its planned date goes back too, if marking used it up. */
   async function undo() {
@@ -69,7 +71,7 @@
     try {
       show(await gate.repo!.commit({ message: `Undo ${j.id}`, plan: r => { const c = removeEntry(r, j.id); return j.plan && !r.planned.some(p => p?.runId === id) ? { ...c, log: setPlan(c.log, id, j.plan).log } : c } }))
       delete just[id]
-    } catch (e) { trouble[id] = say(e); gate.next = undo; problem(e) } finally { saving = '' }
+    } catch (e) { trouble[id] = say(e); gate.next = undo; problem(e) } finally { saving = ''; land() }
   }
   async function edit(id: string) {
     saving = 'Loading'; stale = ''
@@ -89,7 +91,7 @@
       const lo = Math.min(...e.done.flat()), hi = Math.max(...e.done.flat())
       show(await saveEntry(gate.repo!, { entry: { ...e, guests: names.map(name => ({ name, from: lo, to: hi })) }, base: e, runs: world.run, progress: { blobs: {} }, bytes: () => new Uint8Array(), message: `Edit ${e.id}` }))
       just[run.id] = { ...j, asked: true }
-    } catch (e) { trouble[run.id] = say(e); gate.next = join; problem(e) } finally { saving = '' }
+    } catch (e) { trouble[run.id] = say(e); gate.next = join; problem(e) } finally { saving = ''; land() }
   }
   onMount(() => { const e = editable.at(-1); if (editing && e) ready(() => edit(e.id)) })
 </script>

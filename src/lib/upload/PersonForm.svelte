@@ -30,8 +30,13 @@
     await gate.ready(send)
     if (gate.view === 'off') onoff?.(cleanName(name))
   }
-  onMount(() => { read(file); field?.focus({ preventScroll: true }); box?.scrollIntoView({ block: 'nearest' }) })
-  onDestroy(() => { if (pic) URL.revokeObjectURL(pic.url) })
+  // The keyboard goes back to the faces when this closes.
+  let home: Element | null = null
+  onMount(() => { home = box?.closest('.scroll') ?? null; read(file); field?.focus({ preventScroll: true }); box?.scrollIntoView({ block: 'nearest' }) })
+  onDestroy(() => {
+    if (pic) URL.revokeObjectURL(pic.url)
+    tick().then(() => { if (document.activeElement === document.body) (home?.querySelector<HTMLElement>('.faces .on') ?? home?.querySelector<HTMLElement>('.faces button'))?.focus({ preventScroll: true }) })
+  })
 </script>
 {#if gate.view === 'locked' && gate.vault}<Unlock vault={gate.vault} notice={gate.notice} onopen={gate.unlocked} oncancel={onclose} />{/if}
 <div class="person" bind:this={box} hidden={gate.view === 'locked'}>
