@@ -4,7 +4,7 @@
 // (the addresses); Claude sends them from Harry's Gmail, because Gmail no longer takes the app password that the physio emails used.
 //   node tools/email.mjs                          the next run, for everybody who has not had it
 //   node tools/email.mjs --at "11 am"             the start time, in the headline. It is only ever in the email, never on the site
-//   node tools/email.mjs --meet "under the clock" where to meet at the first station, also only in the email
+//   node tools/email.mjs --meet "under the clock" where to meet, also only in the email
 //   node tools/email.mjs --say "..."              one more line, also only in the email
 //   node tools/email.mjs --run 2                  another run, by number or id; it needs a date on the site first
 //   node tools/email.mjs --only Dom,Hal           only these members
@@ -50,7 +50,7 @@ if (o.sent) {
 
 const when = day({ weekday: 'long' }) + (o.at ? `, ${o.at}` : ''), link = `${SITE}#/run/${encodeURIComponent(run.id)}`, end = 'Reply to stop these emails.'
 const subject = `Join us: ${title}, ${when}`, yes = `${SITE}#/join/${encodeURIComponent(run.id)}?on=${plan.date}`     // where they put themselves on the run
-const meet = [o.at, o.meet].filter(Boolean).join(', '), hello = `Our ${log.entries.length ? 'next' : 'first'} run is ${title}. ${meet ? `Meet us${o.at ? ` at ${o.at}` : ''}${o.meet ? ` ${o.meet}` : ''} ${/(entrance|exit)$/.test(o.meet ?? '') ? 'of' : 'at'} ${name(run.from)} station.` : 'We would love you to come.'}`
+const hello = `Our ${log.entries.length ? 'next' : 'first'} run is ${title}. ${o.at || o.meet ? `Meet us${o.at ? ` at ${o.at}` : ''}${o.meet ? ` ${o.meet}` : ''} ${/(entrance|exit)$/.test(o.meet ?? '') ? 'of' : 'at'} ${name(run.from)} station.` : 'We would love you to come.'}`
 const text = ['Join us', when, hello, 'Harry and Hal', `${title}, ${km} km`, o.say, `I'm in: ${yes}`, end].filter(Boolean).join('\n\n') + '\n'
 /** The headline, and the run drawing itself. The first picture of the film is the whole run, for mail apps that show only that one, and it stops on it too. */
 async function draw() {
@@ -58,7 +58,7 @@ async function draw() {
   let b
   try {
     await site.listen(); b = await chromium.launch({ channel: 'chrome' }); const p = await b.newPage({ viewport: { width: 600, height: 1600 }, deviceScaleFactor: 2 }), head = ['Join us', day({ weekday: 'short', month: 'short' }).replace(/[.,]/g, '') + (o.at ? `, ${o.at}` : '')].join('|')
-    await p.goto(`${site.resolvedUrls.local[0]}tools/email-art.html?${new URLSearchParams({ run: run.id, head, meet: meet || day({ weekday: 'long' }) })}`); await p.waitForSelector('body[data-done]', { state: 'attached', timeout: 30_000 })
+    await p.goto(`${site.resolvedUrls.local[0]}tools/email-art.html?${new URLSearchParams({ run: run.id, head })}`); await p.waitForSelector('body[data-done]', { state: 'attached', timeout: 30_000 })
     const shot = (id, path) => p.locator(id).screenshot({ path }), N = 34; await shot('#stops', at('private', 'email-2.png'))
     for (let i = 0; i <= N; i++) { await p.evaluate(f => frame(f), i / N); await shot('#map', join(dir, `${String(i).padStart(3, '0')}.png`)) }
     const last = String(N).padStart(3, '0'), list = [[last, .7], ...Array.from({ length: N }, (_, i) => [String(i).padStart(3, '0'), .07]), [last, 3.2]]
@@ -78,7 +78,7 @@ const html = (a, b) => `<!doctype html><html lang="en-GB"><head><meta charset="u
 ${picture(a, `Join us. ${when}. ${title}, ${km} km`)}
 <tr><td style="${font};font-size:19px;line-height:1.45;font-weight:500;padding:22px 5.33% 6px">
 <p style="margin:0 0 14px">${esc(hello)}</p>${o.say ? `<p style="margin:0 0 14px">${esc(o.say).replace(/\n/g, '<br>')}</p>` : ''}<p style="margin:0">Harry and Hal</p></td></tr>
-${picture(b, `${name(run.from)}, ${meet || when}, to ${name(run.to)}`)}
+${picture(b, title)}
 <tr><td style="padding:0 5.33% 40px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 ${button(yes, 'I’m in', ink, on, '33px', 6)}
 <tr><td align="center" style="${font};font-size:15px;line-height:1.45;font-weight:500;padding-top:20px">${end}</td></tr>

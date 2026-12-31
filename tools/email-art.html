@@ -5,7 +5,7 @@ body{width:600px;overflow-x:clip;font-family:"Google Sans Flex";color:var(--ink)
 #top{padding:30px 32px 0}.row{display:flex;justify-content:space-between;font-weight:600;font-size:20px;padding-bottom:22px}
 .big{font-weight:700;letter-spacing:-.05em;line-height:1;white-space:pre;transform-origin:0 0}
 body{position:relative}#top{position:absolute;inset:0 0 auto;z-index:1}
-#stops{padding:26px 32px 30px}.stop{position:relative;padding-left:64px;min-height:62px}.stop b{display:block;font-weight:700;font-size:60px;letter-spacing:-.045em;line-height:62px}.stop p{font-weight:650;font-size:27px;letter-spacing:-.015em;line-height:1.2;padding:8px 0 40px}
+#stops{padding:26px 32px 30px}.stop{position:relative;padding-left:64px;min-height:62px}.stop b{display:block;font-weight:700;font-size:60px;letter-spacing:-.045em;line-height:62px}.stop:first-child{padding-bottom:44px}
 .stop::before{content:'';position:absolute;left:17px;top:31px;bottom:-31px;width:12px;background:var(--ink)}.stop:last-child::before{display:none}.stop i{position:absolute;left:3px;top:11px;width:40px;height:40px;border-radius:50%;border:9px solid var(--ink);background:var(--bg)}
 #map{position:relative;overflow:hidden}canvas{display:block;width:600px}
 #sum{position:absolute;left:32px;right:32px;bottom:14px;display:flex;align-items:baseline;justify-content:space-between;font-weight:700}
@@ -31,7 +31,7 @@ for (const s of q.get('head').split('|')) {
   e.innerHTML = ''; const svg = `<svg width="536" height="${up + down + 4}" style="display:block;overflow:visible"><text x="0" y="${up}" fill="${ink}" style="font:700 ${size}px 'Google Sans Flex';letter-spacing:${-.05 * size}px"></text></svg>`; e.innerHTML = svg; e.querySelector('text').textContent = s
 }
 const over = $('top').offsetHeight
-for (const [i, n] of ends.entries()) { const e = add($('stops'), 'stop', ''); e.append(document.createElement('i')); const b = document.createElement('b'); b.textContent = n; e.append(b); pen.font = '700 60px "Google Sans Flex"'; pen.letterSpacing = '-2.7px'; b.style.fontSize = Math.min(60, 60 * 470 / pen.measureText(n).width) + 'px'; b.style.whiteSpace = 'nowrap'; if (!i) { const w = document.createElement('p'); w.textContent = q.get('meet') ?? ''; w.style.minHeight = '60px'; e.append(w) } }
+for (const [i, n] of ends.entries()) { const e = add($('stops'), 'stop', ''); e.append(document.createElement('i')); const b = document.createElement('b'); b.textContent = n; e.append(b); pen.font = '700 60px "Google Sans Flex"'; pen.letterSpacing = '-2.7px'; b.style.fontSize = Math.min(60, 60 * 470 / pen.measureText(n).width) + 'px'; b.style.whiteSpace = 'nowrap'; }
 const H = 610 + over, k = 2, c = document.querySelector('canvas'), x = c.getContext('2d'); c.width = 600 * k; c.height = H * k
 const pts = geo.line.map(([a, b]) => flat(a, b)), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), [t, r, b, l] = [over + 40, 62, 160, 62]
 const s = Math.min((600 - l - r) / (x1 - x0), (H - t - b) / (y1 - y0)) * k, ox = (l + (600 - l - r) / 2) * k - s * (x0 + x1) / 2, oy = (t + (H - t - b) / 2) * k - s * (y0 + y1) / 2, view = viewOf(s, ox, oy, c.width, c.height)
