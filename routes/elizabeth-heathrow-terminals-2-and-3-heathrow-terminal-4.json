@@ -1,6 +1,9 @@
-{"title": "Two rivers and a runway", "blurb": "", "highlights": [], "warnings": ["Draft route. Check pedestrian access before running.", "Stops short of Heathrow Terminals 2 & 3, as no way in on foot has been found."],
+{"title": "Two rivers and a runway", "blurb": "", "highlights": [], "warnings": ["Stops short of Heathrow Terminals 2 & 3, as no way in on foot has been found.", "Mostly dark from km 1.7, and beside the A30 from km 4.7 to 5.5.", "There are steps at about km 2.7."],
+"local":[
+{"why": "Start at the terminal door", "km": [0.0, 0.063], "from": "start", "at": [51.47174, -0.489542], "to": [51.47174, -0.489542], "trim": true, "pass": 2}
+],
 "points":[
-["s", "heathrow-terminals-2-and-3", 51.4722, -0.48972],
+["s", "heathrow-terminals-2-and-3", 51.47174, -0.489542],
 ["v", 51.467999, -0.49108, "Western Perimeter"],
 ["v", 51.461425, -0.482015, "Southern Perimeter"],
 ["v", 51.459477, -0.475169, "Riverside Road"],

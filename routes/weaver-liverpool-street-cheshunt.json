@@ -2,7 +2,7 @@
 "title": "Hackney parks and the New River",
 "blurb": "Brick Lane, the Regent's Canal and Hackney's parks, back streets through Tottenham and Edmonton, then the New River over the M25 and lakes to Cheshunt.",
 "highlights": ["Brick Lane", "Regent's Canal", "London Fields", "Bruce Castle Park", "New River", "Cedars Park", "Lee Valley Park"],
-"warnings": ["The New River path from the M25 to Theobalds Lane has been closed for works. Check with Thames Water that it is open.", "Cedars Park opens at 07:00 and closes between 16:00 in winter and 21:00 in midsummer.", "Pymmes Park opens at 08:00, or 08:30 on Sundays and bank holidays."],
+"warnings": ["Pymmes Park opens at 08:00, or 08:30 on Sundays and bank holidays. Silver Street, the footpath to Park Lane and Victoria Road go round it.", "If Jubilee Park is shut, use Galliard Road.", "The New River path is mapped with a locked gate just before the M25, and has been closed for works from the M25 to Theobalds Lane. Check with Thames Water that it is open: there is no way off for the last 1.7 km before the gate, and no way round has been found.", "The New River path is narrow in places and may be unlit for its last 2.3 km before the M25. Run it in daylight.", "Cedars Park opens at 07:00 and closes between 16:00 in winter and 21:00 in midsummer."],
 "local": [
  {"why": "Straight up from Southbury, without the loop round Durants Park", "km": [22.33, 24.35], "from": [51.648871, -0.052384], "to": [51.655042, -0.048635], "via": [[51.654677, -0.04793]]},
  {"why": "Galliard Road, without the loops", "km": [19.8, 21.45], "from": [51.635411, -0.056505], "to": [51.642579, -0.054082], "via": [[51.637026, -0.056094], [51.640372, -0.05485]]},
@@ -10,8 +10,10 @@
  {"why": "Galahad Road, not Fore Street", "km": [17.55, 18.27], "from": [51.621291, -0.066177], "to": [51.624703, -0.060841]},
  {"why": "Straight up Pretoria Road North", "km": [15.65, 16.3], "from": [51.608885, -0.070716], "to": [51.613015, -0.068798]},
  {"why": "Holmdale Terrace and Ermine Road, not the A10", "km": [10.12, 11.7], "from": [51.57434, -0.076452], "to": [51.583167, -0.072506], "via": [[51.57728, -0.074455], [51.579191, -0.074524], [51.579798, -0.072677], [51.582344, -0.071962]]},
+ {"why": "Seven Sisters at street level, not through the subway", "km": [11.331, 11.561], "from": [51.582576, -0.071924], "to": [51.583881, -0.072809]},
  {"why": "The west side of Hackney Downs and Benthal Road", "km": [6.05, 7.74], "from": [51.549003, -0.061181], "to": [51.559047, -0.067757], "via": [[51.557372, -0.065122], [51.558414, -0.067923]]},
- {"why": "Wilmot Street and Old Bethnal Green Road, not Weavers Fields, which closes at dusk", "km": [2.02, 3.3], "from": [51.523956, -0.061125], "to": [51.53159, -0.05689], "via": [[51.526498, -0.058137], [51.529899, -0.059256], [51.531026, -0.057167]]}],
+ {"why": "Wilmot Street and Old Bethnal Green Road, not Weavers Fields, which closes at dusk", "km": [2.02, 3.3], "from": [51.523956, -0.061125], "to": [51.53159, -0.05689], "via": [[51.526498, -0.058137], [51.529899, -0.059256], [51.531026, -0.057167]]},
+ {"why": "Brushfield Street, not through Spitalfields Market", "km": [0.43, 0.62], "from": [51.519142, -0.076742], "to": [51.51936, -0.074405], "via": [[51.51907, -0.0761], [51.51912, -0.07496]]}],
 "points": [
 ["s", "liverpool-street", 51.51775, -0.0813],
 ["v", 51.5192, -0.0765, "Brushfield Street"],

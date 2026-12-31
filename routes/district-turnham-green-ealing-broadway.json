@@ -1,5 +1,6 @@
-{"title": "Acton Green to Ealing Common", "blurb": "Across Acton Green and the back streets of South Acton, then quiet streets north to Ealing Common.", "highlights": ["Acton Green", "South Acton Recreation Ground", "Ealing Common"], "warnings": [],
+{"title": "Acton Green to Ealing Common", "blurb": "Across Acton Green and the back streets of South Acton, then quiet streets north to Ealing Common.", "highlights": ["Acton Green", "South Acton Recreation Ground", "Ealing Common"], "warnings": ["Many steps up and down on the railway footbridge about km 2.", "Ealing Common is grass and may be dark. Uxbridge Road goes round it."],
 "local":[
+{"why": "Stop at the door of Ealing Broadway", "km": [6.12, 6.17], "from": [51.51484, -0.30201], "to": "end", "at": [51.51484, -0.30201], "trim": true},
 {"why": "Straight to Ealing Common, not round Gunnersbury Park", "km": [3.1, 3.71], "from": [51.503067, -0.280535], "to": [51.504232, -0.287105]}],
 "points":[
 ["s", "turnham-green", 51.495298, -0.255181],

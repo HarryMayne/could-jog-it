@@ -19,7 +19,7 @@
 <wpt lat="51.439230" lon="-0.053740"><name>Forest Hill</name></wpt>
 <wpt lat="51.426800" lon="-0.054300"><name>Sydenham</name></wpt>
 <wpt lat="51.418250" lon="-0.060570"><name>Penge West</name></wpt>
-<wpt lat="51.412200" lon="-0.066300"><name>Anerley</name></wpt>
+<wpt lat="51.412230" lon="-0.066020"><name>Anerley</name></wpt>
 <wpt lat="51.397500" lon="-0.075200"><name>Norwood Junction</name></wpt>
 <wpt lat="51.378300" lon="-0.102700"><name>West Croydon</name></wpt>
 <trk><name>Highbury &amp; Islington to West Croydon</name><type>running</type><trkseg>
@@ -2170,16 +2170,14 @@
 <trkpt lat="51.412780" lon="-0.066257"><ele>51.5</ele></trkpt>
 <trkpt lat="51.412595" lon="-0.066070"><ele>51.5</ele></trkpt>
 <trkpt lat="51.412440" lon="-0.065929"><ele>52.2</ele></trkpt>
+<trkpt lat="51.412278" lon="-0.066076"><ele>53.4</ele></trkpt>
 <trkpt lat="51.412262" lon="-0.066091"><ele>53.5</ele></trkpt>
-<trkpt lat="51.412102" lon="-0.066283"><ele>54.5</ele></trkpt>
-<trkpt lat="51.412165" lon="-0.066368"><ele>54.5</ele></trkpt>
-<trkpt lat="51.412102" lon="-0.066283"><ele>54.5</ele></trkpt>
-<trkpt lat="51.411816" lon="-0.066614"><ele>57.5</ele></trkpt>
-<trkpt lat="51.411929" lon="-0.066776"><ele>57.5</ele></trkpt>
-<trkpt lat="51.411887" lon="-0.066717"><ele>57.5</ele></trkpt>
-<trkpt lat="51.411816" lon="-0.066614"><ele>57.5</ele></trkpt>
-<trkpt lat="51.411771" lon="-0.066547"><ele>57.4</ele></trkpt>
+<trkpt lat="51.412122" lon="-0.066260"><ele>54.2</ele></trkpt>
+<trkpt lat="51.412102" lon="-0.066283"><ele>54.3</ele></trkpt>
+<trkpt lat="51.411816" lon="-0.066614"><ele>55.7</ele></trkpt>
+<trkpt lat="51.411771" lon="-0.066547"><ele>56.0</ele></trkpt>
 <trkpt lat="51.411520" lon="-0.066199"><ele>57.4</ele></trkpt>
+<trkpt lat="51.411516" lon="-0.066191"><ele>57.4</ele></trkpt>
 <trkpt lat="51.411470" lon="-0.066113"><ele>57.3</ele></trkpt>
 <trkpt lat="51.411119" lon="-0.065629"><ele>57.2</ele></trkpt>
 <trkpt lat="51.411055" lon="-0.065536"><ele>57.2</ele></trkpt>

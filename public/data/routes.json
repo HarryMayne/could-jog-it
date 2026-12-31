@@ -1,7 +1,7 @@
 {
  "bakerloo-elephant-and-castle-harrow-and-wealdstone": {
-  "km": 31.7,
-  "ascent": 81,
+  "km": 31.1,
+  "ascent": 53,
   "title": "South Bank to Harrow",
   "blurb": "Over the Thames and through Soho to Regent's Park and Little Venice, then along the canal and through Northwick Park to Harrow.",
   "highlights": [
@@ -14,7 +14,12 @@
    "Northwick Park"
   ],
   "warnings": [
-   "Regent's Park is open 05:00 to dusk."
+   "Regent's Park is open 05:00 to dusk and is unlit. Park Square West, Marylebone Road, York Gate and Allsop Place go round it.",
+   "If Queen's Park is shut, use Kingswood Avenue, Milman Road and Keslake Road.",
+   "The canal from Harlesden is unlit for about 2.4 km. Run it in daylight.",
+   "There are steps at Hungerford Bridge and Paddington Basin.",
+   "The Rolling Bridge at Paddington Basin lifts for about ten minutes at 12:00 on Wednesdays and Fridays and 14:00 on Saturdays.",
+   "The subway at Northwick Park station may shut when the station does."
   ]
  },
  "central-ealing-broadway-north-acton": {
@@ -36,7 +41,7 @@
   ]
  },
  "central-epping-west-ruislip-direct": {
-  "km": 82.3,
+  "km": 82.2,
   "ascent": 253,
   "title": "Epping Forest to Ruislip",
   "blurb": "Down through Epping Forest and the Roding valley, across the middle of London by canal, squares and royal parks, then out west along the Grand Union Canal.",
@@ -51,11 +56,12 @@
    "Grand Union Canal"
   ],
   "warnings": [
-   "Kensington Gardens open at 06:00 and close at 16:30 in December. Check the hours for other months.",
-   "Theydon Bois to Debden is on field paths that are muddy after rain.",
    "Leave Epping station by the main entrance. The gate at about km 0.1 is private.",
-   "Victoria Park is open 07:00 to dusk.",
-   "From Ruislip Gardens to Ickenham is on unlit field paths, muddy after rain."
+   "Theydon Bois to Debden is on field paths that are muddy after rain.",
+   "Victoria Park is open 07:00 to dusk. Way round: Jodrell Road, Parnell Road, Waterside Close.",
+   "Kensington Gardens open at 06:00 and close at 16:30 in December. Check the hours for other months. Way round: Bayswater Road.",
+   "Most of the way from km 66 to Ickenham is dark. From Ruislip Gardens it is on field paths, muddy after rain.",
+   "There are steps in about 16 places."
   ]
  },
  "central-hainault-woodford": {
@@ -86,12 +92,13 @@
    "Fairlop Waters"
   ],
   "warnings": [
-   "Valentines Park opens at 08:00 and closes around dusk.",
-   "Paths by the Roding and across the fields at Barkingside can be muddy."
+   "No lights are mapped in Wanstead Park, by the Roding or across the fields at Barkingside, and the paths can be muddy. Run them in daylight.",
+   "Valentines Park opens at 08:00 and closes around dusk. If it is shut, use Bramley Crescent and Perth Road.",
+   "Steps near Redbridge, and by the A12 at Newbury Park."
   ]
  },
  "circle-hammersmith-edgware-road": {
-  "km": 35.7,
+  "km": 35.3,
   "ascent": 49,
   "title": "Two parks and the Thames",
   "blurb": "Little Venice and Regent's Park, back streets to the City, then the river, St James's Park and the quiet squares of Belgravia and Bayswater.",
@@ -103,8 +110,11 @@
    "Chester Square"
   ],
   "warnings": [
+   "Regent's Park is open 05:00 to dusk and is unlit. Allsop Place, York Gate, Marylebone Road and Park Square East go round it.",
    "Victoria Embankment Gardens are open 08:30 to 16:30 in midwinter. The riverside pavement is the way round.",
-   "Regent's Park is open 05:00 to dusk."
+   "If Finsbury Circus Gardens is shut, go round the outside.",
+   "There are steps at Paddington Basin and near Edgware Road.",
+   "The Rolling Bridge at Paddington Basin lifts for about ten minutes at 12:00 on Wednesdays and Fridays and 14:00 on Saturdays."
   ]
  },
  "district-earls-court-kensington-olympia": {
@@ -143,7 +153,7 @@
   ]
  },
  "district-turnham-green-ealing-broadway": {
-  "km": 6.2,
+  "km": 6.1,
   "ascent": 22,
   "title": "Acton Green to Ealing Common",
   "blurb": "Across Acton Green and the back streets of South Acton, then quiet streets north to Ealing Common.",
@@ -152,10 +162,13 @@
    "South Acton Recreation Ground",
    "Ealing Common"
   ],
-  "warnings": []
+  "warnings": [
+   "Many steps up and down on the railway footbridge about km 2.",
+   "Ealing Common is grass and may be dark. Uxbridge Road goes round it."
+  ]
  },
  "district-upminster-richmond": {
-  "km": 57.2,
+  "km": 57.1,
   "ascent": 47,
   "title": "Upminster to Richmond",
   "blurb": "Through the parks of Dagenham and Barking, along the Greenway and Three Mills, across the City and Westminster, then by the river at Hammersmith and Strand-on-the-Green; it splits well at Barking, Tower Hill or Hammersmith.",
@@ -167,12 +180,15 @@
    "Strand-on-the-Green"
   ],
   "warnings": [
-   "Ravenscourt Park is locked at 7pm in winter and 10pm in summer.",
-   "There are steps on the footbridge over the North Circular, west of Barking."
+   "There are steps on about ten footbridges, among them the one over the North Circular, west of Barking.",
+   "Tower Hamlets Cemetery Park is dark. Way round: Hamlets Way, British Street, Mile End Road, Southern Grove.",
+   "Ravenscourt Park is locked at 7pm in winter and 10pm in summer. Way round: King Street, the street called Ravenscourt Park, Ravenscourt Gardens.",
+   "The way through Stamford Brook station is only open when the station is. Way round: Goldhawk Road, Vaughan Avenue, Prebend Gardens.",
+   "The car park at Richmond station is partly a building site."
   ]
  },
  "dlr-bank-woolwich-arsenal": {
-  "km": 20.3,
+  "km": 20.1,
   "ascent": 17,
   "title": "Docks all the way to Woolwich",
   "blurb": "Past the Tower and one dock after another from St Katharine to the Royals, through Thames Barrier Park, then under the river to Woolwich.",
@@ -186,10 +202,12 @@
   ],
   "warnings": [
    "St Dunstan in the East garden is locked at night; St Dunstan's Hill goes round it.",
-   "Lift works may close the Woolwich Foot Tunnel at times. Check the Royal Greenwich website; the free ferry is the alternative.",
-   "Thames Barrier Park is open from dawn until dusk.",
-   "The river path at King Edward Memorial Park is open 09:00 to 21:00.",
-   "East India Dock Basin is open 08:30 to 21:00, or until dusk if earlier."
+   "The river path at King Edward Memorial Park is open 09:00 to 21:00. The main path through the park goes round it.",
+   "East India Dock Basin is open 08:30 to 21:00, or until dusk if earlier. Jamestown Way, Newport Avenue and the path beside Lower Lea Crossing go round it.",
+   "Canning Town is crossed by the subway from the station's river entrance, open only while the station is. The way round by Wharfside Road and Barking Road is about 1 km longer.",
+   "Thames Barrier Park is open from dawn until dusk. Starboard Way and Halyard Place go round it.",
+   "There are steps over Royal Victoria Dock, at Thames Barrier Park and at King George V, and 101 down into the Woolwich Foot Tunnel.",
+   "Lift works may close the Woolwich Foot Tunnel at times. Check the Royal Greenwich website; the free ferry is the alternative."
   ]
  },
  "dlr-canning-town-beckton": {
@@ -206,7 +224,9 @@
   ],
   "warnings": [
    "The Royal Albert Dock path is listed as open from 7am to 7pm.",
-   "Newham parks are open from dawn to dusk."
+   "Newham parks are open from dawn to dusk.",
+   "The dock paths and Cundy Park may be dark.",
+   "No crossing is mapped over Royal Docks Road by Gallions Reach. It is fast, so cross only at lights."
   ]
  },
  "dlr-canning-town-stratford-international": {
@@ -244,7 +264,11 @@
   "warnings": [
    "Check the Greenwich Foot Tunnel is open on the Royal Greenwich website before setting off.",
    "The Old Royal Naval College grounds open at 08:00 and close at 23:00.",
-   "The passage through Port East, near West India Quay, closes at night."
+   "The passage through Port East, near West India Quay, closes at night.",
+   "Many flights of steps, including both ends of the foot tunnel.",
+   "Mudchute is mostly unlit, with steps and dirt paths. East Ferry Road goes round it.",
+   "The river path at Three Mills is unlit.",
+   "The finish is the Westfield side of Stratford station. The main entrance is on the town side."
   ]
  },
  "dlr-tower-gateway-shadwell": {
@@ -273,18 +297,23 @@
   "highlights": [],
   "warnings": [
    "Stops short of Heathrow Terminals 2 & 3, as no way in on foot has been found.",
+   "No pavement is mapped for the first kilometre out of Terminal 5.",
    "The bridge from Terminal 5 to Longford (about km 1) bans walkers. The other way, by the airport perimeter roads, adds about 2 km and has no mapped pavement. Check before running.",
-   "Cranford Park is open 09:00 to 16:00."
+   "No crossing is mapped over the A4 (about km 2).",
+   "The path by Harmondsworth Lane is unlit, and others may be. Run it in daylight.",
+   "Cranford Park is open 09:00 to 16:00. If it is shut, use Station Road and North Hyde Road."
   ]
  },
  "elizabeth-heathrow-terminals-2-and-3-heathrow-terminal-4": {
-  "km": 6.1,
+  "km": 6.0,
   "ascent": 2,
   "title": "Two rivers and a runway",
   "blurb": "",
   "highlights": [],
   "warnings": [
-   "Stops short of Heathrow Terminals 2 & 3, as no way in on foot has been found."
+   "Stops short of Heathrow Terminals 2 & 3, as no way in on foot has been found.",
+   "Mostly dark from km 1.7, and beside the A30 from km 4.7 to 5.5.",
+   "There are steps at about km 2.7."
   ]
  },
  "elizabeth-reading-abbey-wood": {
@@ -307,10 +336,13 @@
    "Tripcock Ness"
   ],
   "warnings": [
-   "The Woolwich foot tunnel can close at short notice during lift works. The free Woolwich Ferry runs beside it.",
+   "The canal from Iver to Southall, km 48 to 58, is dark almost all the way. So are Wormwood Scrubs, the canal after it and the river path to Thamesmead.",
+   "The path from the canal to Seva Drive, about km 57, crosses a building site and may be shut.",
+   "Wormwood Scrubs is grass.",
+   "Lincoln's Inn Fields may be locked at dusk. Go round it by the street.",
+   "Cartier Circle, about km 94: check there is a pavement.",
    "East India Dock Basin is open 08:30 to 21:00, or until dusk if earlier.",
-   "North Acton Playing Fields opens at 07:30 and closes at 17:30 in winter.",
-   "Lincoln's Inn Fields may be locked at dusk. Go round it by the street."
+   "The Woolwich foot tunnel has about 100 steps at each end and can close at short notice during lift works. The free Woolwich Ferry runs beside it."
   ]
  },
  "elizabeth-shenfield-whitechapel": {
@@ -330,14 +362,17 @@
    "Regent's Canal"
   ],
   "warnings": [
-   "The fields and woods between Brentwood and Harold Wood are muddy after rain.",
-   "Victoria Park is open 07:00 to dusk.",
-   "Crow Lane, Romford to Chadwell Heath: check there is a pavement."
+   "The fields and woods between Brentwood and Harold Wood are dark, and muddy after rain. There is a stile at about km 9.",
+   "Crow Lane, Romford to Chadwell Heath: check there is a pavement.",
+   "Valentines Park is closed at night.",
+   "Wanstead Flats and the parks are dark.",
+   "Victoria Park is open 07:00 to dusk. Way round: Jodrell Road, Parnell Road, Old Ford Road.",
+   "There are steps at about km 39 and 41."
   ]
  },
  "hammersmith-city-barking-hammersmith": {
-  "km": 34.3,
-  "ascent": 28,
+  "km": 34.0,
+  "ascent": 24,
   "title": "Abbey, Greenway and Regent's Park",
   "blurb": "West from Barking Abbey along the Greenway to Three Mills, by back streets through Whitechapel and Clerkenwell to Regent's Park, then past Little Venice and Ladbroke Grove to Hammersmith.",
   "highlights": [
@@ -348,7 +383,11 @@
    "Little Venice"
   ],
   "warnings": [
-   "Regent's Park is open 05:00 to dusk."
+   "Regent's Park is open 05:00 to dusk and is unlit. Park Square East, the Outer Circle and York Gate go round it.",
+   "There are steps on several footbridges, the first after about 1.6 km, and by the canal at Paddington.",
+   "The Rolling Bridge at Paddington Basin lifts for about ten minutes at 12:00 on Wednesdays and Fridays and 14:00 on Saturdays.",
+   "If Finsbury Circus Gardens is shut, go round the outside.",
+   "The covered way beside John Lewis at Westfield may shut late in the evening. The path round the north of John Lewis is up to 170 m longer."
   ]
  },
  "jubilee-stanmore-stratford": {
@@ -364,13 +403,16 @@
    "Thames Barrier"
   ],
   "warnings": [
-   "Walk through the Greenwich and Woolwich foot tunnels.",
-   "Regent's Park opens at 5am and shuts around dusk.",
-   "Southwark Park opens at 7.30am and is locked in the evening, at 4.30pm in December.",
-   "Thames Barrier Park is open from 7am to dusk.",
-   "Bowater Road (about km 53) is open 06:00 to 21:00.",
-   "The river path at King Edward Memorial Park is open 09:00 to 21:00.",
-   "There are about 80 steps, up and down, on the footbridge at Royal Victoria, about km 61."
+   "Allow for about 100 steps at each end of both foot tunnels. Walk through them.",
+   "Regent's Park opens at 5am and shuts around dusk. Only a few metres are used: stay on the street if it is shut.",
+   "Southwark Park opens at 7.30am and is locked in the evening, at 4.30pm in December. Way round: Southwark Park Road, Jamaica Road, Lower Road, Gomm Road.",
+   "The river path at King Edward Memorial Park is open 09:00 to 21:00. Way round: Glamis Road, The Highway.",
+   "The river gate off Narrow Street, about km 41, is open sunrise to sunset. Way round: stay on Narrow Street and Horseferry Road.",
+   "Pepper Street, about km 43.7, has a gate that may be locked.",
+   "Bowater Road (about km 53) is open 06:00 to 21:00. Way round: Eastmoor Street, Woolwich Road, Warspite Road.",
+   "Thames Barrier Park is open from 7am to dusk. Way round: Booth Road and the paths north of the park.",
+   "There are about 80 steps, up and down, on the footbridge at Royal Victoria, about km 61.",
+   "Much of the river path between the Isle of Dogs and Woolwich is dark."
   ]
  },
  "liberty-romford-upminster": {
@@ -399,8 +441,10 @@
    "Headstone Manor"
   ],
   "warnings": [
-   "Regent's Park opens at 5am and closes earlier in winter, about 4.30pm in midwinter.",
-   "There are two stiles between Hatch End and Carpenders Park."
+   "The path beside the HS2 site at Euston may move.",
+   "Regent's Park opens at 5am and closes earlier in winter, about 4.30pm in midwinter. The Outer Circle goes round it.",
+   "There are steps in four places, the first just after Euston.",
+   "There are three stiles between Hatch End and Carpenders Park, and the fields there are dark."
   ]
  },
  "metropolitan-chalfont-and-latimer-amersham": {
@@ -417,7 +461,7 @@
   "warnings": []
  },
  "metropolitan-chesham-aldgate": {
-  "km": 60.4,
+  "km": 60.3,
   "ascent": 389,
   "title": "Chess Valley to Aldgate",
   "blurb": "Down the Chess Valley and over Chorleywood Common, through the north-west suburbs to Primrose Hill and Regent's Park, then by back streets to the City; it splits well at Rickmansworth, Harrow-on-the-Hill or Baker Street.",
@@ -429,11 +473,15 @@
    "Regent's Park"
   ],
   "warnings": [
-   "Regent's Park opens at 5am and shuts around dusk."
+   "The footbridge at Harrow-on-the-Hill has steps and may be shut when the station is. Way round: College Road, Station Road, Station Approach.",
+   "Northwick Park station is passed by its subway.",
+   "Preston Park is closed at dusk. Way round: Allonby Gardens, Windermere Avenue, Carlton Avenue East, College Road.",
+   "Regent's Park opens at 5am and shuts around dusk. Way round: the Outer Circle.",
+   "The parks are dark, and there are steps in about six places."
   ]
  },
  "metropolitan-uxbridge-harrow-on-the-hill": {
-  "km": 17.4,
+  "km": 17.3,
   "ascent": 112,
   "title": "Down the Pinn, up the Hill",
   "blurb": "Along the River Pinn and through Swakeleys Park, then over the top of Harrow on the Hill.",
@@ -444,7 +492,11 @@
    "St Mary's Church, Harrow",
    "Grove Open Space"
   ],
-  "warnings": []
+  "warnings": [
+   "Much of the way is on dark streamside and field paths.",
+   "The paths at km 4.3 to 4.8 and about km 16 are dirt or grass, muddy after rain.",
+   "There are a few short flights of steps."
+  ]
  },
  "metropolitan-watford-moor-park": {
   "km": 8.0,
@@ -496,14 +548,17 @@
    "Thames Path at Imperial Park"
   ],
   "warnings": [
-   "Holland Park is open 7.30am to dusk.",
-   "Brompton Cemetery opens at 7am and closes between 4pm in midwinter and 8pm in summer. Running is allowed.",
-   "Victoria Park is open 07:00 to dusk.",
-   "Westfield Park in Chelsea is open 07:30 to dusk."
+   "Victoria Park is open 07:00 to dusk. Cadogan Terrace and Victoria Park Road go round it.",
+   "The gate behind King's Cross, after about 12 km, is open 06:00 to 21:00. Lower Stable Street and the canal towpath go round it.",
+   "Holland Park is open 7.30am to dusk. Abbotsbury Road goes round it.",
+   "Brompton Cemetery opens at 7am and closes between 4pm in midwinter and 8pm in summer. Running is allowed. Old Brompton Road, Finborough Road, Ifield Road, Fulham Road and Hortensia Road go round it.",
+   "Westfield Park in Chelsea is open 07:30 to dusk. Thorndike Close and Upcerne Road go round it.",
+   "There are steps in about eleven places, most of them short.",
+   "The parks and the canal are dark."
   ]
  },
  "northern-battersea-power-station-edgware": {
-  "km": 33.5,
+  "km": 33.6,
   "ascent": 229,
   "title": "Battersea to Edgware over the Heath",
   "blurb": "From the river through Soho and Camden to Primrose Hill and Hampstead Heath, then parks and quiet streets out to Edgware.",
@@ -515,8 +570,11 @@
    "Silk Stream Park"
   ],
   "warnings": [
-   "Golders Hill Park (km 21 to 22) opens at 7.30am and shuts at dusk, 4.30pm in midwinter.",
-   "Kennington Park is open 07:30 to dusk."
+   "The Heath, Primrose Hill and the Hendon parks are mostly unlit. Do that part in daylight.",
+   "Golders Hill Park (km 21 to 22) opens at 7.30am and shuts at dusk, 4.30pm in midwinter. If it is shut, use North End Road.",
+   "Kennington Park is open 07:30 to dusk. If it is shut, use Kennington Park Road.",
+   "The path in front of Euston runs beside building works and may move.",
+   "Steps up to the bridge to Embankment, down to Villiers Street, at Euston and under the A41."
   ]
  },
  "northern-mill-hill-east-finchley-central": {
@@ -537,8 +595,8 @@
   ]
  },
  "northern-morden-high-barnet": {
-  "km": 51.4,
-  "ascent": 255,
+  "km": 51.2,
+  "ascent": 241,
   "title": "River Wandle to Dollis Brook",
   "blurb": "Follows the Wandle out of Morden, crosses central London by quiet streets, canal and parks, then climbs through Highgate to the Dollis Brook.",
   "highlights": [
@@ -549,10 +607,13 @@
    "Highgate Wood"
   ],
   "warnings": [
-   "Waterlow Park is open 7.30am to dusk.",
-   "Regent's Park opens at 5am and closes earlier in winter, about 4.30pm in midwinter.",
-   "Highgate Wood's closing time changes with the season.",
-   "Kennington Park is open 07:30 to dusk."
+   "Morden Hall Park, the canal and the Dollis Brook path near the end are dark.",
+   "Kennington Park is open 07:30 to dusk. Way round: Kennington Park Road, Kennington Park Place.",
+   "The path by the HS2 site near Euston may move.",
+   "Regent's Park opens at 5am and closes earlier in winter, about 4.30pm in midwinter. Way round: the Outer Circle.",
+   "Waterlow Park is open 7.30am to dusk. Way round: Dartmouth Park Hill.",
+   "Highgate Wood's closing time changes with the season. Way round: Muswell Hill Road, Woodside Avenue.",
+   "There are steps in about ten places."
   ]
  },
  "piccadilly-acton-town-heathrow-terminal-5": {
@@ -567,22 +628,25 @@
    "Heathrow's southern edge"
   ],
   "warnings": [
-   "Stops short of Heathrow Terminals 2 & 3, as no way in on foot has been found."
+   "Stops short of Heathrow Terminals 2 & 3, as no way in on foot has been found.",
+   "The canal, Osterley and the fields and parks either side are unlit, and some of the way is grass or dirt.",
+   "There are steps after about 10 km."
   ]
  },
  "piccadilly-heathrow-terminals-2-and-3-heathrow-terminal-4": {
-  "km": 3.9,
+  "km": 3.8,
   "ascent": 4,
   "title": "The Bedfont side",
   "blurb": "",
   "highlights": [],
   "warnings": [
-   "Stops short of Heathrow Terminals 2 & 3, as no way in on foot has been found."
+   "Stops short of Heathrow Terminals 2 & 3, as no way in on foot has been found.",
+   "About 800 m is beside the A30, and km 2.5 to 2.9 is dark."
   ]
  },
  "piccadilly-uxbridge-cockfosters": {
-  "km": 66.7,
-  "ascent": 290,
+  "km": 66.6,
+  "ascent": 289,
   "title": "Uxbridge to Cockfosters",
   "blurb": "Over Horsenden Hill to the Grand Union Canal, along the Thames from Chiswick to Hammersmith, through the West End and north by Finsbury Park to Trent Park; it splits well at Acton Town or King's Cross St Pancras.",
   "highlights": [
@@ -593,7 +657,13 @@
    "Trent Park"
   ],
   "warnings": [
-   "Bloomsbury Square and Russell Square may be locked after dark. Go round them by the street."
+   "The canal and fields between South Harrow and Alperton are dark, and partly dirt.",
+   "A gate marked Residents Only, about km 14.5 on Harrow on the Hill, should let walkers through. Way round: Orley Farm Road, South Hill Avenue, Runnelfield, Green Lane, South Vale.",
+   "There are level crossings on Bollo Lane, about km 28.",
+   "Bloomsbury Square and Russell Square may be locked after dark. Go round them by the street.",
+   "Finsbury Park is dark. Way round: Stroud Green Road, Woodstock Road, Florence Road, Upper Tollington Park, Endymion Road.",
+   "The last 2 km, through Trent Park, are dark and partly grass.",
+   "There are steps in about ten places."
   ]
  },
  "suffragette-gospel-oak-barking-riverside": {
@@ -609,9 +679,11 @@
    "Wanstead Flats"
   ],
   "warnings": [
+   "Parkland Walk and the Lea paths are unlit, and Wanstead Flats is partly unlit. Run them in daylight.",
+   "If Parkland Walk or Finsbury Park is too dark, use Upper Tollington Park and Endymion Road.",
    "The railway bridge on Coppermill Lane (about km 12) has only 1.5 m of headroom.",
-   "There are steps on the footbridge over the River Lea and the one over the North Circular.",
-   "The footbridge just south of the A13 in Barking (about km 30) is due to be replaced and may be shut."
+   "Steps on the footbridges over the A12 at Leytonstone, the River Lea and the North Circular.",
+   "The footbridge just south of the A13 in Barking (about km 30) is due to be replaced and may be shut. If it is, use Movers Lane."
   ]
  },
  "victoria-brixton-walthamstow-central": {
@@ -627,8 +699,10 @@
    "Markfield Park"
   ],
   "warnings": [
-   "Highbury Fields is locked at night, from 5pm in midwinter.",
-   "Vauxhall Park is open 07:30 to dusk."
+   "St James's Park, the canal, Finsbury Park and the New River are unlit. After dark use Seven Sisters Road from Finsbury Park to Manor House.",
+   "If Vauxhall Park is shut (it is open 07:30 to dusk), use South Lambeth Road.",
+   "Highbury Fields is locked at night, from 5pm in midwinter. If it is shut, use Drayton Park, Martineau Road and Highbury Hill.",
+   "Steps at the canal and by the Lea at Tottenham Hale."
   ]
  },
  "waterloo-city-waterloo-bank": {
@@ -661,7 +735,9 @@
    "Holly Walk"
   ],
   "warnings": [
-   "Enfield parks open at 8am, or 8.30am on Sundays and bank holidays, and close at sunset."
+   "Enfield parks open at 8am, or 8.30am on Sundays and bank holidays, and close at sunset.",
+   "Town Park is unlit. If it is shut, use Sydney Road and Cecil Road.",
+   "Cross London Road at the zebra before Essex Road."
   ]
  },
  "weaver-hackney-downs-chingford": {
@@ -699,13 +775,15 @@
    "Lee Valley Park"
   ],
   "warnings": [
-   "The New River path from the M25 to Theobalds Lane has been closed for works. Check with Thames Water that it is open.",
-   "Cedars Park opens at 07:00 and closes between 16:00 in winter and 21:00 in midsummer.",
-   "Pymmes Park opens at 08:00, or 08:30 on Sundays and bank holidays."
+   "Pymmes Park opens at 08:00, or 08:30 on Sundays and bank holidays. Silver Street, the footpath to Park Lane and Victoria Road go round it.",
+   "If Jubilee Park is shut, use Galliard Road.",
+   "The New River path is mapped with a locked gate just before the M25, and has been closed for works from the M25 to Theobalds Lane. Check with Thames Water that it is open: there is no way off for the last 1.7 km before the gate, and no way round has been found.",
+   "The New River path is narrow in places and may be unlit for its last 2.3 km before the M25. Run it in daylight.",
+   "Cedars Park opens at 07:00 and closes between 16:00 in winter and 21:00 in midsummer."
   ]
  },
  "windrush-highbury-and-islington-west-croydon": {
-  "km": 37.8,
+  "km": 37.7,
   "ascent": 204,
   "title": "Over Tower Bridge and down to the dinosaurs",
   "blurb": "Through Hackney to the river at Wapping, over Tower Bridge and along the south bank to Rotherhithe, then hill to hill through south London's parks to Croydon.",
@@ -719,11 +797,14 @@
    "Crystal Palace dinosaurs"
   ],
   "warnings": [
+   "New River Walk in Canonbury is open 08:00 to dusk. Willow Bridge Road, Grange Grove, Canonbury Park North, St Paul's Road and Wallace Road go round it.",
+   "Stonebridge Gardens is open 07:30 to 21:30. Mayfield Road, Haggerston Road, Lee Street and Stean Street go round it.",
    "Wapping to Rotherhithe goes round by Tower Bridge, which adds about 4 km.",
-   "The path through Heavers Meadow beside Norbury Brook can be wet.",
-   "New River Walk in Canonbury is open 08:00 to dusk.",
-   "Stonebridge Gardens is open 07:30 to 21:30.",
-   "Telegraph Hill Lower Park is open sunrise to sunset."
+   "Telegraph Hill Lower Park is open sunrise to sunset. Arbuthnot Road, Pepys Road and Kitto Road go round it.",
+   "There are steps at Tower Bridge, One Tree Hill and the Forest Hill subway.",
+   "Crystal Palace Park shuts at night. Crystal Palace Park Road goes round it.",
+   "One Tree Hill, Crystal Palace Park and the parks and paths after Anerley are dark.",
+   "The path through Heavers Meadow beside Norbury Brook can be wet."
   ]
  },
  "windrush-surrey-quays-clapham-junction": {
@@ -738,8 +819,9 @@
    "Clapham Common"
   ],
   "warnings": [
-   "Ruskin Park officially opens at 07:00 and closes 15 minutes before sunset.",
-   "St Paul's Churchyard in Clapham is open 07:30 to dusk."
+   "Ruskin Park officially opens at 07:00 and closes 15 minutes before sunset. If it is shut, use Coldharbour Lane.",
+   "St Paul's Churchyard in Clapham is open 07:30 to dusk and has steps. If it is shut, use Netherford Road.",
+   "The paths by Bridgehouse Meadows and Peckham may be dark."
   ]
  },
  "windrush-surrey-quays-new-cross": {

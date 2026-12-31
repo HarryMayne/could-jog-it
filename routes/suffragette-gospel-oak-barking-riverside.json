@@ -1,9 +1,11 @@
-{"title": "Heath, marshes and flats", "blurb": "From Hampstead Heath along an old railway line and the River Lea, across Wanstead Flats and through Barking to the Thames.", "highlights": ["Parliament Hill Fields", "Parkland Walk", "River Lea towpath", "Walthamstow Marshes", "Wanstead Flats"], "warnings": ["The railway bridge on Coppermill Lane (about km 12) has only 1.5 m of headroom.", "There are steps on the footbridge over the River Lea and the one over the North Circular.", "The footbridge just south of the A13 in Barking (about km 30) is due to be replaced and may be shut."],
+{"title": "Heath, marshes and flats", "blurb": "From Hampstead Heath along an old railway line and the River Lea, across Wanstead Flats and through Barking to the Thames.", "highlights": ["Parliament Hill Fields", "Parkland Walk", "River Lea towpath", "Walthamstow Marshes", "Wanstead Flats"], "warnings": ["Parkland Walk and the Lea paths are unlit, and Wanstead Flats is partly unlit. Run them in daylight.", "If Parkland Walk or Finsbury Park is too dark, use Upper Tollington Park and Endymion Road.", "The railway bridge on Coppermill Lane (about km 12) has only 1.5 m of headroom.", "Steps on the footbridges over the A12 at Leytonstone, the River Lea and the North Circular.", "The footbridge just south of the A13 in Barking (about km 30) is due to be replaced and may be shut. If it is, use Movers Lane."],
 "local":[
-{"why": "To the door of Upper Holloway", "km": [2.728, 2.733], "from": [51.5641, -0.13036], "to": [51.5641, -0.13036], "via": [[51.563909, -0.129616]]},
-{"why": "St Awdry's Road and the path under the A13, not the roundabouts on Movers Lane", "km": [27.9, 30.782], "from": [51.539034, 0.080787], "to": [51.525262, 0.099612], "via": [[51.531557, 0.094743], [51.530843, 0.100311], [51.528119, 0.097148]]},
-{"why": "Stop outside Blackhorse Road", "km": [13.933, 13.961], "from": [51.5867, -0.040419], "to": [51.586903, -0.040575]},
+{"why": "Stop at the front of Barking Riverside", "km": [32.633, 32.683], "from": [51.519188, 0.115687], "to": "end", "at": [51.519188, 0.115687], "trim": true},
+{"why": "St Awdry's Road and the path under the A13, not the roundabouts on Movers Lane", "km": [27.965, 30.847], "from": [51.539034, 0.080787], "to": [51.525262, 0.099612], "via": [[51.531557, 0.094743], [51.530843, 0.100311], [51.528119, 0.097148]]},
+{"why": "Stop outside Blackhorse Road", "km": [13.998, 14.026], "from": [51.5867, -0.040419], "to": [51.586903, -0.040575]},
+{"why": "To the door of South Tottenham", "km": [9.549, 9.713], "from": [51.57965, -0.073075], "to": [51.579759, -0.072684], "via": [[51.58024, -0.07236]]},
 {"why": "Round the gate off Williamson Road", "km": [6.884, 7.011], "from": [51.576688, -0.098038], "to": [51.576681, -0.096481]},
+{"why": "To the door of Upper Holloway", "km": [2.728, 2.733], "from": [51.5641, -0.13036], "to": [51.5641, -0.13036], "via": [[51.563909, -0.129616]]},
 {"why": "Start outside the ticket gates", "km": [0, 0.013], "from": "start", "to": [51.555035, -0.151035], "at": [51.555125, -0.151063], "trim": true}],
 "points":[
 ["s", "gospel-oak", 51.555125, -0.151063],

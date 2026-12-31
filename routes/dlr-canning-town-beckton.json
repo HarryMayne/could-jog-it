@@ -1,6 +1,10 @@
-{"title": "Two Royal Docks", "blurb": "Through Keir Hardie Park to Royal Victoria Dock, under Connaught Bridge to Royal Albert Dock, then New Beckton Park and the university waterfront before Beckton.", "highlights": ["Keir Hardie Park", "Royal Victoria Dock", "Cundy Park", "Royal Albert Dock", "New Beckton Park"], "warnings": ["The Royal Albert Dock path is listed as open from 7am to 7pm.", "Newham parks are open from dawn to dusk."],
+{"title": "Two Royal Docks", "blurb": "Through Keir Hardie Park to Royal Victoria Dock, under Connaught Bridge to Royal Albert Dock, then New Beckton Park and the university waterfront before Beckton.", "highlights": ["Keir Hardie Park", "Royal Victoria Dock", "Cundy Park", "Royal Albert Dock", "New Beckton Park"], "warnings": ["The Royal Albert Dock path is listed as open from 7am to 7pm.", "Newham parks are open from dawn to dusk.", "The dock paths and Cundy Park may be dark.", "No crossing is mapped over Royal Docks Road by Gallions Reach. It is fast, so cross only at lights."],
+"local":[
+{"why": "Stop at the front of Beckton", "km": [8.919, 8.969], "from": [51.51432, 0.06088], "to": "end", "at": [51.51432, 0.06088], "trim": true},
+{"why": "To the doors of Gallions Reach", "km": [7.334, 7.526], "from": [51.508602, 0.071104], "to": [51.5088, 0.070301], "via": [[51.50881, 0.0716]]},
+{"why": "Start at the door of Canning Town", "km": [0, 0.07], "from": "start", "at": [51.51394, 0.00894], "to": [51.51394, 0.00894], "trim": true}],
 "points":[
-["s", "canning-town", 51.5144, 0.0083],
+["s", "canning-town", 51.51394, 0.00894],
 ["v", 51.5138, 0.0116, "Rathbone Street"],
 ["v", 51.51171, 0.01568, "Keir Hardie Park"],
 ["s", "royal-victoria", 51.5092, 0.0184],

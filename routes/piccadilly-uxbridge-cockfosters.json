@@ -1,5 +1,8 @@
-{"title": "Uxbridge to Cockfosters", "blurb": "Over Horsenden Hill to the Grand Union Canal, along the Thames from Chiswick to Hammersmith, through the West End and north by Finsbury Park to Trent Park; it splits well at Acton Town or King's Cross St Pancras.", "highlights": ["Horsenden Hill", "Grand Union Canal", "Chiswick Mall", "Finsbury Park", "Trent Park"], "warnings": ["Bloomsbury Square and Russell Square may be locked after dark. Go round them by the street."],
+{"title": "Uxbridge to Cockfosters", "blurb": "Over Horsenden Hill to the Grand Union Canal, along the Thames from Chiswick to Hammersmith, through the West End and north by Finsbury Park to Trent Park; it splits well at Acton Town or King's Cross St Pancras.", "highlights": ["Horsenden Hill", "Grand Union Canal", "Chiswick Mall", "Finsbury Park", "Trent Park"], "warnings": ["The canal and fields between South Harrow and Alperton are dark, and partly dirt.", "A gate marked Residents Only, about km 14.5 on Harrow on the Hill, should let walkers through. Way round: Orley Farm Road, South Hill Avenue, Runnelfield, Green Lane, South Vale.","There are level crossings on Bollo Lane, about km 28.", "Bloomsbury Square and Russell Square may be locked after dark. Go round them by the street.", "Finsbury Park is dark. Way round: Stroud Green Road, Woodstock Road, Florence Road, Upper Tollington Park, Endymion Road.", "The last 2 km, through Trent Park, are dark and partly grass.", "There are steps in about ten places."],
 "local":[
+{"why": "Finish at the step-free door", "km": [66.635, 66.758], "from": [51.651925, -0.149779], "to": "end", "at": [51.65181, -0.14974], "pass": 2},
+{"why": "Sherwood Road and Northolt Road, not the market passage", "km": [13.081, 13.311], "from": [51.566365, -0.354654], "to": [51.565089, -0.352424], "via": [[51.565773, -0.351587], [51.56545, -0.351931]], "pass": 2},
+{"why": "No stub into Banbury Court", "km": [42.604, 42.661], "from": [51.51257, -0.12522], "to": [51.51257, -0.125219], "pass": 2},
 {"why": "To the door of Ruislip Manor", "km": [7.036, 7.041], "from": [51.57375, -0.41319], "to": [51.57375, -0.41319], "via": [[51.57325, -0.413042]]},
 {"why": "To the door of Ruislip", "km": [6.432, 6.438], "from": [51.572322, -0.421523], "to": [51.572322, -0.421523], "via": [[51.571567, -0.421375]]},
 {"why": "To the door of Ickenham", "km": [3.9, 4.097], "from": [51.56288, -0.44424], "to": [51.56427, -0.44359], "via": [[51.562115, -0.441935], [51.562394, -0.442441], [51.563496, -0.442601]]},
@@ -96,4 +99,4 @@
 ["v", 51.6395, -0.124, "Oakwood Park"],
 ["s", "oakwood", 51.647726, -0.132182],
 ["v", 51.655859, -0.143128, "Trent Park"],
-["s", "cockfosters", 51.651607, -0.1498142]]}
+["s", "cockfosters", 51.65181, -0.14974]]}

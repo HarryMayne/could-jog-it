@@ -2,14 +2,14 @@
 "title": "Olympic Park, Heath, Holland Park",
 "blurb": "Runs west from the Olympic Park over Parliament Hill, along two canals and through Holland Park, then beside the Thames and over Wandsworth Bridge to Battersea.",
 "highlights": ["Victoria Park", "Regent's Canal", "Parliament Hill", "Wormwood Scrubs", "Holland Park", "Thames Path at Imperial Park"],
-"warnings": ["Holland Park is open 7.30am to dusk.", "Brompton Cemetery opens at 7am and closes between 4pm in midwinter and 8pm in summer. Running is allowed.", "Victoria Park is open 07:00 to dusk.", "Westfield Park in Chelsea is open 07:30 to dusk."],
+"warnings": ["Victoria Park is open 07:00 to dusk. Cadogan Terrace and Victoria Park Road go round it.", "The gate behind King's Cross, after about 12 km, is open 06:00 to 21:00. Lower Stable Street and the canal towpath go round it.", "Holland Park is open 7.30am to dusk. Abbotsbury Road goes round it.", "Brompton Cemetery opens at 7am and closes between 4pm in midwinter and 8pm in summer. Running is allowed. Old Brompton Road, Finborough Road, Ifield Road, Fulham Road and Hortensia Road go round it.", "Westfield Park in Chelsea is open 07:30 to dusk. Thorndike Close and Upcerne Road go round it.", "There are steps in about eleven places, most of them short.", "The parks and the canal are dark."],
 "local": [
- {"why": "To the door of Brondesbury Park", "km": [22.336, 22.342], "from": [51.541501, -0.210626], "to": [51.541501, -0.210626], "via": [[51.540891, -0.210077]]},
- {"why": "To the door of West Brompton", "km": [35.959, 36.006], "from": [51.488047, -0.194299], "to": [51.48794, -0.193995], "via": [[51.487376, -0.19561]]},
  {"why": "Finish outside the ticket gates", "km": [42.05, 42.05], "from": [51.465234, -0.170821], "to": "end", "at": [51.465234, -0.170821], "trim": true},
  {"why": "The river path to Wandsworth Bridge and York Gardens, not Battersea Bridge", "km": [37.85, 41.95], "from": [51.475623, -0.183014], "to": [51.465112, -0.171895], "via": [[51.46982, -0.182711], [51.468103, -0.186609], [51.464016, -0.186762], [51.464303, -0.186544], [51.464762, -0.185304], [51.467257, -0.179569], [51.466783, -0.178503]]},
+ {"why": "To the door of West Brompton", "km": [35.959, 36.006], "from": [51.488047, -0.194299], "to": [51.48794, -0.193995], "via": [[51.487376, -0.19561]]},
  {"why": "Latimer Road straight south from the Scrubs", "km": [27.45, 31.2], "from": [51.522868, -0.232498], "to": [51.50565, -0.216301], "via": [[51.52044, -0.227067], [51.507795, -0.216355]]},
  {"why": "Round Willesden Junction station, not through it", "km": [25.05, 25.34], "from": [51.532544, -0.24246], "to": [51.532356, -0.246198]},
+ {"why": "To the door of Brondesbury Park", "km": [22.336, 22.342], "from": [51.541501, -0.210626], "to": [51.541501, -0.210626], "via": [[51.540891, -0.210077]]},
  {"why": "Past Keats House and down Netherhall Gardens", "km": [17.54, 19.8], "from": [51.555413, -0.166384], "to": [51.549782, -0.182231]},
  {"why": "Homerton Row and Sutton Place, not Homerton High Street", "km": [4.15, 5.35], "from": [51.546885, -0.0427], "to": [51.547219, -0.055249], "via": [[51.548861, -0.046218], [51.549376, -0.046456], [51.547795, -0.0549]]}],
 "points": [

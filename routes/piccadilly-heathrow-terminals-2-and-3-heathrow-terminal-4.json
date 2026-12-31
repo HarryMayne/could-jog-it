@@ -1,8 +1,9 @@
-{"title": "The Bedfont side", "blurb": "", "highlights": [], "warnings": ["Draft route. Check pedestrian access before running.", "Stops short of Heathrow Terminals 2 & 3, as no way in on foot has been found."],
+{"title": "The Bedfont side", "blurb": "", "highlights": [], "warnings": ["Stops short of Heathrow Terminals 2 & 3, as no way in on foot has been found.", "About 800 m is beside the A30, and km 2.5 to 2.9 is dark."],
 "local":[
+{"why": "Start at the door on the A30 side", "km": [0.0, 0.079], "from": "start", "at": [51.466725, -0.422825], "to": [51.466725, -0.422825], "trim": true, "pass": 2},
 {"why": "No detour off Hatton Road", "km": [1.09, 1.87], "from": [51.460284, -0.429805], "to": [51.459489, -0.431002]}],
 "points":[
-["s", "heathrow-terminals-2-and-3", 51.466954, -0.423329],
+["s", "heathrow-terminals-2-and-3", 51.466725, -0.422825],
 ["v", 51.463833, -0.424476, "Hatton Road"],
 ["v", 51.457137, -0.434647, "Hatton Road bridge"],
 ["v", 51.45409, -0.439003, "Hatton Road south"],

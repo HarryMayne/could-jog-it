@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="tube-run-planner" xmlns="http://www.topografix.com/GPX/1/1">
 <metadata><name>Canning Town to Beckton</name></metadata>
-<wpt lat="51.514400" lon="0.008300"><name>Canning Town</name></wpt>
+<wpt lat="51.513940" lon="0.008940"><name>Canning Town</name></wpt>
 <wpt lat="51.509200" lon="0.018400"><name>Royal Victoria</name></wpt>
 <wpt lat="51.509900" lon="0.026200"><name>Custom House</name></wpt>
 <wpt lat="51.509200" lon="0.034300"><name>Prince Regent</name></wpt>
@@ -11,8 +11,7 @@
 <wpt lat="51.508810" lon="0.071000"><name>Gallions Reach</name></wpt>
 <wpt lat="51.514400" lon="0.061300"><name>Beckton</name></wpt>
 <trk><name>Canning Town to Beckton</name><type>running</type><trkseg>
-<trkpt lat="51.514447" lon="0.008419"><ele>1.8</ele></trkpt>
-<trkpt lat="51.513939" lon="0.008945"><ele>2.0</ele></trkpt>
+<trkpt lat="51.513939" lon="0.008945"><ele>1.8</ele></trkpt>
 <trkpt lat="51.513766" lon="0.009138"><ele>1.8</ele></trkpt>
 <trkpt lat="51.513725" lon="0.009181"><ele>2.0</ele></trkpt>
 <trkpt lat="51.513692" lon="0.009217"><ele>2.0</ele></trkpt>
@@ -336,7 +335,6 @@
 <trkpt lat="51.507971" lon="0.045607"><ele>4.8</ele></trkpt>
 <trkpt lat="51.507985" lon="0.045581"><ele>4.8</ele></trkpt>
 <trkpt lat="51.507987" lon="0.045524"><ele>5.0</ele></trkpt>
-<trkpt lat="51.507987" lon="0.045524"><ele>5.0</ele></trkpt>
 <trkpt lat="51.507985" lon="0.045581"><ele>4.8</ele></trkpt>
 <trkpt lat="51.507971" lon="0.045607"><ele>4.8</ele></trkpt>
 <trkpt lat="51.507528" lon="0.045571"><ele>5.0</ele></trkpt>
@@ -482,19 +480,24 @@
 <trkpt lat="51.508529" lon="0.071256"><ele>4.0</ele></trkpt>
 <trkpt lat="51.508602" lon="0.071104"><ele>4.0</ele></trkpt>
 <trkpt lat="51.508665" lon="0.071007"><ele>4.0</ele></trkpt>
-<trkpt lat="51.508726" lon="0.070946"><ele>4.0</ele></trkpt>
+<trkpt lat="51.508725" lon="0.070946"><ele>4.0</ele></trkpt>
+<trkpt lat="51.508777" lon="0.070907"><ele>4.0</ele></trkpt>
 <trkpt lat="51.508821" lon="0.070881"><ele>4.0</ele></trkpt>
 <trkpt lat="51.508825" lon="0.070924"><ele>4.0</ele></trkpt>
-<trkpt lat="51.508825" lon="0.071000"><ele>4.0</ele></trkpt>
-<trkpt lat="51.508825" lon="0.070924"><ele>4.0</ele></trkpt>
-<trkpt lat="51.508821" lon="0.070881"><ele>4.0</ele></trkpt>
-<trkpt lat="51.508817" lon="0.070819"><ele>4.0</ele></trkpt>
-<trkpt lat="51.508812" lon="0.070735"><ele>4.0</ele></trkpt>
-<trkpt lat="51.508807" lon="0.070629"><ele>4.0</ele></trkpt>
-<trkpt lat="51.508854" lon="0.070528"><ele>4.0</ele></trkpt>
-<trkpt lat="51.508876" lon="0.070482"><ele>4.0</ele></trkpt>
-<trkpt lat="51.508884" lon="0.070465"><ele>4.0</ele></trkpt>
-<trkpt lat="51.508839" lon="0.070400"><ele>4.0</ele></trkpt>
+<trkpt lat="51.508825" lon="0.071531"><ele>4.1</ele></trkpt>
+<trkpt lat="51.508855" lon="0.071642"><ele>4.1</ele></trkpt>
+<trkpt lat="51.508811" lon="0.071645"><ele>4.1</ele></trkpt>
+<trkpt lat="51.508855" lon="0.071642"><ele>4.1</ele></trkpt>
+<trkpt lat="51.508825" lon="0.071531"><ele>4.1</ele></trkpt>
+<trkpt lat="51.508825" lon="0.070924"><ele>4.1</ele></trkpt>
+<trkpt lat="51.508821" lon="0.070881"><ele>4.2</ele></trkpt>
+<trkpt lat="51.508817" lon="0.070819"><ele>4.2</ele></trkpt>
+<trkpt lat="51.508812" lon="0.070735"><ele>4.2</ele></trkpt>
+<trkpt lat="51.508807" lon="0.070629"><ele>4.2</ele></trkpt>
+<trkpt lat="51.508854" lon="0.070528"><ele>4.2</ele></trkpt>
+<trkpt lat="51.508876" lon="0.070482"><ele>4.2</ele></trkpt>
+<trkpt lat="51.508884" lon="0.070465"><ele>4.2</ele></trkpt>
+<trkpt lat="51.508839" lon="0.070400"><ele>4.2</ele></trkpt>
 <trkpt lat="51.508800" lon="0.070301"><ele>4.2</ele></trkpt>
 <trkpt lat="51.508782" lon="0.070237"><ele>4.2</ele></trkpt>
 <trkpt lat="51.508776" lon="0.070171"><ele>4.2</ele></trkpt>
@@ -579,11 +582,5 @@
 <trkpt lat="51.514042" lon="0.060835"><ele>2.0</ele></trkpt>
 <trkpt lat="51.514202" lon="0.060816"><ele>2.0</ele></trkpt>
 <trkpt lat="51.514297" lon="0.060813"><ele>2.0</ele></trkpt>
-<trkpt lat="51.514484" lon="0.060779"><ele>2.0</ele></trkpt>
-<trkpt lat="51.514508" lon="0.060774"><ele>2.0</ele></trkpt>
-<trkpt lat="51.514517" lon="0.060834"><ele>2.0</ele></trkpt>
-<trkpt lat="51.514519" lon="0.060925"><ele>2.0</ele></trkpt>
-<trkpt lat="51.514513" lon="0.061002"><ele>2.0</ele></trkpt>
-<trkpt lat="51.514490" lon="0.061082"><ele>2.0</ele></trkpt>
-<trkpt lat="51.514505" lon="0.061277"><ele>2.5</ele></trkpt>
+<trkpt lat="51.514315" lon="0.060810"><ele>2.0</ele></trkpt>
 </trkseg></trk></gpx>

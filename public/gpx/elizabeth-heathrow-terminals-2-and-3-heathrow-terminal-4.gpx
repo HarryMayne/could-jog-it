@@ -4,10 +4,7 @@
 <wpt lat="51.472200" lon="-0.489720"><name>Heathrow Terminals 2 &amp; 3</name></wpt>
 <wpt lat="51.460228" lon="-0.445959"><name>Heathrow Terminal 4</name></wpt>
 <trk><name>Heathrow Terminals 2 &amp; 3 to Heathrow Terminal 4</name><type>running</type><trkseg>
-<trkpt lat="51.472200" lon="-0.489720"><ele>24.0</ele></trkpt>
-<trkpt lat="51.471813" lon="-0.489718"><ele>24.0</ele></trkpt>
-<trkpt lat="51.471743" lon="-0.489718"><ele>24.0</ele></trkpt>
-<trkpt lat="51.471744" lon="-0.489543"><ele>24.5</ele></trkpt>
+<trkpt lat="51.471744" lon="-0.489543"><ele>24.0</ele></trkpt>
 <trkpt lat="51.471716" lon="-0.489542"><ele>24.5</ele></trkpt>
 <trkpt lat="51.471685" lon="-0.489542"><ele>24.5</ele></trkpt>
 <trkpt lat="51.471429" lon="-0.489536"><ele>24.5</ele></trkpt>

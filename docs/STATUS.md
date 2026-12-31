@@ -53,3 +53,4 @@ Questions:
 - Willesden Green is on our Metropolitan line; TfL's map shows only the Jubilee stopping there. Remove it?
 - What should happen on Home when all 45 are done?
 - On an iPhone, zooming into a photo and then swiping shows the page behind it. The only cure found so far stops photos zooming. Keep the zoom?
+- Routes, 31 December: runs 15 to 45 were judged by somebody who did not draw them, then mended (stations crossed indoors, wrong doors, needless hooks) and given warnings with ways round. Not fit to run yet: Heathrow Terminal 5 to Hayes (bridge bans walkers, no pavement mapped) and Liverpool Street to Cheshunt (a gate by the M25 is mapped as locked). Terminals 2 and 3 cannot be reached on foot by any way found. Outside the map file and unchecked: Chalfont to Amersham and the outer ends of six more.

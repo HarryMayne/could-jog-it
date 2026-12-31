@@ -2,10 +2,14 @@
 "title": "Docks all the way to Woolwich",
 "blurb": "Past the Tower and one dock after another from St Katharine to the Royals, through Thames Barrier Park, then under the river to Woolwich.",
 "highlights": ["St Katharine Docks", "Shadwell Basin", "East India Dock Basin", "Royal Victoria Dock", "Thames Barrier Park", "Woolwich Foot Tunnel"],
-"warnings": ["St Dunstan in the East garden is locked at night; St Dunstan's Hill goes round it.", "Lift works may close the Woolwich Foot Tunnel at times. Check the Royal Greenwich website; the free ferry is the alternative.", "Thames Barrier Park is open from dawn until dusk.", "The river path at King Edward Memorial Park is open 09:00 to 21:00.", "East India Dock Basin is open 08:30 to 21:00, or until dusk if earlier."],
+"warnings": ["St Dunstan in the East garden is locked at night; St Dunstan's Hill goes round it.", "The river path at King Edward Memorial Park is open 09:00 to 21:00. The main path through the park goes round it.", "East India Dock Basin is open 08:30 to 21:00, or until dusk if earlier. Jamestown Way, Newport Avenue and the path beside Lower Lea Crossing go round it.", "Canning Town is crossed by the subway from the station's river entrance, open only while the station is. The way round by Wharfside Road and Barking Road is about 1 km longer.", "Thames Barrier Park is open from dawn until dusk. Starboard Way and Halyard Place go round it.", "There are steps over Royal Victoria Dock, at Thames Barrier Park and at King George V, and 101 down into the Woolwich Foot Tunnel.", "Lift works may close the Woolwich Foot Tunnel at times. Check the Royal Greenwich website; the free ferry is the alternative."],
 "local": [
+ {"why": "finish at the DLR entrance", "km": [20.355, 20.535], "from": [51.491542, 0.06995], "to": "end", "at": [51.49036, 0.06916], "trim": true},
  {"why": "Bramwell Way, not the main road", "km": [15.66, 16.2], "from": [51.502236, 0.03239], "to": [51.502507, 0.039859], "via": [[51.502445, 0.03477], [51.502423, 0.036273], [51.5023, 0.037206]]},
- {"why": "Shirley Street and Tarling Road to the dock, not Silvertown Way and a loop east", "km": [11.3, 12.75], "from": [51.513678, 0.009231], "to": [51.507934, 0.016751], "via": [[51.512338, 0.013392], [51.508711, 0.015236], [51.508275, 0.016403]]}],
+ {"why": "Shirley Street and Tarling Road to the dock, not Silvertown Way and a loop east", "km": [11.3, 12.75], "from": [51.513678, 0.009231], "to": [51.507934, 0.016751], "via": [[51.512338, 0.013392], [51.508711, 0.015236], [51.508275, 0.016403]]},
+ {"why": "Canning Town: no need to go past the river entrance", "km": [11.0, 11.049], "from": [51.514436, 0.007198], "to": [51.514434, 0.007221]},
+ {"why": "Poplar: no need to go on to the station steps", "km": [7.95, 8.03], "from": [51.507775, -0.017807], "to": [51.507781, -0.017825]},
+ {"why": "Monument at street level, not through the station subway", "km": [0.27, 0.43], "from": [51.511254, -0.08718], "to": [51.510669, -0.085478]}],
 "points": [
 ["s", "bank", 51.51335, -0.08865],
 ["v", 51.5098, -0.0825, "St Dunstan in the East"],
@@ -22,13 +26,13 @@
 ["v", 51.51077, -0.0371, "Limehouse Basin"],
 ["s", "westferry", 51.5094, -0.0268],
 ["v", 51.50695, -0.0212, "West India Quay"],
-["s", "poplar", 51.5077, -0.0175],
+["s", "poplar", 51.50778, -0.01785],
 ["s", "blackwall", 51.508, -0.0073],
 ["s", "east-india", 51.5092, -0.0021],
 ["v", 51.50805, 0.0006, "Virginia Quay riverside"],
 ["v", 51.5084, 0.0034, "East India Dock Basin"],
 ["v", 51.5118, 0.0059, "City Island"],
-["s", "canning-town", 51.5142, 0.0073],
+["s", "canning-town", 51.51448, 0.00728],
 ["v", 51.51152, 0.01394, "Jude Street"],
 ["v", 51.5078, 0.0168, "Royal Victoria Dock"],
 ["v", 51.5054, 0.02, "South side of the dock"],
@@ -45,5 +49,5 @@
 ["v", 51.4985, 0.0617, "Woolwich Foot Tunnel"],
 ["v", 51.4949, 0.0665, "Woolwich riverside"],
 ["v", 51.495, 0.0703, "Royal Arsenal pier"],
-["s", "woolwich-arsenal", 51.4902, 0.0689]]
+["s", "woolwich-arsenal", 51.49026, 0.06924]]
 }

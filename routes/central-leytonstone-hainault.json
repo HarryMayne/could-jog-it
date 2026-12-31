@@ -1,7 +1,8 @@
-{"title": "Wanstead Park to Fairlop Waters", "blurb": "Through Wanstead Park and up the River Roding, across Valentines Park, then farm paths and the lake at Fairlop Waters.", "highlights": ["Wanstead Park", "River Roding", "Valentines Park", "Fairlop Waters"], "warnings": ["Valentines Park opens at 08:00 and closes around dusk.", "Paths by the Roding and across the fields at Barkingside can be muddy."],
+{"title": "Wanstead Park to Fairlop Waters", "blurb": "Through Wanstead Park and up the River Roding, across Valentines Park, then farm paths and the lake at Fairlop Waters.", "highlights": ["Wanstead Park", "River Roding", "Valentines Park", "Fairlop Waters"], "warnings": ["No lights are mapped in Wanstead Park, by the Roding or across the fields at Barkingside, and the paths can be muddy. Run them in daylight.", "Valentines Park opens at 08:00 and closes around dusk. If it is shut, use Bramley Crescent and Perth Road.", "Steps near Redbridge, and by the A12 at Newbury Park."],
 "local":[
-{"why": "To the door of Barkingside", "km": [13.446, 13.547], "from": [51.586554, 0.088243], "to": [51.586554, 0.088243], "via": [[51.585838, 0.088585]]},
-{"why": "Straight to Fairlop by Footpath 85, then beside the lake, not Forest Road", "km": [13.642, 16.681], "from": [51.586221, 0.088108], "to": [51.602903, 0.098442], "via": [[51.594093, 0.086449], [51.59574, 0.09075]]},
+{"why": "Straight to Fairlop by Footpath 85, then beside the lake, not Forest Road", "km": [13.682, 16.721], "from": [51.586221, 0.088108], "to": [51.602903, 0.098442], "via": [[51.594093, 0.086449], [51.59574, 0.09075]]},
+{"why": "To the door of Barkingside", "km": [13.486, 13.587], "from": [51.586554, 0.088243], "to": [51.586554, 0.088243], "via": [[51.585838, 0.088585]]},
+{"why": "To the door of Wanstead", "km": [2.078, 2.184], "from": [51.575143, 0.027981], "to": [51.575225, 0.028245], "via": [[51.57556, 0.02855]]},
 {"why": "Browning Road, not the Green Man roundabout", "km": [0.3, 1.092], "from": [51.569364, 0.012228], "to": [51.571877, 0.01989], "via": [[51.570079, 0.017661]]}],
 "points":[
 ["s", "leytonstone", 51.5684, 0.0088],
