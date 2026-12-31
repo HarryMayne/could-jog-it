@@ -5,7 +5,7 @@ import { CELL, type Area, type Box, type Label, type Main, type Streets, type Wa
 
 export interface Stop { id: string; name: string; lat: number; lon: number }
 export interface Inset { top: number; right: number; bottom: number; left: number; /** buttons in the top right corner: width and height */ corner?: [number, number] }
-interface Options { route: LatLon[]; stops: Stop[]; km?: number; inset: Inset; still?: boolean; /** Fetches a square of streets. */ cell?: (id: string) => Promise<Streets>; onview?: (v: { fit: boolean; in: boolean; out: boolean }) => void }
+interface Options { route: LatLon[]; stops: Stop[]; km?: number; inset: Inset; still?: boolean; /** Metres along the route: outside this stretch it is faint, and the view fits the stretch. */ part?: [number, number]; /** Fetches a square of streets. */ cell?: (id: string) => Promise<Streets>; onview?: (v: { fit: boolean; in: boolean; out: boolean }) => void }
 /** `ids` are the squares of streets under it and `had` which of them it shows, a bit each. */
 interface Tile { c: HTMLCanvasElement; used: number; ids: string[]; had: number; age: number; at: number }
 interface Cam { x: number; y: number; z: number }
@@ -42,7 +42,8 @@ export class RouteView {
       return { id: s.id, name: s.name, x, y, tx: q.x, ty: q.y, far: q.d * this.mpw > 22, end: s.id === first ? first === end ? 'Start and finish' : 'Start' : s.id === end ? 'Finish' : '', rank: s.id === first || s.id === end ? -1 : i, w: 0 }
     }).sort((a, b) => a.rank - b.rank)
     const b: Box = [1, 1, 0, 0], add = (x: number, y: number) => { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y) }
-    for (let i = 0; i < this.t.n; i++) add(this.t.p[i * 2], this.t.p[i * 2 + 1])
+    const [from, to] = o.part ?? [0, Infinity]; for (let i = 0; i < this.t.n; i++) if (this.t.at[i] >= from && this.t.at[i] <= to) add(this.t.p[i * 2], this.t.p[i * 2 + 1])
+    if (o.part) for (const p of this.pins) add(p.tx, p.ty)
     for (const p of this.pins) if (p.far) add(p.x, p.y)
     this.box = b
     // Which bits of the route pass near a point, for telling the streets on it from the ones beside it.
@@ -321,7 +322,13 @@ export class RouteView {
     // Stations off the route are tied to where it passes them.
     ctx.lineCap = 'round'; ctx.lineJoin = 'round'
     if (cam.z > 13 && !this.o.still) { ctx.beginPath(); for (const q of this.pins) if (q.far) { const a = this.xy(q.x, q.y), b = this.xy(q.tx, q.ty); if (Math.hypot(a[0] - b[0], a[1] - b[1]) > lw + 6) { ctx.moveTo(...a); ctx.lineTo(...b) } } ctx.strokeStyle = this.css.ink; ctx.lineWidth = 2; ctx.setLineDash([.1, 5]); ctx.stroke(); ctx.setLineDash([]) }
-    ctx.strokeStyle = this.css.edge; ctx.lineWidth = lw + 2; ctx.stroke(line); ctx.strokeStyle = this.css.line; ctx.lineWidth = lw - (lw > 5 ? 0 : .4); ctx.stroke(line)
+    const fill = lw - (lw > 5 ? 0 : .4); let strong = line
+    if (this.o.part) {
+      const [from, to] = this.o.part; strong = new Path2D()
+      for (let i = 0; i < seg.length; i += 6) { const [ax, ay, bx, by, a, b] = seg.slice(i, i + 6), f = clamp((from - a) / (b - a || 1), 0, 1), g = clamp((to - a) / (b - a || 1), 0, 1); if (g > f) { strong.moveTo(ax + (bx - ax) * f, ay + (by - ay) * f); strong.lineTo(ax + (bx - ax) * g, ay + (by - ay) * g) } }
+      ctx.globalAlpha = .34; ctx.strokeStyle = this.css.line; ctx.lineWidth = fill; ctx.stroke(line); ctx.globalAlpha = 1
+    }
+    ctx.strokeStyle = this.css.edge; ctx.lineWidth = lw + 2; ctx.stroke(strong); ctx.strokeStyle = this.css.line; ctx.lineWidth = fill; ctx.stroke(strong)
     this.marks = []; if (this.o.still) return
     // Arrowheads and kilometres sit at fixed places along the route, so they stay put while the map moves.
     const mpp = this.mpw / k, step = mpp * 78, gap = 2 ** Math.ceil(Math.log2(step)), each = [1, 2, 5, 10, 20, 50].find(q => q * 1000 / mpp > (cam.z > 12.5 ? 62 : 90)) ?? 100

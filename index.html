@@ -3,7 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#15171c" media="(prefers-color-scheme: dark)" />
+    <!-- What a shared link shows. Everything after # stays in the browser, so every link shows the same. -->
+    <meta name="description" content="Harry and Hal are running every Tube, DLR, Overground and Elizabeth line station." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Could Jog It" />
+    <meta property="og:title" content="Could Jog It" />
+    <meta property="og:description" content="Harry and Hal are running every Tube, DLR, Overground and Elizabeth line station." />
+    <meta property="og:image" content="https://harrymayne.github.io/could-jog-it/preview.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A map of the lines in central London" />
+    <meta name="twitter:card" content="summary_large_image" />
     <!-- Ask for everything the first screen needs at once, not one after another -->
     <link rel="preload" href="/src/fonts/google-sans-flex.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="./data/network.json" as="fetch" crossorigin />

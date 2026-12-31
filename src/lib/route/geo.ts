@@ -48,6 +48,27 @@ export function nearest(t: Track, x: number, y: number) {
   }
   return { x: bx, y: by, d: best, at }
 }
+/** Metres along the track where it passes each stop. A route can pass a stop twice, so they are placed together, in order, as near as they can all be. */
+export function passes(t: Track, stops: [number, number][]): number[] {
+  const m = t.n - 1, spot = (x: number, y: number, i: number) => {
+    const ax = t.p[i * 2], ay = t.p[i * 2 + 1], dx = t.p[i * 2 + 2] - ax, dy = t.p[i * 2 + 3] - ay, l2 = dx * dx + dy * dy, k = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0
+    return [Math.hypot(ax + k * dx - x, ay + k * dy - y), t.at[i] + k * (t.at[i + 1] - t.at[i])]
+  }
+  /** `sum` is the least total so far with this stop on bit i, `from` the bit the stop before it is on. */
+  let sum = new Float64Array(m), was = new Float64Array(m).fill(-1); const from: Int32Array[] = []
+  for (const [x, y] of stops) {
+    const next = new Float64Array(m), here = new Float64Array(m), prev = new Int32Array(m); let low = -1
+    for (let i = 0; i < m; i++) {
+      const [d, at] = spot(x, y, i); if (at >= was[i] - 1e-6 && (low < 0 || sum[i] < sum[low])) low = i
+      next[i] = low < 0 ? Infinity : d + sum[low]; prev[i] = low; here[i] = at
+      if (low < 0 || sum[i] < sum[low]) low = i
+    }
+    sum = next; was = here; from.push(prev)
+  }
+  const out: number[] = []; let i = sum.reduce((b, v, k) => v < sum[b] ? k : b, 0)
+  for (let j = stops.length - 1; j >= 0; j--) { out[j] = spot(...stops[j], i)[1]; i = from[j][i] }
+  return out
+}
 export interface Spot { x: number; y: number; a: number }
 /** Straight enough places along a line for a name `len` long, one every `gap` or so. Same units in and out. */
 export function spots(p: ArrayLike<number>, len: number, gap: number): Spot[] {

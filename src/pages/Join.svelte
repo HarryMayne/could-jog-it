@@ -1,48 +1,69 @@
 <script lang="ts">
   import '../lib/ui/ui.css'
+  import { tick } from 'svelte'
   import { PEOPLE, SITE } from '../lib/config'
   import type { World } from '../lib/data'
+  import { logs } from '../lib/logs.svelte'
   import { progress } from '../lib/progress'
   import DemoBar from '../lib/ui/DemoBar.svelte'
-  import { cleanName, cleanStretch, lineName, lineStyle, list, longDate, n1, plannedDate, share, stretch, stretchKm } from '../lib/ui/helpers'
+  import { cleanName, cleanStretch, dayMonth, isWhole, lineName, lineStyle, list, longDate, n1, share, stretch, stretchKm } from '../lib/ui/helpers'
   import TubeMap from '../lib/map/TubeMap.svelte'
-  import { board, sameName } from '../lib/people'
+  import { board, reveal, sameName, standing } from '../lib/people'
   import Portrait from '../lib/ui/Portrait.svelte'
   import RoutePreview from '../lib/ui/RoutePreview.svelte'
-  import Sheet, { type Inset } from '../lib/ui/Sheet.svelte'
+  import Sheet, { type Inset, type Stop } from '../lib/ui/Sheet.svelte'
   let { world, id, query }: { world: World; id: string; query: URLSearchParams } = $props()
   const run = $derived(world.run.get(id)), invited = $derived([...new Set(query.getAll('name').map(cleanName).filter(Boolean))].slice(0, 12)), names = $derived(list(invited)), bit = $derived(run ? cleanStretch(run, query.get('from'), query.get('to')) : [0, 0] as [number, number])
-  const line = $derived(run && world.line.get(run.line)!), date = $derived(run && plannedDate(world, run.id))
+  const line = $derived(run && world.line.get(run.line)!)
+  const is = $derived(run ? standing(world, run, bit, query.get('on'), logs.at === 'ready') : {}), ran = $derived('ran' in is ? is.ran : undefined), missed = $derived('missed' in is ? is.missed : undefined), date = $derived('date' in is ? is.date : undefined)
+  // The log can come after the page. The date is the last line, and its place is kept, so nothing moves.
+  // svelte-ignore state_referenced_locally
+  const late = logs.at !== 'ready'
   const where = $derived(run ? stretch(world, run, ...bit) : '')
   // Only their stretch is coloured in on the map.
   const p = $derived(progress(world.net, { version: 1, planned: [], entries: run ? [{ id: 'invite', runId: run.id, date: '', done: [bit], guests: [], photos: [] }] : [] }))
   const geo = $derived(run && fetch(`geo/${run.id}.json`).then(r => r.ok ? r.json() : null).catch(() => null) as Promise<{ line: [number, number][] } | null>)
-  const faces = $derived(board(world.log, world.run)), who = $derived([...PEOPLE, ...invited].filter((n, i, all) => all.findIndex(x => sameName(x, n)) === i).map(n => faces.find(f => sameName(f.name, n)) ?? { name: n, photo: undefined }))
-  let inset = $state<Inset>(), said = $state('')
+  const faces = $derived(board(world.log, world.run)), who = $derived([...PEOPLE, ...ran ? ran.guests.map(g => g.name) : invited].filter((n, i, all) => all.findIndex(x => sameName(x, n)) === i).map(n => faces.find(f => sameName(f.name, n)) ?? { name: n, photo: undefined }))
+  /** Everything on the card but the map, which takes the height that is left. */
+  let head = $state(0), acts = $state(0), foot = $state(0), stage = $state(0)
+  let inset = $state<Inset>(), stop = $state<Stop>('half'), note = $state<HTMLElement>()
+  // A long list of names, or a small phone: open the sheet far enough to show the buttons and a line under them.
+  $effect(() => { if (head && head + acts + 100 > Math.round(stage * .6)) stop = 'full' })
+  const reply = $derived(run && line ? `I'm in. ${where} on the ${lineName(line)}${date ? `, ${longDate(date)}` : ''}.` : '')
+  // Remembered by what was said, so a new date asks again.
+  const SAID = 'could-jog-it.accepted'
+  let sent = $state<string[]>((() => { try { const a = JSON.parse(localStorage.getItem(SAID)!); return Array.isArray(a) ? a.map(String) : [] } catch { return [] } })()), how = $state<'copied' | 'failed'>()
   async function yes() {
-    const r = await share({ text: `I'm in. ${where} on the ${lineName(line!)}${date ? `, ${longDate(date)}` : ''}.` })
-    said = r === 'copied' ? 'Copied' : r === 'failed' ? 'Could not copy' : ''
+    const text = reply, r = await share({ text })
+    if (r === 'cancelled') return
+    how = r === 'shared' ? undefined : r; sent = [...sent.filter(t => t !== text), text].slice(-20)
+    if (r !== 'failed') try { localStorage.setItem(SAID, JSON.stringify(sent)) } catch { /* storage blocked: only until a reload */ }
+    await tick(); if (how && note) reveal(note)
   }
 </script>
 <svelte:window onscroll={() => { if (scrollY) scrollTo(0, 0) }} />
 <svelte:head><title>{run ? `Run a bit of the ${lineName(line!)}` : 'Invitation'} - {SITE.name}</title><meta name="robots" content="noindex" /></svelte:head>
 <div class="app"><DemoBar />
-  <div class="stage">
-    <Sheet bind:inset label="Invitation"><div class="pad">
+  <div class="stage" bind:clientHeight={stage}>
+    <Sheet bind:inset bind:stop label="Invitation"><div class="pad">
       {#if run && line}
-        <article class="on-line" style={lineStyle(line)}>
-          <header>
-            <h1>{names ? `${names}, do` : 'Do'} you accept the challenge?</h1>
-            <p><strong>{where}</strong>{#if date}<br />{longDate(date)}{/if}<br />{lineName(line)}, {n1(stretchKm(world, run, ...bit))} km</p>
+        <article class="on-line" style="{lineStyle(line)};--room:{stage - head - acts - foot}px">
+          <header bind:offsetHeight={head}>
+            <h1>{#if ran}{list(PEOPLE)} ran this on {dayMonth(ran.date)}{:else if missed}This run was planned for {dayMonth(missed)}{:else}{names ? `${names}, do` : 'Do'} you accept the challenge?{/if}</h1>
+            <p><strong>{where}</strong><br />{lineName(line)}, {n1(stretchKm(world, run, ...bit))} km{#if date}<br />{longDate(date)}{:else if late && !ran && !missed}<br />&nbsp;{/if}</p>
           </header>
-          {#await geo then g}{#if g}<div class="route"><RoutePreview {world} {run} route={g.line} bare /><a class="btn plain" href="gpx/{run.id}.gpx" download="could-jog-it-{run.id}.gpx">Download GPX</a></div>{/if}{/await}
-          <div class="foot">
+          <div class="acts" bind:offsetHeight={acts}>
+            {#if ran || missed}<a class="btn" href="#/run/{encodeURIComponent(run.id)}">See the run</a>{:else}<button class="btn" onclick={yes}>{!sent.includes(reply) ? 'I accept' : how === 'copied' ? 'Reply copied' : 'Accepted'}</button>{/if}
+            <a class="btn plain" href="#/runs">See every run</a>
+          </div>
+          <div class="foot" bind:offsetHeight={foot}>
+            <div class="note" role="status" bind:this={note}>{#if !ran && !missed && how && sent.includes(reply)}{#if how === 'copied'}<p>Paste it in a message to Harry or Hal.</p>{:else}<p>Copy this and send it to Harry or Hal.</p><p class="reply">{reply}</p>{/if}{/if}</div>
             <div class="people">{#each who as f (f.name)}<span><Portrait name={f.name} photo={f.photo} /><b>{f.name}</b></span>{/each}</div>
             <p>Harry and Hal are running every Tube, DLR, Overground and Elizabeth line, with a selfie at every station.</p>
-            <div class="acts"><button class="btn" aria-live="polite" onclick={yes}>{said || 'I accept'}</button><a class="btn plain" href="#/runs">See every run</a></div>
           </div>
+          {#await geo then g}{#if g}<div class="route"><RoutePreview {world} {run} route={g.line} part={bit} bare /><a class="btn plain" href="gpx/{run.id}.gpx" download="could-jog-it-{run.id}.gpx">Download {isWhole(run, ...bit) ? '' : 'whole '}GPX</a></div>{/if}{/await}
         </article>
-      {:else}<h1 class="lost">This invitation does not match a run</h1><a class="btn" href="#/">See the map</a>{/if}
+      {:else}<h1 class="lost">This link does not match a run</h1><a class="btn" href="#/">See the map</a>{/if}
     </div></Sheet>
     <div class="map"><TubeMap {world} progress={p} selectedRun={run?.id ?? null} part={bit} {inset} /></div>
   </div></div>
@@ -51,10 +72,13 @@
   .pad { padding: 1.4rem }
   article { border-radius: 28px; overflow: clip; background: var(--line); color: var(--on-line) }
   h1 { font-size: clamp(2.2rem, 9.6vw, 2.9rem); line-height: 1; letter-spacing: -.035em; font-weight: 680; overflow-wrap: break-word } .lost { margin: .6rem 0 1.4rem }
-  header { padding: 1.4rem 1.4rem 1.2rem } header p { margin-top: .9rem; font-size: 1.125rem; font-weight: 500; line-height: 1.4 } strong { font-weight: 680 }
+  header { padding: 1.4rem 1.4rem 1.1rem } header p { margin-top: .9rem; font-size: 1.125rem; font-weight: 500; line-height: 1.4 } strong { font-weight: 680 }
   .route { position: relative } .route > .btn { position: absolute; right: 12px; bottom: 12px; min-height: 44px; background: light-dark(var(--page), var(--soft)); color: var(--ink) }
-  .foot { display: grid; gap: 1.2rem; padding: 1.2rem 1.4rem 1.4rem; --soft: var(--tint) } .foot p { font-weight: 500; line-height: 1.4 }
+  .foot { position: relative; display: grid; gap: 1.2rem; padding: 1.4rem; --soft: var(--tint) } .note:empty { position: absolute } .reply { margin-top: .5rem; font-weight: 680 !important; user-select: all; -webkit-user-select: all } .foot p { font-weight: 500; line-height: 1.4 }
   .people { display: flex; flex-wrap: wrap; gap: .7rem 1rem } .people > span { display: grid; justify-items: center; gap: .35rem; width: 60px; line-height: 1.2 } .people b { max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500 }
-  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem } .acts > .btn { min-height: 52px; padding-inline: .6rem }
+  .acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; padding: 0 1.4rem } .acts > .btn { min-height: 52px; padding-inline: .6rem }
+  /* On a laptop the map gives way, so the buttons are never cut off. */
+  @media (min-width: 760px) { .route > :global(a:first-child) { max-height: max(76px, var(--room) - 24px - 2.8rem) } }
+  @media (min-width: 760px) and (max-height: 800px) { .pad { padding: 1rem } h1 { font-size: 2.2rem } header { padding-block: 1.2rem 1rem } .acts > .btn { min-height: 48px } header p { margin-top: .7rem } .foot { gap: 1rem; padding-block: 1.1rem } .route > :global(a:first-child) { max-height: max(76px, var(--room) - 24px - 2rem) } }
   @media (max-width: 759px) { .pad { padding: .6rem .8rem 1rem } }
 </style>
