@@ -31,6 +31,21 @@
    "The gate from Cloister Road to Gypsy Corner is open from 7am to 7pm."
   ]
  },
+ "central-hainault-woodford": {
+  "km": 9.5,
+  "ascent": 82,
+  "title": "Field paths and Lords Bushes",
+  "blurb": "Field paths from Grange Hill to Chigwell, a quiet lane over the M11 to the River Roding, then a loop through the forest at Lords Bushes before Woodford.",
+  "highlights": [
+   "Field paths by Chigwell Brook",
+   "River Roding",
+   "Lords Bushes and Knighton Wood"
+  ],
+  "warnings": [
+   "The field paths and the forest are unpaved.",
+   "About a kilometre of pavement beside the High Road, from Chigwell to Luxborough Lane."
+  ]
+ },
  "circle-hammersmith-edgware-road": {
   "km": 36.5,
   "ascent": 75,
@@ -427,6 +442,25 @@
    "Enfield parks open at 8am, or 8.30am on Sundays and bank holidays, and close at sunset."
   ]
  },
+ "weaver-hackney-downs-chingford": {
+  "km": 17.1,
+  "ascent": 97,
+  "title": "Marshes, village, forest",
+  "blurb": "Hackney Downs and Millfields Park to the River Lea, across Walthamstow Marshes and past the reservoirs, then through Walthamstow Village and up the edge of Epping Forest to Chingford.",
+  "highlights": [
+   "Hackney Downs",
+   "River Lea",
+   "Walthamstow Marshes",
+   "Walthamstow Village",
+   "Walthamstow Forest",
+   "Highams Park Lake",
+   "Whitehall Plain"
+  ],
+  "warnings": [
+   "Hackney Downs opens by 7.30am and closes as early as 5pm in winter.",
+   "The marsh and forest paths are unpaved."
+  ]
+ },
  "windrush-surrey-quays-clapham-junction": {
   "km": 15.5,
   "ascent": 51,
@@ -442,6 +476,23 @@
   "warnings": [
    "Southwark Park opens at 07:30 and closes around sunset.",
    "Ruskin Park officially opens at 07:00 and closes 15 minutes before sunset."
+  ]
+ },
+ "windrush-surrey-quays-new-cross": {
+  "km": 3.9,
+  "ascent": 9,
+  "title": "Docks and the old canal",
+  "blurb": "Round the edges of Greenland Dock and South Dock, down the line of the old Surrey Canal, then through Deptford Park, Folkestone Gardens and Fordham Park.",
+  "highlights": [
+   "Greenland Dock",
+   "South Dock",
+   "Surrey Canal Linear Park",
+   "Deptford Park",
+   "Folkestone Gardens",
+   "Fordham Park"
+  ],
+  "warnings": [
+   "Lewisham lists its parks as open from 8am, closing at 4pm in December and 4.30pm in January and November."
   ]
  },
  "windrush-sydenham-crystal-palace": {

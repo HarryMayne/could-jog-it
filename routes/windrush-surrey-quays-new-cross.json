@@ -1,0 +1,12 @@
+{"title": "Docks and the old canal", "blurb": "Round the edges of Greenland Dock and South Dock, down the line of the old Surrey Canal, then through Deptford Park, Folkestone Gardens and Fordham Park.", "highlights": ["Greenland Dock", "South Dock", "Surrey Canal Linear Park", "Deptford Park", "Folkestone Gardens", "Fordham Park"], "warnings": ["Lewisham lists its parks as open from 8am, closing at 4pm in December and 4.30pm in January and November."],
+"points":[
+["s", "surrey-quays", 51.4935, -0.0477],
+["v", 51.4935, -0.0415, "Greenland Dock"],
+["v", 51.493, -0.0373, "South Dock"],
+["v", 51.4889, -0.0364, "Surrey Canal Linear Park, south end"],
+["v", 51.4876, -0.0381, "Deptford Park"],
+["v", 51.4866, -0.0397, "Deptford Park"],
+["v", 51.4832, -0.0407, "Folkestone Gardens"],
+["v", 51.4795, -0.0382, "Woodpecker Road"],
+["v", 51.4775, -0.036, "Fordham Park"],
+["s", "new-cross", 51.4763, -0.0323]]}
