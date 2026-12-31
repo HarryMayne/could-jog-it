@@ -63,19 +63,18 @@
 {/if}
 <style>
   dialog { --ratio: .8; box-sizing: border-box; width: min(100vw - 2.5rem, 26rem, (100dvh - 9rem) * .8); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: none; color: var(--ink); overflow: visible }
-  dialog:focus-visible { outline: none }   /* its buttons are off until the picture is made, so Safari focuses, and rings, the whole card */
+  dialog:focus { outline: none }   /* its buttons are off until the picture is made, so Safari focuses, and rings, the whole card */
   dialog::backdrop { background: rgb(0 0 0 / .62) }
   dialog[open] { animation: up .28s var(--spring) } @keyframes up { from { opacity: 0; scale: .94 } }
-  .pic { display: grid; place-items: center; aspect-ratio: var(--ratio); border-radius: 28px 28px 6px 6px; overflow: hidden; background: var(--soft) } .pic p { padding: 1.5rem; font-weight: 500; text-align: center }
+  /* The card is whole by itself, with its buttons apart from it. */
+  .pic { display: grid; place-items: center; aspect-ratio: var(--ratio); border-radius: 28px; overflow: hidden; background: var(--soft) } .pic p { padding: 1.5rem; font-weight: 500; text-align: center }
   img { display: block; width: 100%; height: auto; -webkit-touch-callout: default }
-  /* The picture and its buttons read as one block: rounded outside, square inside. */
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-top: 3px }
-  .two button { min-height: 56px; padding: 0 .5rem; border: 0; border-radius: 6px; background: var(--page); color: var(--ink); font-weight: 600; cursor: pointer } .two button:disabled { cursor: default; color: var(--muted) }
-  .two button:first-child { border-bottom-left-radius: 28px } .two button:last-child { border-bottom-right-radius: 28px } .two button:focus-visible { outline-offset: -5px }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .75rem }
+  .two button { min-height: 52px; padding: 0 .5rem; border: 0; border-radius: 99px; background: var(--page); color: var(--ink); font-weight: 600; line-height: 1.15; cursor: pointer } .two button:disabled { cursor: default; color: var(--muted) }
+  .two button:focus-visible { outline-color: var(--ink); outline-offset: -6px }
   /* A phone on its side: the buttons stand beside the picture. */
   @media (max-height: 480px) and (orientation: landscape) {
-    dialog[open] { display: grid; grid-template-columns: calc((100dvh - 2rem) * var(--ratio)) 11rem; gap: 3px; width: fit-content; max-width: calc(100vw - 2rem) }
-    .pic { border-radius: 28px 6px 6px 28px } .two { grid-template-columns: 1fr; margin: 0 }
-    .two button:first-child { border-radius: 6px 28px 6px 6px } .two button:last-child { border-radius: 6px 6px 28px 6px }
+    dialog[open] { display: grid; grid-template-columns: calc((100dvh - 2rem) * var(--ratio)) 11rem; align-items: center; gap: .75rem; width: fit-content; max-width: calc(100vw - 2rem) }
+    .two { grid-template-columns: 1fr; margin: 0 }
   }
 </style>

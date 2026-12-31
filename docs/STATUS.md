@@ -31,7 +31,7 @@
 ## Not finished
 - iPhone Safari was checked in the simulator only: marks, ticks, photos from the library, Runs. The camera was not.
 - Routes: `agents/reports/claude/route-safety.md` checks all 45 against OpenStreetMap. Every stretch inside Greater London is mended except two, which carry a warning: the Terminal 5 bridge to Longford bans walkers (Heathrow Terminal 5 to Hayes), and a New River gate near Cheshunt. About 120 km outside London (Reading, Chesham, Epping and others) is unchecked. Nobody has walked any of it. Mended stretches were routed locally with `tools/route_local.py`.
-- The page itself does not open without signal. An offline copy (`public/sw.js`) is being tested: do not publish it half done.
+- The page itself does not open without signal. Open it before setting off and keep the tab open; marks, ticks and photos are kept on the phone. An offline copy was built and left out: in 42 random runs one page mixed an old release with newer data. The work is in `private/offline-copy/` on Harry's Mac.
 - BRouter refused this machine at 07:10 on 31 December. Leave it for the rest of the day.
 - Streets outside Greater London need the county files, which need Harry's OK.
 
