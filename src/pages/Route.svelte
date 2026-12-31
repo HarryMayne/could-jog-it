@@ -1,7 +1,7 @@
 <script lang="ts">
   // One run's route, full screen, close enough to follow street by street.
   import '../lib/ui/ui.css'
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import { SITE } from '../lib/config'
   import type { World } from '../lib/data'
   import type { LatLon } from '../lib/route/geo'
@@ -15,7 +15,7 @@
   // undefined while loading, null when nobody has drawn this one
   let geo = $state.raw<Geo | null>(), lost = $state(false), noStreets = $state(false), canvas = $state<HTMLCanvasElement>(), view = $state.raw<RouteView>(), can = $state({ fit: true, in: true, out: true })
   let vw = $state(innerWidth), at = $state(0), list = $state<HTMLElement>()
-  const inset = $derived<Inset>(vw < 760 ? { top: 84, right: 34, bottom: 112, left: 34 } : { top: 70, right: 110, bottom: 70, left: 110 })
+  const inset = $derived<Inset>(vw < 760 ? { top: 84, right: 34, bottom: 112, left: 34, corner: [68, 172] } : { top: 80, right: 100, bottom: 116, left: 100, corner: [72, 176] })
   const stops = $derived(run ? [...new Set(run.stations)].map(s => world.station.get(s)!) : [])
 
   async function open(r: string) {
@@ -26,7 +26,7 @@
   async function streets(v: RouteView, r: string) { noStreets = false; try { const s = await loadStreets(r); if (s && view === v) v.setStreets(s) } catch { if (view === v) noStreets = true } }
   $effect(() => {
     if (!canvas || !geo || !run) return
-    const v = new RouteView(canvas, { route: geo.line, km: geo.km, stops: run.stations.map(s => world.station.get(s)!), inset: { top: 84, right: 34, bottom: 112, left: 34 }, onview: x => can = x })
+    const v = new RouteView(canvas, { route: geo.line, km: geo.km, stops: run.stations.map(s => world.station.get(s)!), inset: untrack(() => inset), onview: x => can = x })
     view = v; loadWide().then(d => { if (view === v) v.setWide(d) }).catch(() => {}); streets(v, run.id)
     return () => { v.destroy(); if (view === v) view = undefined }
   })

@@ -4,7 +4,7 @@ import { nearest, spots, track, wx, wy, worldMetres, type LatLon, type Track } f
 import type { Area, Box, Streets, Way, Wide } from './streets'
 
 export interface Stop { id: string; name: string; lat: number; lon: number }
-export interface Inset { top: number; right: number; bottom: number; left: number }
+export interface Inset { top: number; right: number; bottom: number; left: number; /** buttons in the top right corner: width and height */ corner?: [number, number] }
 interface Options { route: LatLon[]; stops: Stop[]; km?: number; inset: Inset; still?: boolean; onview?: (v: { fit: boolean; in: boolean; out: boolean }) => void }
 interface Cam { x: number; y: number; z: number }
 interface Pin { id: string; name: string; x: number; y: number; tx: number; ty: number; far: boolean; end: string; rank: number; w: number }
@@ -57,9 +57,11 @@ export class RouteView {
 
   private colours() {
     const el = this.canvas, was = el.style.color, read = (v: string) => { el.style.color = v; return getComputedStyle(el).color }
+    // The site's reduced-motion rule gives everything a very short transition, and mid-transition the old colour is what reads back.
+    el.style.setProperty('transition', 'none', 'important')
     this.dark = matchMedia('(prefers-color-scheme: dark)').matches
     this.css = { page: read('var(--page)'), soft: read('var(--soft)'), ink: read('var(--ink)'), muted: read('var(--muted)'), unrun: read('var(--unrun)'), river: read('var(--river)'), line: read('var(--line)'), onLine: read('var(--on-line)'), focus: read('var(--focus)'), road: read(this.dark ? 'color-mix(in srgb, var(--unrun) 62%, var(--soft))' : 'var(--page)'), path: read(`color-mix(in srgb, var(--muted) ${this.dark ? 48 : 60}%, var(--page))`), edge: read(`color-mix(in srgb, var(--line) ${this.dark ? 62 : 58}%, var(--ink))`) }
-    el.style.color = was; this.park = this.dark ? '#1c2b22' : '#e2f1dd'   // the main map's parks
+    el.style.color = was; el.style.removeProperty('transition'); this.park = this.dark ? '#1c2b22' : '#e2f1dd'   // the main map's parks
   }
   private clear() { for (const t of this.tiles.values()) this.spare.push(t.c); this.tiles.clear() }
   private size() {
@@ -73,8 +75,16 @@ export class RouteView {
 
   // Where the map is
   private k(z = this.cam.z) { return T * 2 ** z }
+  private fitted?: { w: number; h: number; i: Inset; c: Cam }
   private fitCam(): Cam {
-    const b = this.box, i = this.inset, w = Math.max(60, this.w - i.left - i.right), h = Math.max(60, this.h - i.top - i.bottom)
+    const { w, h, inset: i, fitted: f } = this; if (f && f.w === w && f.h === h && f.i === i) return f.c
+    let c = this.fitIn(i)
+    // If the buttons would sit on the route, go under them or beside them, whichever leaves it bigger.
+    if (i.corner) { const [cw, ch] = i.corner, k = this.k(c.z), p = this.t.p, x0 = (w / 2 - cw - 14) / k + c.x, y1 = (ch + 14 - h / 2) / k + c.y; for (let q = 0; q < p.length; q += 2) if (p[q] > x0 && p[q + 1] < y1) { const a = this.fitIn({ ...i, right: Math.max(i.right, cw + 20) }), b = this.fitIn({ ...i, top: Math.max(i.top, ch + 20) }); c = a.z > b.z ? a : b; break } }
+    this.fitted = { w, h, i, c }; return c
+  }
+  private fitIn(i: Inset): Cam {
+    const b = this.box, w = Math.max(60, this.w - i.left - i.right), h = Math.max(60, this.h - i.top - i.bottom)
     const z = Math.min(16.5, Math.log2(Math.min(w / Math.max(b[2] - b[0], 1e-9), h / Math.max(b[3] - b[1], 1e-9)) / T)), k = this.k(z)
     return { x: (b[0] + b[2]) / 2 - (i.left - i.right) / 2 / k, y: (b[1] + b[3]) / 2 - (i.top - i.bottom) / 2 / k, z }
   }
@@ -266,7 +276,7 @@ export class RouteView {
     ctx.strokeStyle = this.css.edge; ctx.lineWidth = lw + 2; ctx.stroke(line); ctx.strokeStyle = this.css.line; ctx.lineWidth = lw - (lw > 5 ? 0 : .4); ctx.stroke(line)
     this.marks = []; if (this.o.still) return
     // Arrowheads and kilometres sit at fixed places along the route, so they stay put while the map moves.
-    const mpp = this.mpw / k, step = mpp * 78, gap = 2 ** Math.ceil(Math.log2(step)), each = [1, 2, 5, 10, 20, 50].find(q => q * 1000 / mpp > 62) ?? 100
+    const mpp = this.mpw / k, step = mpp * 78, gap = 2 ** Math.ceil(Math.log2(step)), each = [1, 2, 5, 10, 20, 50].find(q => q * 1000 / mpp > (cam.z > 12.5 ? 62 : 90)) ?? 100
     const heads = new Path2D(), r = lw * .38
     for (let i = 0; i < seg.length; i += 6) {
       const ax = seg[i], ay = seg[i + 1], dx = seg[i + 2] - ax, dy = seg[i + 3] - ay, a = seg[i + 4], span = seg[i + 5] - a, l = Math.hypot(dx, dy)
@@ -283,23 +293,29 @@ export class RouteView {
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineJoin = 'round'
     const seen = this.pins.map(p => ({ p, at: this.xy(p.x, p.y) })).filter(({ at: [x, y] }) => x > -200 && x < w + 200 && y > -40 && y < h + 40), r = still ? (this.pins.length > 20 ? 2.6 : 4) : clamp(3.6 + (this.cam.z - 10) * .8, this.pins.length > 25 ? 3 : 4, 8.5)
     // Rings first, so no name lands on one that matters more.
-    for (const { p, at: [x, y] } of seen) { const q = p.rank < 0 ? r + 1.5 : r; if (p.rank < 0 || p.id === this.hot || this.cam.z > 12) taken.push([x - q, y - q, x + q, y + q]) }
+    const rings: Box[] = []
+    for (const { p, at: [x, y] } of seen) { const q = p.rank < 0 ? r + 1.5 : r; rings.push([x - q, y - q, x + q, y + q]); if (p.rank < 0 || p.id === this.hot || this.cam.z > 12) taken.push([x - q, y - q, x + q, y + q]) }
     for (const { p, at: [x, y] } of [...seen].reverse()) { const q = p.rank < 0 ? r + 1.5 : r; if (p.id === this.hot) { ctx.beginPath(); ctx.arc(x, y, q + 5, 0, 7); ctx.strokeStyle = this.css.focus; ctx.lineWidth = 3; ctx.stroke() } ctx.beginPath(); ctx.arc(x, y, q, 0, 7); ctx.fillStyle = this.css.page; ctx.fill(); ctx.strokeStyle = this.css.ink; ctx.lineWidth = Math.max(1.6, q * .42); ctx.stroke() }
+    const [cw, ch] = this.inset.corner ?? [0, 0], hidden = (b: Box) => (b[0] < 6 || b[2] > w - 6 ? 20 : 0) + (b[2] > w - cw && b[1] < ch ? 20 : 0)
     this.labels = []; const font = `600 ${size}px`, small = '500 13px'
     for (const { p, at: [x, y] } of seen.sort((a, b) => (a.p.id === this.hot ? -2 : a.p.rank) - (b.p.id === this.hot ? -2 : b.p.rank))) {
       const two = !still && p.end, g = r + (p.id === this.hot ? 13 : 7), tw = Math.max(p.w ||= this.width(p.name, font), two ? this.width(p.end, small) : 0), th = two ? 36 : 19
       const places: [number, number, number][] = [[x + g, y - th / 2, 0], [x - g - tw, y - th / 2, 1], [x - tw / 2, y - g - th, .5], [x - tw / 2, y + g, .5], [x + g * .6, y - g * .6 - th, 0], [x + g * .6, y + g * .6, 0], [x - g * .6 - tw, y - g * .6 - th, 1], [x - g * .6 - tw, y + g * .6, 1]]
       const boxOf = (q: [number, number, number]): Box => [q[0] - 3, q[1] - 1, q[0] + tw + 3, q[1] + th + 1], ok = places.filter(q => { const b = boxOf(q); return clear(b) && (p.rank >= 0 && !still || b[0] > 4 && b[2] < w - 4 && b[1] > 4 && b[3] < h - 4) })
       // The side with least of the route behind it reads best.
-      const best = p.id === this.hot || p.rank < 0 || ok.length ? (ok.length ? ok : p.rank < 0 && !still ? places : ok).map(q => ({ q, s: this.covers(boxOf(q)) })).sort((a, b) => a.s - b.s)[0]?.q : undefined
-      if (!best || still && p.rank >= 0) continue
+      const pick = p.id === this.hot || p.rank < 0 || ok.length ? (ok.length ? ok : p.rank < 0 && !still ? places : ok).map(q => ({ q, s: this.covers(boxOf(q)) + hidden(boxOf(q)) + 2 * rings.filter(o => hit(o, boxOf(q))).length })).sort((a, b) => a.s - b.s)[0] : undefined
+      // Zoomed out there is no room for every name, so only the ones that hide nothing.
+      if (!pick || p.rank >= 0 && p.id !== this.hot && (still || this.cam.z < 12.5 && pick.s > 3)) continue
+      const best = pick.q
       const b = boxOf(best); taken.push(b); this.labels.push({ id: p.id, box: b })
       const put = (text: string, f: string, yy: number, c: string) => { const lw = this.width(text, f); ctx.font = `${f} ${FONT}`; this.say(text, best[0] + (tw - lw) * best[2], yy, c, 5) }
       put(p.name, font, best[1] + 10, this.css.ink); if (two) put(p.end, small, best[1] + 27, this.css.muted)
     }
     for (const q of this.marks) {
-      const text = `${q.km} km`, tw = this.width(text, '600 12px') + 12, b: Box = [q.x - tw / 2, q.y - 10, q.x + tw / 2, q.y + 10]; if (b[2] < 0 || b[0] > w || b[3] < 0 || b[1] > h || !clear(b)) continue
-      taken.push(b); ctx.beginPath(); ctx.roundRect(b[0], b[1], tw, 20, 10); ctx.fillStyle = this.css.ink; ctx.fill(); ctx.strokeStyle = this.css.page; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = this.css.page; ctx.font = `600 12px ${FONT}`; ctx.fillText(text, b[0] + 6, q.y + .5)
+      if (q.x < -40 || q.x > w + 40 || q.y < -20 || q.y > h + 20) continue
+      // On the line if there is room, otherwise just beside it.
+      const text = `${q.km} km`, tw = this.width(text, '600 12px') + 12, side = tw / 2 + lw / 2 + 3, b = [[0, 0], [side, 0], [-side, 0], [0, 15 + lw / 2], [0, -15 - lw / 2]].map(([x, y]): Box => [q.x + x - tw / 2, q.y + y - 10, q.x + x + tw / 2, q.y + y + 10]).find((b, i) => clear(b) && (!i || b[0] > 4 && b[2] < w - 4) && !rings.some(o => hit(o, b))); if (!b) continue
+      taken.push(b); ctx.beginPath(); ctx.roundRect(b[0], b[1], tw, 20, 10); ctx.fillStyle = this.css.ink; ctx.fill(); ctx.strokeStyle = this.css.page; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = this.css.page; ctx.font = `600 12px ${FONT}`; ctx.fillText(text, b[0] + 6, b[1] + 10.5)
     }
     const s = this.streets; if (!s || still || this.cam.z < 14) return
     // Street names: the ones being run first and darkest, set beside the line rather than under it.

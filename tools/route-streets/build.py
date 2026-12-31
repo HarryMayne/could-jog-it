@@ -24,10 +24,10 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 ENDPOINT = 'https://overpass.private.coffee/api/interpreter'  # open to any project; overpass-api.de also works when it is up
 HEADERS = {'User-Agent': 'route-streets/1.0'}
-VERSION = 2
+VERSION = 3
 LIMIT = 300_000         # bytes, gzipped
 # Metres from the route: main roads, parks and water; streets; paths; and everything, down to drives and sidewalks.
-SHORT, LONG = (1500, 700, 420, 40), (900, 320, 200, 40)   # a run under SHORT_KM has room to spare, so it gets more of its surroundings
+SHORT, LONG = (1500, 700, 420, 40), (900, 320, 320, 40)   # a run under SHORT_KM has room to spare, so it gets more of its surroundings
 SHORT_KM = 10
 PIECE = 2500            # metres of route per request
 MAIN = {'motorway': 0, 'trunk': 0, 'primary': 0, 'secondary': 1, 'tertiary': 1}
@@ -68,7 +68,7 @@ def fetch(q, endpoint, refresh):
     path = cache / (hashlib.sha256(q.encode()).hexdigest()[:16] + '.json.gz')
     if path.exists() and not refresh:
         return json.loads(gzip.decompress(path.read_bytes()))
-    for wait in (20, 45, 90, 180, 0):
+    for wait in [15] * 30 + [60] * 10 + [0]:   # a busy server says so at once and asks for 15 s; it often has room soon after
         try:
             r = requests.post(endpoint, data={'data': q}, headers=HEADERS, timeout=180)
             why = f'HTTP {r.status_code}'
@@ -110,7 +110,7 @@ def parts(g, kind):
 def area(e):
     ring = lambda pts: [(p['lon'], p['lat']) for p in pts if p]
     if e['type'] == 'way':
-        c = ring(e['geometry'])
+        c = ring(e.get('geometry', []))
         return make_valid(Polygon(c)) if len(c) > 3 and c[0] == c[-1] else None
     side = {'outer': [], 'inner': []}
     for m in e.get('members', []):
@@ -145,11 +145,11 @@ def build(run_id, args):
     for (kind, _), e in found.items():
         t = e.get('tags', {}); hw = t.get('highway', ''); name = t.get('name', '')
         if hw:
-            c = [(p['lon'], p['lat']) for p in e['geometry'] if p]
+            c = [(p['lon'], p['lat']) for p in e.get('geometry', []) if p]
             if len(c) < 2: continue
             g = metres(LineString(c)); base = hw.removesuffix('_link')
             # Sidewalks, drives and car parks are clutter unless the route uses them.
-            small = t.get('footway') in ('sidewalk', 'crossing', 'traffic_island') or t.get('service') in ('parking_aisle', 'driveway', 'drive-through') or t.get('area') == 'yes' or t.get('indoor') == 'yes' or t.get('access') in ('private', 'no') and t.get('foot') not in ('yes', 'designated', 'permissive')
+            small = t.get('footway') in ('sidewalk', 'crossing', 'traffic_island') or t.get('service') in ('parking_aisle', 'driveway', 'drive-through') or t.get('area') == 'yes' or t.get('indoor') in ('yes', 'room', 'corridor') or (base in PATH and t.get('level', '0') != '0') or t.get('access') in ('private', 'no') and t.get('foot') not in ('yes', 'designated', 'permissive')
             if base in MAIN:
                 if t.get('tunnel') and g.length > 150: continue
                 cls, r = MAIN[base], WIDE
@@ -160,7 +160,9 @@ def build(run_id, args):
             if name and t.get('footway') == 'sidewalk': name = ''
             ways.setdefault((cls, name, r), []).append(g)
         elif t.get('waterway'):
-            g = metres(LineString([(p['lon'], p['lat']) for p in e['geometry'] if p]))
+            c = [(p['lon'], p['lat']) for p in e.get('geometry', []) if p]
+            if len(c) < 2: continue
+            g = metres(LineString(c))
             ways.setdefault((7 if t['waterway'] == 'stream' else 6, name, WIDE), []).append(g)
         else:
             g = area(e)
@@ -171,7 +173,7 @@ def build(run_id, args):
                 if p.area > (400 if water else 1500): areas.append((1 if water else 0, name, p))
 
     # The tidal Thames is mapped as coast: two banks, with the water on the right of each.
-    banks = [metres(LineString([(p['lon'], p['lat']) for p in e['geometry'] if p])) for e in fetch(f'[out:json][timeout:90];way["natural"="coastline"]{within(route, WIDE + 100)};out geom;', args.endpoint, args.refresh)['elements']]
+    banks = [metres(LineString([(p['lon'], p['lat']) for p in e.get('geometry', []) if p])) for e in fetch(f'[out:json][timeout:90];way["natural"="coastline"]{within(route, WIDE + 100)};out geom;', args.endpoint, args.refresh)['elements'] if len(e.get('geometry', [])) > 1]
     if banks:
         shore = unary_union(banks).intersection(zone[WIDE]); right = []
         for g in banks:
