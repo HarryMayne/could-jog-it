@@ -362,6 +362,11 @@ export class RouteView {
       // An end by the edge of the screen: above or below, moved in until it fits.
       if (p.rank < 0 && tw < w - 24) { const cx = clamp(x - tw / 2, 12, w - 12 - tw), side = x < w / 2 ? 0 : 1; places.push([cx, y - g - th, side], [cx, y + g, side]) }
       const boxOf = (q: [number, number, number]): Box => [q[0] - 3, q[1] - 1, q[0] + tw + 3, q[1] + th + 1], ok = places.filter(q => { const b = boxOf(q); return clear(b) && (p.rank >= 0 && !still || b[0] > 4 && b[2] < w - 4 && b[1] > 4 && b[3] < h - 4) })
+      // On a small picture every usual place of an end can lie over the route: then a little further along, or away.
+      if (still && p.rank < 0 && !ok.some(q => !this.covers(boxOf(q)))) for (const e of [0, 5, 10, 15]) for (let i = 0; i <= 8; i++) {
+        const f = i / 8, cx = x - tw * f, up = (f - .5) * 2 * (th / 2 + g), more: [number, number, number][] = [[cx, y - g - th - e, f], [cx, y + g + e, f], [x + g + e, y - th / 2 + up, 0], [x - g - tw - e, y - th / 2 + up, 1]]
+        const q = more.find(q => { const b = boxOf(q); return clear(b) && b[0] > 4 && b[2] < w - 4 && b[1] > 4 && b[3] < h - 4 && !this.covers(b) && !rings.some(o => hit(o, b)) }); if (q) { ok.push(q); break }
+      }
       // The side with least of the route behind it reads best.
       const pick = p.id === this.hot || p.rank < 0 || ok.length ? (ok.length ? ok : p.rank < 0 && !still ? places : ok).map(q => ({ q, s: this.covers(boxOf(q)) + hidden(boxOf(q)) + 2 * rings.filter(o => hit(o, boxOf(q))).length })).sort((a, b) => a.s - b.s)[0] : undefined
       // Zoomed out there is no room for every name, so only the ones that hide nothing.
