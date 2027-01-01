@@ -47,7 +47,7 @@ export function standing(world: World, run: Run, [a, b]: [number, number], on: s
   const did = world.log.entries.filter(e => e.runId === run.id).sort((x, y) => x.date.localeCompare(y.date)), ran = did.find((_, i) => { const s = doneSteps(...did.slice(0, i + 1)); for (let k = a; k < b; k++) if (!s.has(k)) return false; return true })
   if (ran) return { ran }
   const date = plannedDate(world, run.id); if (date) return { date }
-  const then = day && did.find(e => e.date === day); if (then) return { ran: then }     // some of it, that day
+  const then = day && did.find(e => e.date === day && e.done.some(([x, y]) => Math.min(x, y) < b && Math.max(x, y) > a)); if (then) return { ran: then }     // some of it, that day
   if (day) return day < now ? { missed: day } : {}
   // Part of the run may have been done on its day, with this part still to come.
   const last = on === null ? world.log.planned.filter(p => p.runId === run.id).map(p => p.date).sort().at(-1) : undefined

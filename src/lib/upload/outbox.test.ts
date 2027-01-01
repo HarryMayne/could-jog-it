@@ -206,3 +206,8 @@ test('a photo this phone could not store is mentioned', async () => {
   const db = withDB(); let p = await open(); p.mark(p.w, run, all); await p.sent(); const id = gh.log().entries[0].id; await put(db, id, { n: 3, lost: 1 }); p = await open(); await formSent(p, id)
   expect(gh.log().entries[0].photos).toHaveLength(2); expect(p.told[RUN]).toBe('1 photo was not kept on this phone. Add it again.')
 })
+test('GitHub asks for a rest: whoever waits for the run is told for how long, so a form can close and its photos go by themselves', async () => {
+  gh.before = () => new Response('{"message":"You have exceeded a secondary rate limit"}', { status: 403, headers: { 'retry-after': '1200' } })
+  const p = await open(); p.mark(p.w, run, all); await p.flush()
+  const e = await p.settle(RUN).then(() => null, (x: { wait?: number }) => x); expect(e!.wait).toBeGreaterThan(1000); expect(e!.wait).toBeLessThanOrEqual(1200)
+})

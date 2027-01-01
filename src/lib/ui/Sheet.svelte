@@ -1,6 +1,10 @@
 <script lang="ts" module>
   export interface Inset { top: number; right: number; bottom: number; left: number }
   export type Stop = 'peek' | 'half' | 'full'
+  /** The keyboard leaves no room for the sheet: a phone on its side, or Safari's Page Zoom. */
+  let tight = false
+  /** The page never scrolls itself. When it is tight, only Safari can bring up the line being typed, so it may. */
+  export const still = () => { if (scrollY && !tight) scrollTo(0, 0) }
 </script>
 <script lang="ts">
   // A panel beside the map on a wide screen; a draggable sheet over it on a phone.
@@ -56,10 +60,12 @@
   const low = $derived(shown.full - shown[stop] + keys + UNDER)
   async function clear() {
     const v = visualViewport, el = document.activeElement as HTMLElement | null
-    if (!v || !phone || !scroller) { keys = 0; return }
-    const typing = !!el && scroller.contains(el) && el.matches('textarea, input:not([type=file], [type=checkbox], [type=radio], [type=range])'), hidden = v.scale > 1.05 ? 0 : Math.round(innerHeight - v.height)
-    keys = typing && hidden > 120 ? hidden : 0
-    if (!keys) return
+    if (!v || !scroller) { keys = 0; return }
+    const typing = !!el && scroller.contains(el) && el.matches('textarea, input:not([type=file], [type=checkbox], [type=radio], [type=range])'), page = document.documentElement
+    // Page Zoom changes the scale as well, but only a pinch makes the view narrower than the page. innerHeight is wrong for a moment at the first keyboard after Safari opens.
+    const hidden = v.width < page.clientWidth * .95 ? 0 : Math.round(page.clientHeight - v.height), up = typing && hidden > 120
+    tight = up && v.height < 250; keys = up && phone && !tight ? hidden : 0
+    if (!keys) return still()
     stop = 'full'
     await tick()
     if (window.scrollY || v.offsetTop) window.scrollTo(0, 0)
@@ -70,7 +76,7 @@
   // The first keyboard after Safari opens is measured wrong, and put right without a word, so look again until it is seen.
   let looks: ReturnType<typeof setTimeout>[] = []
   const late = () => { if (!keys) clear() }, again = () => { looks.forEach(clearTimeout); looks = phone ? [350, 700, 1200].map(t => setTimeout(late, t)) : [] }
-  $effect(() => { const v = visualViewport; v?.addEventListener('resize', clear); v?.addEventListener('scroll', late); return () => { v?.removeEventListener('resize', clear); v?.removeEventListener('scroll', late); looks.forEach(clearTimeout) } })
+  $effect(() => { const v = visualViewport; v?.addEventListener('resize', clear); v?.addEventListener('scroll', late); return () => { v?.removeEventListener('resize', clear); v?.removeEventListener('scroll', late); looks.forEach(clearTimeout); tight = false } })
   // Tabbing to something below the fold brings the sheet up with it.
   function focus(e: FocusEvent) { clear(); again(); const t = e.target as HTMLElement; if (phone && stop !== 'full' && t.matches(':focus-visible') && t.getBoundingClientRect().bottom > innerHeight) stop = 'full' }
 </script>

@@ -44,6 +44,7 @@ test('a run already done does not ask, only for the stretch that was run', () =>
 test('a link to a day when some of it was run says so', () => {
   const a = did('2027-01-23', [[0, 5]])
   expect(standing(world([a]), vic, [0, end], '2027-01-23')).toEqual({ ran: a }); expect(standing(world([a], [plan('2027-02-06')]), vic, [0, end], '2027-01-23')).toEqual({ date: '2027-02-06' })
+  expect(standing(world([a]), vic, [6, 9], '2027-01-23')).toEqual({}); expect(standing(world([a]), vic, [5, 9], '2027-01-23')).toEqual({})     // none of theirs
 })
 test('a date that has passed does not ask; the log knows better than the link', () => {
   expect(standing(world([], [plan('2027-01-02')]), vic, [0, end], null)).toEqual({ missed: '2027-01-02' })

@@ -289,3 +289,7 @@ test('signal that never answers is given up after one go, and sent once later', 
   await expect(save(gh, entry('a', { note: 'one' }), null, progress)).rejects.toMatchObject({ kind: 'offline' }); expect(n).toBe(1)
   gh.before = undefined; await save(gh, entry('a', { note: 'one' }), null, progress); expect(gh.log().entries.filter((e: any) => e.id === 'a')).toHaveLength(1)
 })
+test('only the quick way to look is down: the long way still saves', async () => {
+  const gh = start(); gh.before = (_, p) => p === '/graphql' ? new Response('<html>Bad gateway</html>', { status: 502 }) : undefined
+  await plan(repoFor(gh), '2027-01-09'); expect(gh.log().planned).toHaveLength(1)
+})

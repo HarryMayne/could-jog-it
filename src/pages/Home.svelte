@@ -24,7 +24,7 @@
   import RunPanel from '../lib/ui/RunPanel.svelte'
   import RunsList from '../lib/ui/RunsList.svelte'
   import Top from '../lib/ui/Top.svelte'
-  import Sheet, { type Inset } from '../lib/ui/Sheet.svelte'
+  import Sheet, { still, type Inset } from '../lib/ui/Sheet.svelte'
   import StationPanel from '../lib/ui/StationPanel.svelte'
   let { world, page = '', id = '', query }: { world: World; page?: string; id?: string; query: URLSearchParams } = $props()
   const p = $derived(progress(world.net, world.log, world.routes))
@@ -85,7 +85,6 @@
   const closing = (e: MouseEvent) => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !(run || station)) return; if ((e.target as Element).closest('a')?.getAttribute('href') === back) { e.preventDefault(); leave(back) } }
   /** Choosing somebody can add a line further up. */
   const steadily = (e: MouseEvent) => { const el = (e.target as Element).closest('.people [aria-pressed]'); if (el) hold(el) }
-  const still = () => { if (scrollY) scrollTo(0, 0) }
   $effect(still)
   const esc = (e: KeyboardEvent) => { if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return; if (run || station) leave(back); else picked = null }
 </script>

@@ -170,8 +170,8 @@
   }
   /** Every photo grows a caption box, so what More was tapped for would be pushed away. */
   async function showMore() { more = true; await tick(); const el = box?.querySelector('.three'); if (el) { const s = el.closest('.scroll'), top = el.getBoundingClientRect().top; if (s) s.scrollTop += top - s.getBoundingClientRect().top - 90; else el.scrollIntoView({ block: 'center' }) } }
-  /** The bar with Save in it must not cover what is being typed. */
-  function clear(e: FocusEvent) { const el = e.currentTarget as HTMLElement; setTimeout(() => { const s = el.closest('.scroll'), bar = box?.querySelector('.end'); if (!s || !bar) return; const by = el.getBoundingClientRect().bottom + 10 - bar.getBoundingClientRect().top; if (by > 0) s.scrollTop += by }, 60) }
+  /** The bar with Save in it must not cover what is being typed. On a phone held sideways Safari then scrolls to the line, so move first. */
+  function clear(e: FocusEvent) { const el = e.currentTarget as HTMLElement; setTimeout(() => { const s = el.closest('.scroll'), bar = box?.querySelector('.end'); if (!s || !bar) return; const by = el.getBoundingClientRect().bottom + 10 - bar.getBoundingClientRect().top; if (by > 0) s.scrollTop += by }, document.documentElement.clientHeight < 400 ? 0 : 60) }
   function drop(p: Item) {
     f.photos = f.photos.filter(x => x !== p)
     if (p.key) { URL.revokeObjectURL(urls[p.key]); delete urls[p.key]; bytes.delete(p.key); if (!demo) store.dropPhoto(draftId, p.key).catch(() => {}) }

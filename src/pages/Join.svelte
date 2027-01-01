@@ -16,9 +16,9 @@
   import NoLog from '../lib/ui/NoLog.svelte'
   import Portrait from '../lib/ui/Portrait.svelte'
   import RoutePreview from '../lib/ui/RoutePreview.svelte'
-  import Sheet, { type Inset, type Stop } from '../lib/ui/Sheet.svelte'
+  import Sheet, { still, type Inset, type Stop } from '../lib/ui/Sheet.svelte'
   let { world, id, query }: { world: World; id: string; query: URLSearchParams } = $props()
-  const run = $derived(world.run.get(id)), invited = $derived([...new Set(query.getAll('name').map(cleanName).filter(Boolean))].slice(0, 12)), names = $derived(list(invited)), bit = $derived(run ? cleanStretch(run, query.get('from'), query.get('to')) : [0, 0] as [number, number])
+  const run = $derived(world.run.get(id)), invited = $derived(query.getAll('name').map(cleanName).filter((n, i, all) => n && !PEOPLE.some(p => sameName(p, n)) && all.findIndex(x => sameName(x, n)) === i).slice(0, 12)), names = $derived(list(invited)), bit = $derived(run ? cleanStretch(run, query.get('from'), query.get('to')) : [0, 0] as [number, number])
   const line = $derived(run && world.line.get(run.line)!)
   const is = $derived(run ? standing(world, run, bit, query.get('on'), logs.at === 'ready') : {}), ran = $derived('ran' in is ? is.ran : undefined), missed = $derived('missed' in is ? is.missed : undefined), date = $derived('date' in is ? is.date : undefined)
   // The log can come after the page. The date is the last line, and its place is kept, so nothing moves.
@@ -70,7 +70,7 @@
     await tick(); if (how && note) reveal(note)
   }
 </script>
-<svelte:window onscroll={() => { if (scrollY) scrollTo(0, 0) }} />
+<svelte:window onscroll={still} />
 <svelte:head><title>{run ? `Run a bit of the ${lineName(line!)}` : 'Invitation'} - {SITE.name}</title><meta name="robots" content="noindex" /></svelte:head>
 <div class="app"><DemoBar />
   <div class="stage" bind:clientHeight={stage}>

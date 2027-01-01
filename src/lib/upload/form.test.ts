@@ -66,3 +66,11 @@ test('files that could not be opened are named', () => {
   expect(unread([1, 2, 3, 4, 5].map(n => ({ name: `${n}.jpg`, hint: 'Try again.' })))).toBe('1.jpg, 2.jpg, 3.jpg and 2 more could not be opened. Try again.')
   expect(unread([{ name: 'x'.repeat(60) + '.heic' }]).length).toBeLessThan(60)
 })
+
+test('a photo taken off elsewhere is gone from a draft carried on, and new ones stay', () => {
+  const was = { ...base, photos: [{ src: 'photos/a/1.jpg', w: 4, h: 3 }, { src: 'photos/a/2.jpg', w: 4, h: 3 }] }, now = { ...was, photos: [was.photos[1]] }
+  const f = blank(was); f.photos = [...f.photos, { key: 'new', w: 4, h: 3, station: '', caption: '', auto: true, exif: {} } as never]
+  const r = rebase(f, was as never, now as never)
+  expect(r.form.photos.map(p => p.src ?? p.key)).toEqual(['photos/a/2.jpg', 'new'])
+  expect(r.base.photos.map(p => p.src)).toEqual(['photos/a/2.jpg'])
+})

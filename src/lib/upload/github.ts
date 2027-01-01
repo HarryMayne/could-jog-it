@@ -75,7 +75,8 @@ export class PhotoRepo {
       if (limited) throw new UploadError('GitHub needs a rest. Try again in 5 minutes.', 'other', 300)
       if (r.status === 401) throw new UploadError('The upload key has stopped working. Harry needs to make a new one.', 'token')
       if (r.status === 403 && path !== '/graphql') throw new UploadError('The upload key is not allowed to save. Harry needs to make a new one.', 'token')
-      if (r.status >= 500) throw new UploadError('GitHub is not answering. Try again soon.', 'offline')
+      // The quick way to look can be down by itself: then the long way is taken.
+      if (r.status >= 500 && path !== '/graphql') throw new UploadError('GitHub is not answering. Try again soon.', 'offline')
       console.warn('GitHub refused', method, path, r.status, said.slice(0, 120))
       throw new HttpError(r.status, 'GitHub would not save it. Try again.')
     }

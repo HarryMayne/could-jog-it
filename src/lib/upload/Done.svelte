@@ -88,7 +88,7 @@
   const which = (e: Entry) => editable.length < 2 ? '' : editable.filter(x => x.date === e.date).length > 1 ? ` part ${editable.indexOf(e) + 1}` : ` ${shortDay(e.date)}`
   onMount(() => { gate.warm(); const e = unsent ?? last?.id; if (editing && e) open(e); return () => { delete told[id] } })
 </script>
-{#snippet photos(e: Entry, quiet: boolean)}<label class={["btn", "pick", quiet && 'plain', busy && 'wait', busy && (working[id]?.what ?? pressed) === 'photos' && 'going']}><input class="sr" type="file" accept="image/*" multiple disabled={!!busy} onchange={x => pick(x, e.id)} />{label('photos', 'Add photos')}</label>{/snippet}
+{#snippet photos(e: Entry, quiet: boolean)}<label class={["btn", "pick", quiet && 'plain', busy && 'wait', busy && (working[id]?.what ?? pressed) === 'photos' && 'going']}><input type="file" accept="image/*" multiple disabled={!!busy} onchange={x => pick(x, e.id)} />{label('photos', 'Add photos')}</label>{/snippet}
 {#snippet edits(l: Entry[])}{#each l as e (e.id)}<button class="btn plain" disabled={!!busy} onclick={() => open(e.id)}>{label('edit', drafts[e.id] !== undefined ? 'Carry on' : 'Edit')}{which(e)}</button>{/each}{/snippet}
 <svelte:window onbeforeunload={e => { if (working[id] && working[id]!.text !== 'Loading') e.preventDefault() }} />
 <div class="mark" bind:this={box}>
@@ -164,5 +164,7 @@
   /* Something is being saved: the button breathes until it is. */
   .acts > .going { opacity: 1; animation: going .7s ease-in-out infinite alternate } @keyframes going { to { opacity: .4 } }
   @media (prefers-reduced-motion: reduce) { .acts > .going { animation: none; opacity: .6 } }
+  /* All over the button, so that photos can be dropped on it. */
+  .pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: inherit }
   .pick { position: relative; cursor: pointer } .pick:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px } .wait { opacity: .45; cursor: default }
 </style>

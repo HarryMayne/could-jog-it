@@ -55,7 +55,7 @@
   <div class="people">
     {#each hosts as f (f.name)}<span class="tile"><Portrait name={f.name} photo={f.photo} /><b>{f.name}</b></span>{/each}
     {#each picking ? all : names.map(face) as f (f.name)}{@const on = has(names, f.name)}
-      <button type="button" class={["tile", (!on || asks(f.name)) && "out"]} aria-pressed={picking ? on : undefined} {...asks(f.name) ? { 'aria-description': 'Not confirmed' } : {}} onclick={() => picking ? toggle(f.name) : add()}><span class="pic"><Portrait name={f.name} photo={f.photo} />{#if picking && on}<i class={{ going: saves && unsaved(key, f.name) && !failed[run.id] && !post.late }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" /></svg></i>{/if}</span><b>{f.name}</b></button>
+      <button type="button" class={["tile", (!on || asks(f.name)) && "out"]} aria-pressed={picking ? on : undefined} role={picking ? 'button' : undefined} {...asks(f.name) ? { 'aria-description': 'Not confirmed' } : {}} onclick={() => picking ? toggle(f.name) : add()}><span class="pic"><Portrait name={f.name} photo={f.photo} />{#if picking && on}<i class={{ going: saves && unsaved(key, f.name) && !failed[run.id] && !post.late }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" /></svg></i>{/if}</span><b>{f.name}</b></button>
     {/each}
     <button type="button" class="tile" bind:this={plus} aria-label={picking ? 'New member' : 'Add someone'} onclick={() => picking ? adding = true : add()}><Portrait name="+" /><b>{picking ? 'New' : 'Add'}</b></button>
   </div>

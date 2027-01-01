@@ -120,13 +120,15 @@ export function rebase(f: Form, base: Entry, now: Entry): { form: Form; base: En
     return p === undefined ? [] : [same(p, part(y)) ? y! : z!]
   })
   const at = (l: { src?: string }[], src?: string) => src ? l.findIndex(p => p.src === src) : -1
-  const photos = f.photos.map(p => {
+  // One taken off elsewhere since is gone here too. Out of the base as well, so that this never counts as taking it off.
+  const gone = (p: { src?: string }) => at(b.photos, p.src) >= 0 && at(t.photos, p.src) < 0
+  const photos = f.photos.filter(p => !gone(p)).map(p => {
     const x = b.photos[at(b.photos, p.src)], z = t.photos[at(t.photos, p.src)]
     return x && z ? { ...p, station: pick(x.station, p.station, z.station), caption: pick(x.caption, p.caption, z.caption, () => join(x.caption, p.caption, z.caption, ' ')) } : p
   })
   const form = { ...f, date: pick(b.date, f.date, t.date), km: pick(b.km, f.km, t.km), hours, mins, parts, guests, photos, note: pick(b.note, f.note, t.note, () => join(b.note, f.note, t.note, '\n\n')) }
   // Photos come and go when it is saved, so the form is still compared with the ones it was opened with.
-  return { form, clash, base: { ...now, photos: base.photos.map(p => now.photos[at(now.photos, p.src)] ?? p) } }
+  return { form, clash, base: { ...now, photos: base.photos.filter(p => !gone(p)).map(p => now.photos[at(now.photos, p.src)] ?? p) } }
 }
 
 /** Files that did not become photos. `other` ones never were. */
