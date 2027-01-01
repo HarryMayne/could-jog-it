@@ -382,8 +382,8 @@
 <trkpt lat="51.558717" lon="0.250384"><ele>24.8</ele></trkpt>
 <trkpt lat="51.558763" lon="0.250388"><ele>24.2</ele></trkpt>
 <trkpt lat="51.558882" lon="0.250405"><ele>23.0</ele></trkpt>
-<trkpt lat="51.558946" lon="0.250416"><ele>0.0</ele></trkpt>
-<trkpt lat="51.558943" lon="0.250480"><ele>0.0</ele></trkpt>
-<trkpt lat="51.559022" lon="0.250478"><ele>0.0</ele></trkpt>
-<trkpt lat="51.559022" lon="0.250491"><ele>0.0</ele></trkpt>
+<trkpt lat="51.558946" lon="0.250416"><ele>23.0</ele></trkpt>
+<trkpt lat="51.558943" lon="0.250480"><ele>23.0</ele></trkpt>
+<trkpt lat="51.559022" lon="0.250478"><ele>23.0</ele></trkpt>
+<trkpt lat="51.559022" lon="0.250491"><ele>23.0</ele></trkpt>
 </trkseg></trk></gpx>
