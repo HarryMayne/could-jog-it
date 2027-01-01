@@ -1,6 +1,6 @@
 <script lang="ts">
   // Home: the next run, with its route, who is coming and what you can do with it.
-  import type { World } from '../data'
+  import { geoOf, type World } from '../data'
   import type { Run } from '../types'
   import Done from '../upload/Done.svelte'
   import Coming from './Coming.svelte'
@@ -8,7 +8,7 @@
   import RoutePreview from './RoutePreview.svelte'
   let { world, run, done = false, fill = false }: { world: World; run: Run; done?: boolean; /** Nothing follows it, so beside the map it takes all the height there is. */ fill?: boolean } = $props()
   const line = $derived(world.line.get(run.line)!), date = $derived(plannedDate(world, run.id))
-  const geo = $derived(fetch(`geo/${run.id}.json`).then(r => r.ok ? r.json() : null).catch(() => null) as Promise<{ line: [number, number][] } | null>)
+  const geo = $derived(geoOf(run.id).catch(() => null))
   const entry = $derived(done ? world.log.entries.filter(e => e.runId === run.id).sort((a, b) => a.date.localeCompare(b.date)).at(-1) : undefined)
   // Beside the map, the route takes the height that is left, so the buttons are never cut off. While people are being picked the buttons are away, and it holds still.
   let card: HTMLElement, head: HTMLElement, foot: HTMLElement, room = $state(999)

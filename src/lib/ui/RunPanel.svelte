@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { World } from '../data'
+  import { geoOf, type World } from '../data'
   import type { Progress } from '../progress'
   import type { Run } from '../types'
   import { allDay, covered, duration, isWhole, lineName, lineStyle, list, longDate, n1, plannedDate, runKm, runName, shots, status, stName, stretch } from './helpers'
@@ -14,7 +14,7 @@
   const line = $derived(world.line.get(run.line)!), info = $derived(world.routes[run.id]), s = $derived(status(world, progress, run.id))
   const entries = $derived(world.log.entries.filter(e => e.runId === run.id).sort((a, b) => a.date.localeCompare(b.date)))
   const date = $derived(plannedDate(world, run.id)), next = $derived(date && s !== 'done' && !entries.some(e => e.date >= date) ? date : undefined)
-  const geo = $derived(fetch(`geo/${run.id}.json`).then(r => r.ok ? r.json() : null).catch(() => null) as Promise<{ line: [number, number][] } | null>)
+  const geo = $derived(geoOf(run.id).catch(() => null))
   const been = $derived(covered(run, entries)), pics = $derived(entries.flatMap(e => shots(run, e)))
   const place = (p: { at: number; loose: boolean }) => (p.loose ? 'Near ' : '') + stName(world, run.stations[Math.floor(p.at)])
   /** A number stays on the same line as its unit. */
@@ -49,7 +49,7 @@
   header { padding: 1rem 1.2rem 1.4rem 1.4rem; border-radius: 28px; background: var(--line); color: var(--on-line) }
   .ends { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; margin-left: -.35rem }
   h1 { margin: 1.4rem 0 .6rem; font-size: clamp(1.9rem, 8.4vw, 2.5rem); line-height: 1; letter-spacing: -.03em; font-weight: 680; overflow-wrap: break-word } h1:focus { outline: none }
-  header p { overflow-wrap: anywhere } header p + p { margin-top: .25rem } .note { white-space: pre-line; overflow-wrap: anywhere; margin-top: 1.2rem; font-size: 1.3rem; line-height: 1.25 } .mark { margin-top: .8rem } .do { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .5rem } .do > :global(.btn) { min-width: 0; padding-inline: .3rem } .do > :global(:only-child) { grid-column: 1 / -1 } .who { margin-top: 1.4rem }
+  header p { overflow-wrap: anywhere } header p + p { margin-top: .25rem } .note { white-space: pre-line; overflow-wrap: anywhere; margin-top: 1.2rem; font-size: 1.3rem; line-height: 1.25 } .mark { margin-top: .8rem } .do { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .5rem } .do > :global(.btn) { min-width: 0; padding-inline: .3rem } .do > :global(:only-child) { grid-column: 1 / -1 } .mark:has(:global(.came)) + .do { margin-top: 1.3rem } .who { margin-top: 1.4rem }
   ol { list-style: none; margin: 1.4rem 0 1.8rem; padding: 0 }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem .7rem } .grid span { display: block; margin-top: .4rem; line-height: 1.25 }
   .grid li:first-child:nth-last-child(odd) { grid-column: 1 / -1 } /* never one alone beside a gap */

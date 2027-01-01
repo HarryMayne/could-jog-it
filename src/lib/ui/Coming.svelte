@@ -64,7 +64,7 @@
   {:else if picking}
     <div class="acts">
       {#if !entry}<button type="button" class="btn" aria-live="polite" onclick={invite}>{said || 'Copy invite'}</button>{/if}
-      <button type="button" class={["btn", !entry && "plain"]} onclick={done}>{failed[run.id] ? 'Try again' : 'Done'}</button>
+      <button type="button" class={["btn", (!entry || start) && "plain"]} onclick={done}>{failed[run.id] ? 'Try again' : 'Done'}</button>
       {#if parts && !entry && run.stations.length > 2}
         {#if part}{#snippet stops(not: number)}{#each run.stations as id, i}<option value={i} disabled={i === not}>{stName(world, id)}</option>{/each}{/snippet}
           <div class="part"><select aria-label="Joins at" bind:value={from} onchange={() => said = ''}>{@render stops(to)}</select><select aria-label="Leaves at" bind:value={to} onchange={() => said = ''}>{@render stops(from)}</select></div>

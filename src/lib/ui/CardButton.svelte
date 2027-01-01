@@ -1,7 +1,7 @@
 <script lang="ts">
   // A button that brings up the run's card over the page, to copy or save.
   import { tick } from 'svelte'
-  import type { World } from '../data'
+  import { geoOf, type World } from '../data'
   import { CARD, drawCard, type CardData } from '../print/card'
   import { loadGround } from '../print/ground'
   import { fontsReady, loadPhoto, spread, type Pt } from '../print/shared'
@@ -24,7 +24,7 @@
     blob = undefined; url = ''; failed = false
     void (async () => {
       try {
-        const photos = spread(e?.photos ?? [], 4), [geo, got] = await Promise.all([fetch(`geo/${r.id}.json`).then(x => x.ok ? x.json() as Promise<{ km: number; line: Pt[] }> : undefined).catch(() => undefined), Promise.allSettled(photos.map(loadPhoto)), fontsReady()])
+        const photos = spread(e?.photos ?? [], 4), [geo, got] = await Promise.all([geoOf(r.id).then(g => g ?? undefined, () => undefined), Promise.allSettled(photos.map(loadPhoto)), fontsReady()])
         if (old) return
         const el = document.createElement('canvas')
         const data: CardData = { world, run: r, entry: e, geo: geo?.line, geoKm: geo?.km, images: got.flatMap(x => x.status === 'fulfilled' ? [x.value] : []), caption: photos.length === 1 ? photos[0].caption : undefined }, view = drawCard(el, data)

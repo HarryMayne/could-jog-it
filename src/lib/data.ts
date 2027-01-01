@@ -89,4 +89,12 @@ export async function newerLog(net: Network): Promise<Log | undefined> {
   return take(l) && JSON.stringify(l) !== was ? cleanLog(l, net) : undefined
 }
 /** Photo paths in the log are relative to the data repo, except in the demo. */
+export interface Geo { km: number; line: [number, number][] }
+const kept = new Map<string, Promise<Geo | null>>()
+/** A run's route, or null if it has none. Kept while the page is open: a phone forgets the file after ten minutes, and out on the run there may be no signal to ask again. */
+export function geoOf(id: string): Promise<Geo | null> {
+  let g = kept.get(id)
+  if (!g) { g = fetch(`geo/${id}.json`).then(r => { if (r.ok) return r.json(); if (r.status === 404) return null; throw new Error(String(r.status)) }); kept.set(id, g); g.catch(() => kept.delete(id)) }
+  return g
+}
 export const photoUrl = (src: string) => near.get(src) ?? (/^(data:image\/|demo\/)/.test(src) ? src : DATA_BASE + src)

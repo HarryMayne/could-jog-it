@@ -3,7 +3,7 @@
   import '../lib/ui/ui.css'
   import { onMount, untrack } from 'svelte'
   import { SITE } from '../lib/config'
-  import type { World } from '../lib/data'
+  import { geoOf, type World } from '../lib/data'
   import { came, leave } from '../lib/router.svelte'
   import type { LatLon } from '../lib/route/geo'
   import { RouteView, type Inset } from '../lib/route/engine'
@@ -23,7 +23,7 @@
 
   async function open(r: string) {
     geo = undefined; lost = false
-    try { const a = await fetch(`geo/${r}.json`); if (a.status === 404) { if (r === id) geo = null; return } if (!a.ok) throw new Error(String(a.status)); const g = await a.json(); if (r === id) geo = g.line?.length > 1 ? g : null } catch { if (r === id) lost = true }
+    try { const g = await geoOf(r); if (r === id) geo = g && g.line?.length > 1 ? g : null } catch { if (r === id) lost = true }
   }
   $effect(() => { if (run) open(run.id) })
   async function streets(v: RouteView) { noStreets = false; try { const s = await loadMain(); if (view === v) v.setStreets(s) } catch { if (view === v) noStreets = true } }
