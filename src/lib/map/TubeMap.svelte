@@ -15,7 +15,7 @@
   type Inset = { top: number; right: number; bottom: number; left: number }
   let { world, progress, view = $bindable('diagram'), selectedRun = null, selectedStation = null, planned = [], inset, interactive = true, animateRun = null, part = null, real = true, onrun, onstation }: {
     world: World; progress: Progress; view?: 'diagram' | 'geographic'; selectedRun?: string | null; selectedStation?: string | null; planned?: string[]
-    inset?: Inset; interactive?: boolean; animateRun?: string | null; part?: [number, number] | null; /** Whether the real map can be opened from here. */ real?: boolean; onrun?: (id: string) => void; onstation?: (id: string) => void
+    inset?: Inset; interactive?: boolean; animateRun?: string | null; part?: [number, number] | null; /** Whether the real map can be opened from here. An invite's cannot, and its progress is only that run lit up, so it is not read out. */ real?: boolean; onrun?: (id: string) => void; onstation?: (id: string) => void
   } = $props()
   let box: HTMLDivElement, canvas: HTMLCanvasElement
   let engine = $state.raw<MapEngine>(), failed = $state(false), atFit = $state(false)
@@ -53,7 +53,7 @@
 <!-- The canvas is a picture; the map is reachable by keyboard through the group (arrows, + and -) and the station list. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <div class="map" bind:this={box} class:interactive role={interactive ? 'group' : 'img'} tabindex={interactive ? 0 : undefined} onkeydown={key}
-  aria-label={`Map of the lines, ${view === 'diagram' ? 'drawn as a diagram' : 'drawn to scale'}. ${progress.stations.size} of ${progress.stationsTotal} stations run.${interactive ? ' Arrow keys move it, plus and minus zoom.' : ''}`}>
+  aria-label={`Map of the lines, ${view === 'diagram' ? 'drawn as a diagram' : 'drawn to scale'}.${real ? ` ${progress.stations.size} of ${progress.stationsTotal} stations run.` : ''}${interactive ? ' Arrow keys move it, plus and minus zoom.' : ''}`}>
   <canvas bind:this={canvas} aria-hidden="true"></canvas>
   {#if failed}<p class="failed">The map drawing did not load. Refresh to try again.</p>{/if}
   {#if interactive}

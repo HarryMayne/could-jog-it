@@ -91,5 +91,5 @@
   /* Always in reach, however many faces there are, but never over the heading and the first row: a sticky box stops its margin at the top of its section. On a phone held sideways it would cover half of them. */
   @media (min-height: 450px) { .acts { position: sticky; bottom: 0; z-index: 1; margin-block: -.6rem; padding-block: .6rem; background: var(--page); box-shadow: 0 0 0 1px var(--page) } @supports selector(:has(+ a)) { .people:has(+ .acts) { margin-bottom: -8rem } .people + .acts { margin-top: 7.4rem } } }
   .part { display: grid; grid-template-columns: 1fr 1fr; gap: 3px }
-  select { width: 100%; min-width: 0; min-height: 48px; padding: 0 1.1rem; border: 0; border-right: .8rem solid transparent; border-radius: 24px 6px 6px 24px; background: var(--soft); color: var(--ink); font-size: 1.0625rem; text-overflow: ellipsis } select + select { border-radius: 6px 24px 24px 6px }
+  select { width: 100%; min-width: 0; height: 48px; padding: 0 1.1rem; border: 0; border-right: .8rem solid transparent; border-radius: 24px 6px 6px 24px; background: var(--soft); color: var(--ink); font-size: 1.0625rem; text-overflow: ellipsis } select + select { border-radius: 6px 24px 24px 6px }
 </style>

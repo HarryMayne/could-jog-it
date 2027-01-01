@@ -169,7 +169,7 @@
   .pic { grid-row: 1 / 3; width: 64px; height: 64px; border-radius: 18px; overflow: hidden; background: var(--line) } .pic :global(img), .pic :global(.broken) { height: 64px; aspect-ratio: 1; border-radius: 0 }
   strong { align-self: end } strong:last-child { align-self: center; grid-row: 1 / 3 }
   input[type=email] { width: 100%; min-height: 52px; padding: 0 1.2rem; border: 0; border-radius: 26px; background: var(--soft); color: var(--ink); font-size: 1.0625rem } ::placeholder { color: var(--muted); opacity: 1 }
-  select { width: 100%; min-width: 0; min-height: 52px; padding-inline: .8rem; border-radius: 6px; border: 0; border-right: .8rem solid transparent; background: var(--soft); color: var(--ink); font-size: 1.0625rem; text-overflow: ellipsis }
+  select { width: 100%; min-width: 0; height: 52px; padding-inline: .8rem; border-radius: 6px; border: 0; border-right: .8rem solid transparent; background: var(--soft); color: var(--ink); font-size: 1.0625rem; text-overflow: ellipsis }
   /* One block: rounded outside, square inside. */
   .acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; border-radius: 26px; overflow: clip } .acts > * { min-height: 52px; padding-inline: .8rem; border-radius: 6px; white-space: nowrap } .acts > .full { grid-column: 1 / -1 }
   .acts > .which { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px; padding: 0 } .which .btn { min-height: 52px; border-radius: 6px }
