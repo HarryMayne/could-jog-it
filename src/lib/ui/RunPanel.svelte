@@ -30,13 +30,13 @@
     {#if next}<p>Planned for <b>{longDate(next)}</b></p>{:else if !entries.length}<!-- Room for its date, so marking it as done moves nothing. --><p aria-hidden="true">&nbsp;</p>{/if}
   </header>
   <div class="mark"><Done {world} {run} /></div>
-  {#await geo then g}{#if g}<div class="row do"><Gpx id={run.id} /></div>{/if}{/await}
+  {#await geo}<div class="row do" style="height:48px"></div>{:then g}{#if g}<div class="row do"><Gpx id={run.id} /></div>{/if}{/await}
   {#if s !== 'done'}<div class="who"><Coming {world} {run} start={inviting} parts /></div>{/if}
   {#if s !== 'done' && info?.warnings?.length}<ul>{#each info.warnings as w}<li>{w}</li>{/each}</ul>{/if}
   {#if s !== 'done'}{@render route()}{/if}
   {#each entries as e (e.id)}{#if e.note}<p class="note">{e.note}</p>{/if}{/each}
   {#if pics.length}
-    <ol class="grid">{#each pics as p, n}<li><Snap photo={p.photo} alt={place(p)} onopen={() => open = n} /><span><b>{place(p)}</b>{#if p.photo.caption}<br />{p.photo.caption}{/if}</span></li>{/each}</ol>
+    <ol class="grid">{#each pics as p, n}<li><Snap photo={p.photo} alt={place(p)} onopen={() => open = n} />{#if !p.loose || p.photo.caption}<span>{#if !p.loose}<b>{place(p)}</b>{#if p.photo.caption}<br />{/if}{/if}{p.photo.caption}</span>{/if}</li>{/each}</ol>
   {/if}
   {#if !pics.length || s !== 'done'}
     <ol class="stops">{#each run.stations as id, i}<li class:on={been.has(i) && been.has(i + 1)} class:been={been.has(i)}><a href="#/station/{id}">{stName(world, id)}</a></li>{/each}</ol>
@@ -52,6 +52,7 @@
   header p { overflow-wrap: anywhere } header p + p { margin-top: .25rem } .note { white-space: pre-line; overflow-wrap: anywhere; margin-top: 1.2rem; font-size: 1.3rem; line-height: 1.25 } .mark { margin-top: .8rem } .do { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .5rem } .do > :global(.btn) { min-width: 0; padding-inline: .3rem } .do > :global(:only-child) { grid-column: 1 / -1 } .who { margin-top: 1.4rem }
   ol { list-style: none; margin: 1.4rem 0 1.8rem; padding: 0 }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem .7rem } .grid span { display: block; margin-top: .4rem; line-height: 1.25 }
+  .grid li:first-child:nth-last-child(odd) { grid-column: 1 / -1 } /* never one alone beside a gap */
   .grid :global(img), .grid :global(.broken) { aspect-ratio: 1; border-radius: 22px }
   .stops li { position: relative; padding-left: 40px }
   .stops li::before { content: ''; position: absolute; left: 8px; top: 50%; height: 100%; width: 8px; background: var(--unrun); background: color-mix(in oklab, var(--line) 34%, var(--page)) } .stops .on::before { background: var(--line) } .stops li:last-child::before { display: none }

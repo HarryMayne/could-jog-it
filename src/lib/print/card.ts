@@ -69,7 +69,7 @@ export function drawCard(canvas: HTMLCanvasElement, d: CardData): View {
     if (n < 3 || tall >= w * 0.62) {
       const ph = Math.min(tall, w * (n === 1 ? 1.3 : 1.15)); cells = d.images.map((_, i) => ({ x: 0, y: i * (ph + GAP), w, h: ph }))
     } else { // no room to stack them: pairs, with an odd one across the top
-      w = 430; const half = (w - GAP) / 2, ph = Math.min((room - GAP) / 2, half * 1.5)
+      w = 430; const half = (w - GAP) / 2, ph = Math.min((room - GAP) / 2, half * 1.1)
       cells = n === 3 ? [{ x: 0, y: 0, w, h: ph }, { x: 0, y: ph + GAP, w: half, h: ph }, { x: half + GAP, y: ph + GAP, w: half, h: ph }]
         : d.images.map((_, i) => ({ x: (i % 2) * (half + GAP), y: Math.floor(i / 2) * (ph + GAP), w: half, h: ph }))
     }

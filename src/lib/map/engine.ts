@@ -116,7 +116,7 @@ export class MapEngine {
     this.river = buildRiver(sch)
     const span = (f: (q: Stop) => number[]): Box => { const p = this.stops.flatMap(f), x = p.filter((_, i) => i % 2 === 0), y = p.filter((_, i) => i % 2); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)] }
     this.bounds = { d: span(q => q.d), g: span(q => q.g) }
-    const hubs = this.stops.filter(q => world.station.get(q.id)!.lines.length > 2), middle = (f: (q: Stop) => number[]) => [0, 1].map(k => hubs.reduce((n, q) => n + f(q)[k], 0) / hubs.length); this.core = { d: middle(q => q.d), g: middle(q => q.g) }
+    const hubs = this.stops.filter(q => world.station.get(q.id)!.lines.length > 2), middle = (f: (q: Stop) => number[]) => [0, 1].map(k => hubs.reduce((n, q) => n + f(q)[k], 0) / hubs.length); this.core = { d: middle(q => q.d), g: middle(q => q.g) }; this.core.d[0] += 3; this.core.d[1] += 17     // a little south, so that Waterloo and the river are in sight on a phone
     this.t = s.view === 'diagram' ? 0 : 1; this.mo = new Morph(Warp.from(this.edges), this.t as View); if (s.animateRun) this.draw0 = performance.now() + 350
     this.theme(); this.listen(); this.resize(); document.fonts?.load(`500 12px ${FONT}`).then(() => { this.widths.clear(); this.shapes.clear(); this.tried.key = ''; this.names.clear(); this.choice = null; this.wake() })
   }
