@@ -122,7 +122,7 @@
         </g>
         <g fill={textOn(line.color)} text-anchor="middle" font-size={size}>
           <text x={s.x + s.w / 2} y={s.y + s.h - TAG / 2 - 5} font-weight="700">{line.name}</text>
-          <text x={s.x + s.w / 2} y={s.y + s.h - TAG / 2 + size * 0.95} font-weight="500">Run {s.run.order}</text>
+          <text x={s.x + s.w / 2} y={s.y + s.h - TAG / 2 + size * 0.95} font-weight="500">Run {prog.place.get(s.run.id)}</text>
         </g>
       {/each}
 

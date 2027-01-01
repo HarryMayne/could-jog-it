@@ -77,7 +77,7 @@
   }
   /** Closed by keyboard: on to the link that opened it, or its row in the list. */
   function refocus(was: string) {
-    const all = (q: string) => [...scroller?.querySelectorAll<HTMLElement>(q) ?? []], order = world.net.runs.find(r => address('run', r.id) === was)?.order
+    const all = (q: string) => [...scroller?.querySelectorAll<HTMLElement>(q) ?? []], order = p.place.get(world.net.runs.find(r => address('run', r.id) === was)?.id ?? '')
     const to = all(`a[href="${was}"]`)[0] ?? all('.item > button').find(b => order && b.querySelector('.key')?.textContent?.match(/\d+/)?.[0] === `${order}`) ?? all('h1')[0]
     to?.focus({ preventScroll: true })
   }

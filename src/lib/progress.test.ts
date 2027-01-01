@@ -33,3 +33,12 @@ test('a run done in parts, there and back over each other, counts once and is do
   expect(all.kmDone).toBeCloseTo((routes as any)[r.id].km, 6)
 })
 test('an entry with no stretch counts for nothing', () => { const p = progress(N, log(e('victoria-brixton-walthamstow-central', []))); expect([p.runsStarted.size, p.stations.size, p.kmDone]).toEqual([0, 0, 0]) })
+
+test('finished runs are numbered in the order they were finished, then the rest as planned', () => {
+  const by = [...N.runs].sort((a, b) => a.order - b.order), all = (i: number, date: string, done: [number, number][] = [[0, by[i].stations.length - 1]], id = date) => ({ ...e(by[i].id, done), id, date })
+  const at = (p: ReturnType<typeof progress>) => (i: number) => p.place.get(by[i].id)
+  expect(by.map((_, i) => at(progress(N, log()))(i))).toEqual(by.map(r => r.order))
+  // the first, then the seventh, then the third, which was begun before the seventh but ended after it
+  const last = by[2].stations.length - 1, n = at(progress(N, log(all(6, '2027-02-01'), all(0, '2027-01-02'), all(2, '2027-01-20', [[0, 1]], 'x'), all(2, '2027-02-09', [[1, last]], 'y'), all(4, '2027-01-05', [[0, 1]]))))
+  expect([0, 6, 2].map(n)).toEqual([1, 2, 3]); expect([1, 3, 4, 5, 7, 44].map(n)).toEqual([4, 5, 6, 7, 8, 45])
+})

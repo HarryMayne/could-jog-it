@@ -5,13 +5,15 @@
   import { CARD, drawCard, type CardData } from '../print/card'
   import { loadGround } from '../print/ground'
   import { fontsReady, loadPhoto, spread, type Pt } from '../print/shared'
+  import { progress } from '../progress'
   import type { Run } from '../types'
   import { cardEntry, runName } from './helpers'
   let { world, run }: { world: World; run: Run } = $props()
   let dlg = $state<HTMLDialogElement>(), open = $state(false), blob = $state.raw<Blob>(), url = $state(''), failed = $state(false), said = $state<{ copy?: string; save?: string }>({}), timer: ReturnType<typeof setTimeout> | undefined
   const phone = matchMedia('(pointer: coarse)').matches
   const entry = $derived(cardEntry(run, world.log.entries))
-  const label = $derived(`Card for run ${run.order}, ${runName(world, run)}`)
+  const no = $derived(progress(world.net, world.log).place.get(run.id))
+  const label = $derived(`Card for run ${no}, ${runName(world, run)}`)
 
   // Opening adds a history step, so Back closes the card and not the page.
   let leaving = false
@@ -47,7 +49,7 @@
   }
   /** Only a phone's own menu can put a picture in Photos. Some apps' browsers have no menu, but the picture can be held down. A computer gets a file. */
   async function save() {
-    const file = new File([blob!], `could-jog-it-run-${run.order}.png`, { type: 'image/png' })
+    const file = new File([blob!], `could-jog-it-run-${no}.png`, { type: 'image/png' })
     if (phone) {
       try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return } } catch (e) { if ((e as Error).name === 'AbortError') return }
       tell('save', 'Hold the picture to save it', 8000); return

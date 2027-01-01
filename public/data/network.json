@@ -6397,11 +6397,11 @@
   {
    "id": "waterloo-city-waterloo-bank",
    "line": "waterloo-city",
-   "from": "waterloo",
-   "to": "bank",
+   "from": "bank",
+   "to": "waterloo",
    "stations": [
-    "waterloo",
-    "bank"
+    "bank",
+    "waterloo"
    ],
    "straightKm": 2.0,
    "order": 1,

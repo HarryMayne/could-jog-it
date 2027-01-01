@@ -35,7 +35,7 @@ export function drawCard(canvas: HTMLCanvasElement, d: CardData): View {
   let y = 112
   const small = 40
   text(c, lineTitle(line), M, y, 600, small, fg)
-  text(c, `Run ${run.order} of ${world.net.runs.length}`, W - M, y, 600, small, fg, 'right')
+  text(c, `Run ${progress(world.net, world.log).place.get(run.id)} of ${world.net.runs.length}`, W - M, y, 600, small, fg, 'right')
   const l1 = name(a), l2 = `to ${name(b)}`
   let t = 124
   for (; t > 40; t -= 2) { face(c, 680, t); if (Math.max(c.measureText(l1).width, c.measureText(l2).width) <= W - 2 * M) break }

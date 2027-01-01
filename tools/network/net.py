@@ -114,6 +114,9 @@ for r in R:
     if RENAME.get(r['id'],r['id']) not in ORDER:
         r['stations'].reverse(); r['from'],r['to']=r['to'],r['from']; r['id']=f"{r['line']}-{r['from']}-{r['to']}"
     r['id']=RENAME.get(r['id'],r['id'])
+# Harry, 1 January 2027: the first run goes from Bank to Waterloo. Its id stays as it was.
+for r in R:
+    if r['id']=='waterloo-city-waterloo-bank' and r['from']=='waterloo': r['stations'].reverse(); r['from'],r['to']=r['to'],r['from']
 ids={r['id'] for r in R}
 assert ids==set(ORDER),(ids-set(ORDER),set(ORDER)-ids)
 for r in R:

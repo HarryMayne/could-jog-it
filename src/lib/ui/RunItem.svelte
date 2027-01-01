@@ -18,8 +18,8 @@
 </script>
 <div class="item" class:open class:done={s === 'done'} class:part={part > 0} style="{lineStyle(line)};--part:{part * 100}%">
   <button aria-expanded={open} onclick={e => ontoggle(e.currentTarget)}>
-    <b class="key"><span class="sr">Run </span>{run.order}</b>
-    <span class="title"><!-- Always there when open, so marking the run as done moves nothing. --><span class="fold" aria-hidden={!when}><span>{when || `Run ${run.order}`}</span></span><strong>{runName(world, run)}</strong><span class="sr">, {lineName(line)}{s === 'done' ? ', done' : s === 'part' ? ', part done' : ''}</span></span>
+    <b class="key"><span class="sr">Run </span>{progress.place.get(run.id)}</b>
+    <span class="title"><!-- Always there when open, so marking the run as done moves nothing. --><span class="fold" aria-hidden={!when}><span>{when || `Run ${progress.place.get(run.id)}`}</span></span><strong>{runName(world, run)}</strong><span class="sr">, {lineName(line)}{s === 'done' ? ', done' : s === 'part' ? ', part done' : ''}</span></span>
     <span class="km">{runKm(world, run)} km</span>
   </button>
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->

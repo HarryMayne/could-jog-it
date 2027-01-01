@@ -712,19 +712,19 @@
  },
  "waterloo-city-waterloo-bank": {
   "km": 5.7,
-  "ascent": 11,
-  "title": "South Bank there, City finish",
-  "blurb": "East along the South Bank with the river on your left the whole way, over Tower Bridge, then back past the Tower and through Leadenhall Market to Bank.",
+  "ascent": 3,
+  "title": "City start, South Bank finish",
+  "blurb": "Through Leadenhall Market and past the Tower, over Tower Bridge, then west along the South Bank to Waterloo with the river on your right the whole way.",
   "highlights": [
-   "South Bank",
-   "Bankside",
-   "Tower Bridge",
+   "Leadenhall Market",
    "Tower Wharf",
-   "Leadenhall Market"
+   "Tower Bridge",
+   "Bankside",
+   "South Bank"
   ],
   "warnings": [
-   "Tower Wharf is open from 07:00 to 19:00, and closes for some events. Check before going down the steps from Tower Bridge. The way round is Tower Bridge Approach, Tower Hill and Byward Street, 90 m longer.",
-   "There are steps at the Royal Festival Hall and at both ends of Tower Bridge.",
+   "Tower Wharf is open from 07:00 to 19:00, and closes for some events. Check before turning down to it. The way round is Byward Street, Tower Hill and Tower Bridge Approach, 90 m longer.",
+   "There are steps at both ends of Tower Bridge and at the Royal Festival Hall.",
    "If the pavement by Southwark Cathedral is blocked, use the other side."
   ]
  },

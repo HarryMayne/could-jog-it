@@ -1,6 +1,6 @@
 # Could Jog It
 
-Harry and Hal are running every London Tube, DLR, Overground and Elizabeth line, and taking a selfie at every station. That is 45 runs and 420 stations, from Waterloo to Bank (2 km) to Reading to Abbey Wood (79 km).
+Harry and Hal are running every London Tube, DLR, Overground and Elizabeth line, and taking a selfie at every station. That is 45 runs and 420 stations, from Bank to Waterloo (2 km) to Reading to Abbey Wood (79 km).
 
 **[See the map](https://harrymayne.github.io/could-jog-it/)**, or [see it with made-up runs filled in](https://harrymayne.github.io/could-jog-it/?demo).
 

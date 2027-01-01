@@ -25,7 +25,7 @@
   <header class="on-line">
     <div class="ends"><a class="btn plain" href={back}>Close</a><CardButton {world} {run} /></div>
     <h1 tabindex="-1">{runName(world, run)}</h1>
-    <p>{whole(`Run ${run.order}`)}, {lineName(line)}, {whole(`${runKm(world, run)} km`)}, {whole(`${run.stations.length} stations`)}</p>
+    <p>{whole(`Run ${progress.place.get(run.id)}`)}, {lineName(line)}, {whole(`${runKm(world, run)} km`)}, {whole(`${run.stations.length} stations`)}</p>
     {#each entries as e (e.id)}<p><b>{longDate(e.date)}</b>{e.km || e.minutes ? `, ${[e.km && whole(`${n1(e.km)} km`), e.minutes && `${e.km ? 'in ' : ''}${whole(duration(e.minutes))}`].filter(Boolean).join(' ')}` : ''}{#if e.done.length && !e.done.some(([a, b]) => isWhole(run, a, b))}, {list(e.done.map(([a, b]) => stretch(world, run, a, b)))}{/if}{#if e.guests.length}, with {list(e.guests.map(g => allDay(e, g) ? g.name : `${g.name} from ${stretch(world, run, g.from, g.to)}`))}{/if}</p>{/each}
     {#if next}<p>Planned for <b>{longDate(next)}</b></p>{:else if !entries.length}<!-- Room for its date, so marking it as done moves nothing. --><p aria-hidden="true">&nbsp;</p>{/if}
   </header>

@@ -7,7 +7,7 @@
   import Snap from './Snap.svelte'
   import Viewer from './Viewer.svelte'
   let { world, progress, station, back, picked = $bindable(null) }: { world: World; progress: Progress; station: Station; back: string; picked?: string | null } = $props()
-  const runs = $derived(world.net.runs.filter(r => r.stations.includes(station.id)).sort((a, b) => a.order - b.order))
+  const runs = $derived(world.net.runs.filter(r => r.stations.includes(station.id)).sort((a, b) => progress.place.get(a.id)! - progress.place.get(b.id)!))
   const entries = $derived(world.log.entries.filter(e => world.run.has(e.runId)).sort((a, b) => a.date.localeCompare(b.date)))
   const pics = $derived(entries.flatMap(e => shots(world.run.get(e.runId)!, e).filter(s => s.photo.station === station.id)))
   let open = $state<number | null>(null)
