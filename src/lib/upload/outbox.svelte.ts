@@ -43,8 +43,6 @@ function change(f: (l: Op[]) => Op[]) { ops = f(ops); if (!isDemo()) { const l =
 const add = (o: Op) => { change(l => [...l, o]); delete failed[o.run]; delete told[o.run]; if (lost) post.late = true; setTimeout(() => { if (ops.some(x => x.n === o.n)) post.late = true }, 4000) }
 const drop = (n: string) => { over(n); change(l => l.filter(o => o.n !== n)); if (idle()) post.late = false }
 const idle = () => !ops.length && !pending()
-/** Nothing is being written, sent or waiting to be, so the page could go without anybody noticing. */
-export const calm = () => idle() && !forms.size && !Object.values(working).some(Boolean)
 
 /** What to say about something that has been waiting for a while. */
 export const wording = () => post.unkept ? 'Keep this page open until it is sent.' : unheard() ? 'It will be sent when there is signal.' : 'Sending'

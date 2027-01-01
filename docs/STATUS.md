@@ -62,7 +62,8 @@ Questions:
 - With no signal, somebody new can be put on a run by name alone; it goes with the run, and they can be given a photo later. Known and left: the same selfie added from both phones after a reload is stored twice (remove it with its X).
 - Undo pressed while the upload key is still loading takes the mark back for good. Known and left, all rare: an invite to one part says it was run if another part was run that day; a yes not yet sent can count for a new date.
 - iPhone Safari: the keyboard no longer hides the Note and Save, held sideways or with Page Zoom well up (simulator only). The smallest iPhone has not been tried.
-- A page left open for five minutes or more gets the newest version when it is come back to, unless something on it is unsaved (`renew` in App.svelte).
+- A page left open keeps its version until it is refreshed. Reloading it by itself was tried for one evening and taken out: with patchy signal it ended in an error page, and it lost photos being chosen.
+- Known and left: a photo without a place, taken after the last one that has one, can be given the first station (change it in the form). Just after the run was turned round, a phone could show the old direction for ten minutes.
 - Harry, 1 January: the first run goes from Bank to Waterloo (its id is still `waterloo-city-waterloo-bank`). Finished runs come first and are numbered in the order they were finished, then the rest as planned (`place` in progress.ts); `order` is only the plan.
 - Decided on 1 January: phones will not make small copies of photos while uploading; it adds requests and waiting to every save. If walls feel slow once there are many photos, make the copies afterwards, in the photo repo, and let walls fall back to the full photo.
 - Looks after the first run, known and left: at 1440x900 with no next date and five photos the next run's buttons need a scroll; an old invite with three guests can leave one face on a second row.

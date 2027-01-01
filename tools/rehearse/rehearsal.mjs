@@ -296,13 +296,11 @@ scene('old-page', async () => { // one phone still has the site as it was before
   await b.go('#/'); await b.kill(); ok(/2 of 420/.test(await b.text()), 'and the old page still reads it all', await b.text())
 })
 
-scene('new-version', async () => { // a page left open while a newer version is published
+scene('new-version', async () => { // a page left open while a newer version is published is never reloaded under his hands: the signal may be gone, or the photo library open
   if (!OLD) return note('left out: no older build given')
-  const hub = fresh(['Dom']), a = await phone('left', hub, NOON, '#/run/' + RUN), same = () => a.page.evaluate(() => window.__same === 1), leave = async mins => { await a.page.evaluate(() => { window.__same = 1 }); await a.lock(); a.signal = true; await a.clock(a.t + mins * 60000); await a.unlock(); await a.settle(1500) }
-  await leave(20); ok(await same(), 'nothing new: the page stays as it is'); a.old = OLD
-  await leave(2); ok(await same(), 'away for two minutes: left alone')
-  await a.tap('Mark as done'); await a.quiet(); await a.tap('Edit'); await a.tap('More'); await a.page.getByLabel('Note').fill('Cold.'); await leave(20); ok(await same() && await a.page.getByLabel('Note').inputValue() === 'Cold.', 'with a form open it is left alone')
-  await a.tap('Save'); await a.saved(); await leave(20); ok(!await same() && /2 January 2027, with Dom/.test(await a.text()), 'otherwise it opens the new version on the same run', await a.text()); ok(entry(hub).length === 1 && entry(hub)[0].note === 'Cold.', 'and the run is there once', entry(hub))
+  const hub = fresh(['Dom']), a = await phone('left', hub, NOON, '#/run/' + RUN); await a.page.evaluate(() => { window.__same = 1 }); a.old = OLD
+  await a.lock(); a.signal = true; await a.clock(a.t + 20 * 60000); await a.unlock(); await a.settle(1500); ok(await a.page.evaluate(() => window.__same === 1), 'the page stays as it is')
+  await a.tap('Mark as done'); await a.quiet(); ok(entry(hub).length === 1, 'and still marks the run')
 })
 
 // The edit form, and what goes wrong behind it.
