@@ -1,7 +1,7 @@
 <script lang="ts" module>
   import type { Stop } from '../lib/ui/Sheet.svelte'
   // Kept here, not in the page: the big route map replaces the page, and Close brings it back.
-  type Spot = { top: number; picked: string | null; /** The member whose tile is open. */ person: string | null; trail: string[] }
+  type Spot = { top: number; picked: string | null; /** The member whose tile is open. */ person: string | null; trail: string[]; /** How many runs were marked then. */ marked: number }
   let trail = $state.raw<string[]>([]), view = $state<'diagram' | 'geographic'>('diagram'), left: Stop = 'half'
   // By address, for Close, and by step of the history, for Back: the same page can be in it twice.
   const spots = new Map<string, Spot>(), steps = new Map<string, Spot>()
@@ -36,7 +36,7 @@
   // Close goes back to wherever this was opened from, at the same place and with the same run open.
   const back = $derived(trail.at(-1) ?? '#/')
   let key: string | undefined, step: string | undefined, typed = false
-  const put = (top: number) => { const s = { top, picked, person, trail }; spots.set(key!, s); if (step) steps.set(step, s) }
+  const put = (top: number) => { const s = { top, picked, person, trail, marked: world.log.entries.length }; spots.set(key!, s); if (step) steps.set(step, s) }
   const keep = () => { if (key !== undefined) put(scroller?.scrollTop ?? 0) }
   // Settled before the new page is drawn, so a list comes back with its run already open.
   $effect.pre(() => {
@@ -46,6 +46,8 @@
       if (!deep(k)) trail = []
       if (was === undefined) return put(reopened?.top ?? 0)
       const closed = k === trail.at(-1) || deep(was) && !deep(k), spot = came.again && steps.get(step!) || (closed ? spots.get(k) : undefined)
+      // Home is a different page once a run is marked: its count and new selfies are at the top.
+      const top = spot && (k !== '#/' || spot.marked === world.log.entries.length) ? spot.top : 0
       typed = matchMedia('(hover: hover)').matches && !!document.activeElement?.matches(':focus-visible')
       // Hopping between runs, or between stations, on the map is one step. Coming round to a page again drops the loop.
       if (deep(k)) { const on = kind(was) === kind(k) ? trail : [...trail, was], i = on.indexOf(k); trail = i < 0 ? on : on.slice(0, i) }
@@ -54,9 +56,9 @@
       // Closing a run closes it in the list as well, so the map goes back to where it was.
       picked = spot?.picked && address('run', spot.picked) !== was ? spot.picked : null
       person = spot?.person ?? null
-      put(spot?.top ?? 0)
+      put(top)
       if (stop === 'peek') stop = 'half'
-      tick().then(() => { restore(spot?.top ?? 0); if (closed && typed) refocus(was); else if (deep(k)) scroller?.querySelector('h1')?.focus({ preventScroll: true }) })
+      tick().then(() => { restore(top); if (closed && typed) refocus(was); else if (deep(k)) scroller?.querySelector('h1')?.focus({ preventScroll: true }) })
     })
   })
   $effect(() => { if (reopened) untrack(() => restore(reopened.top)) })

@@ -101,7 +101,7 @@
       }
     } catch { keeps = false; blind = true }     // what is there is not to be written over unseen
     ready = true; top()
-    if (files.length) add([...files])
+    if (files.length) add([...files], f.photos.length > 0)
   })
   // Leaving with changes takes a second tap, until something else is touched.
   $effect(() => { $state.snapshot(f); untrack(() => sure = fromNew = false) })
@@ -125,7 +125,7 @@
   // Photos
   /** Goes up when the form is thrown away, so that photos still being read are dropped. */
   let round = 0
-  async function add(files: File[]) {
+  async function add(files: File[], /** Bring the first of them into sight, below photos already there. */ show = false) {
     if (reading || !files.length) return
     bad = []; again = ''; busy++; let twice = 0
     const mine = round, tell = onbusy, got: Item[] = [], had = new Set(f.photos.map(p => p.file)), same = new Set([...f.photos.flatMap(p => p.hash ?? []), ...sentHere(draftId)])
@@ -145,7 +145,7 @@
         if (mine !== round) { if (!demo) store.dropPhoto(draftId, key).catch(() => {}); break }
         const item: Item = { key, w: p.w, h: p.h, station: '', caption: '', auto: true, exif: p.exif, file: tag, hash }
         // Straight into the form, so a phone that gives up half way keeps the ones it has read.
-        got.push(item); f.photos.push(item); place(); keep(); if (!dead && f.photos.length === 1) top()
+        got.push(item); f.photos.push(item); place(); keep(); if (!dead && f.photos.length === 1) top(); else if (!dead && show && got.length === 1) tick().then(() => box?.querySelector('.photos > li:last-child')?.scrollIntoView({ block: 'center' }))
       } catch (x) { bad = [...bad, { name: file.name, hint: x instanceof Unread ? x.hint : say(x), other: x instanceof Unread && x.other }] }
     }
     if (mine !== round) { got.length = 0; bad = [] } else if (twice) again = !got.length || twice === files.length ? 'Already added.' : twice === 1 ? 'One was already added.' : `${twice} were already added.`
