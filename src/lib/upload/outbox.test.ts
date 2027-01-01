@@ -48,6 +48,10 @@ test('undo then mark again, all while the first is on its way', async () => {
   const p = await open(); p.mark(p.w, run, all); p.undo(p.w.log.entries[0]); expect(p.ids()).toEqual([]); p.mark(p.w, run, all); expect(p.ids()).toHaveLength(1)
   await p.sent(); expect(gh.log().entries).toHaveLength(1); expect(gh.log().planned).toEqual([])
 })
+test('taken back while the key is still loading: it is never sent', async () => {
+  const p = await open(); p.mark(p.w, run, all); const going = p.flush(); p.undo(p.w.log.entries[0]); await going; await p.flush()
+  expect(gh.log()).toMatchObject({ entries: [], planned: [{ date: '2027-01-02', guests: ['Dom'] }] }); expect(p.ids()).toEqual([]); expect(p.waiting(RUN)).toBe(false)
+})
 test('undo waits for signal too, and puts the date and the names back', async () => {
   let p = await open(); p.mark(p.w, run, all); await p.sent(); down = true; p.undo(p.w.log.entries[0]); expect(p.w.log.planned).toMatchObject([{ date: '2027-01-02', guests: ['Dom'] }])
   await p.flush(); const old = gh.log(); down = false; p = await open(old); expect(p.ids()).toEqual([]); await p.sent()

@@ -80,7 +80,9 @@
   async function pick(e: Event & { currentTarget: HTMLInputElement }, which: string) {
     const chosen = [...e.currentTarget.files ?? []]; e.currentTarget.value = ''
     if (!chosen.length || busy) return
-    pressed = 'photos'; delete trouble[id]; edit(editable.length > 1 ? await dayFor(chosen) ?? which : which, chosen)
+    pressed = 'photos'; delete trouble[id]
+    if (editable.length > 1) { working[id] = { what: 'photos', text: 'Loading' }; try { which = await dayFor(chosen) ?? which } finally { delete working[id] } }
+    edit(which, chosen)
   }
   const shortDay = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
   const which = (e: Entry) => editable.length < 2 ? '' : editable.filter(x => x.date === e.date).length > 1 ? ` part ${editable.indexOf(e) + 1}` : ` ${shortDay(e.date)}`

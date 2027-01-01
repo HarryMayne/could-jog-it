@@ -178,6 +178,7 @@ async function run() {
     if (gate.view !== 'open') { post.shut = gate.view; if (gate.view === 'off') { post.late = true; tick() } return }     // one bad answer can look like that
     post.shut = undefined
     if (gate.error || !gate.repo) return later()
+    if (o && !ops.some(x => x.n === o.n)) continue     // taken back while the key was loading
     try {
       if (o) {
         sending = o.n
