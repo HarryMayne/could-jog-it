@@ -134,3 +134,26 @@ test('tracks, stations and water follow one arc with fixed endpoints and pivot',
   expect(point(100, 0, 1)).toEqual([110, 20])
   for (const k of [0, .2, .5, .9, 1]) expect(point(0, 0, k)).toEqual([10, 20])
 })
+
+// Lines given their own lanes on the real map (BESIDE in tools/schematic/layout.mjs), by stretch of track
+const LANES = 'central elizabeth oxford-circus,central elizabeth tottenham-court-road,central elizabeth holborn,central elizabeth ealing-broadway,jubilee metropolitan wembley-park,metropolitan piccadilly rayners-lane,district mildmay gunnersbury,suffragette victoria blackhorse-road,piccadilly victoria finsbury-park,mildmay windrush canonbury,dlr elizabeth custom-house,bakerloo lioness queens-park'.split(',').map(s => s.split(' '))
+test('a lane leaves the busiest stations of the real map where they were', () => {
+  const still = ['paddington', 'baker-street', 'euston', 'euston-square', 'kings-cross-st-pancras', 'farringdon']
+  for (const c of Object.values(S.lines).flat()) for (const e of c) if (e.l) for (const v of e.l) { if (still.includes(e.a)) expect(v[0]).toBe(0); if (still.includes(e.b)) expect(v[v.length - 1]).toBe(0) }
+})
+test('on the real map lines with lanes do not hide each other for long', () => {
+  const w = .629, lines = new Map<string, { name: string; p: number[][] }[]>(), long: string[] = []   // a line's width in map units, the same at every zoom but the furthest and closest
+  for (const e of edges) { const p = Array.from({ length: e.n }, (_, i) => [e.g[i * 4] + e.g[i * 4 + 2] * w * 1.05, e.g[i * 4 + 1] + e.g[i * 4 + 3] * w * 1.05]); (lines.get(e.line) ?? lines.set(e.line, []).get(e.line)!).push({ name: `${e.a} to ${e.b}`, p }) }
+  const pieces = (l: { p: number[][] }[]) => l.flatMap(e => e.p.slice(1).map((b, i) => { const a = e.p[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return { a, d, x: (b[0] - a[0]) / d, y: (b[1] - a[1]) / d } }))
+  const all = [...lines].map(([id, l]) => [id, l, pieces(l)] as const)
+  for (const [id, l] of all) for (const [other, , there] of all) if (id < other) for (const e of l) {
+    if (!LANES.some(([a, b, at]) => a === id && b === other && e.name.split(' to ').includes(at))) continue
+    let hid = 0
+    for (const s of pieces([e])) for (let k = 0, m = Math.ceil(s.d / .1); k < m; k++) {
+      const t = (k + .5) * s.d / m, x = s.a[0] + s.x * t, y = s.a[1] + s.y * t
+      if (there.some(o => { const u = Math.max(0, Math.min(o.d, (x - o.a[0]) * o.x + (y - o.a[1]) * o.y)); return Math.abs(s.x * o.x + s.y * o.y) > .906 && Math.hypot(o.a[0] + o.x * u - x, o.a[1] + o.y * u - y) < w * .55 })) hid += s.d / m
+    }
+    if (hid * 200 > 320) long.push(`${id} and ${other}, ${e.name}: ${Math.round(hid * 200)} m`)
+  }
+  expect(long).toEqual([])
+}, 30_000)

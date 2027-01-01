@@ -110,3 +110,12 @@ export const RIVER = {
 
 /** On shared track but nothing to change to: a mark across the lines, as on any station with one line, instead of a ring. */
 export const PLAIN = 'great-portland-street barbican aldgate aldgate-east stepney-green bayswater high-street-kensington gloucester-road sloane-square st-jamess-park temple mansion-house royal-oak westbourne-park ladbroke-grove latimer-road shepherds-bush-market goldhawk-road plaistow upton-park east-ham bromley-by-bow ruislip ruislip-manor eastcote ickenham hillingdon south-kenton north-wembley wembley-central stonebridge-park harlesden kensal-green kenton willesden-green'.split(' ')
+
+/** Real map: where one line lay on another and the two now run side by side: the two lines, then the stations along the stretch. Only clean gains, none that makes a ring longer in the middle of town or bends a smooth line. */
+export const BESIDE = [
+  ['central', 'elizabeth', 'bond-street oxford-circus tottenham-court-road holborn'], ['central', 'elizabeth', 'ealing-broadway'], ['jubilee', 'metropolitan', 'wembley-park neasden'], ['metropolitan', 'piccadilly', 'rayners-lane eastcote'],
+  ['district', 'mildmay', 'gunnersbury kew-gardens'], ['suffragette', 'victoria', 'blackhorse-road'], ['piccadilly', 'victoria', 'finsbury-park arsenal'], ['mildmay', 'windrush', 'canonbury'],
+  ['dlr', 'elizabeth', 'custom-house'], ['bakerloo', 'lioness', 'queens-park'],
+].map(([a, b, at]) => ({ lines: [a, b], at: at.split(' ') }))
+/** Track within about 600 m of these stays just where it was. */
+export const STILL = ['paddington', 'baker-street', 'euston', 'euston-square', 'kings-cross-st-pancras', 'farringdon']

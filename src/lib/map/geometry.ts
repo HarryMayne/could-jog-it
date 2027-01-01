@@ -3,7 +3,7 @@ import type { Station } from '../types.ts'
 
 /** One piece of a chain between two stops. `p` is the octilinear centre line, x,y,slot triples: the slot applies from that vertex on.
  *  A slot is a sideways shift in line widths, right of travel positive, so shared track sits side by side. */
-export interface SchematicEdge { a: string; b: string; p: number[]; via?: string[]; g?: number[] }
+export interface SchematicEdge { a: string; b: string; p: number[]; via?: string[]; g?: number[]; /** On the real map, where the line would lie on another: how far it gives way sideways, evenly spaced along the edge. First in line widths, then in map units. */ l?: number[][] }
 export interface Schematic {
   stations: Record<string, { p: number[]; d: string; g: string; plain?: boolean }>   // p: x,y pairs (more than one means a capsule); d, g: label side in each view, then the index of the pair it hangs on if not the first ("ne1")
   lines: Record<string, SchematicEdge[][]>                          // line -> chains -> edges in order
@@ -75,6 +75,8 @@ function slotAt(steps: [number, number][], s: number, ease: number) {
   for (let i = 1; i < steps.length; i++) v += (steps[i][1] - steps[i - 1][1]) * smooth((s - steps[i][0]) / ease + .5)
   return v
 }
+/** A value given at even steps, at t from 0 to 1. */
+function along(v: number[] | undefined, t: number) { if (!v) return 0; if (t === 1) return v[v.length - 1]; const i = Math.min(v.length - 2, Math.floor(t * (v.length - 1))), u = t * (v.length - 1) - i, a = v[i], b = v[i + 1], m = (b - (v[i - 1] ?? 2 * a - b)) / 2, n = ((v[i + 2] ?? 2 * b - a) - a) / 2, d = b - a; return a + u * (m + u * (3 * d - 2 * m - n + u * (m + n - 2 * d))) }
 /** Centripetal Catmull-Rom through geographic positions. */
 function spline(p: P[], i: number, t: number): P {
   const p1 = p[i], p2 = p[i + 1], p0 = p[i - 1] ?? [2 * p1[0] - p2[0], 2 * p1[1] - p2[1]], p3 = p[i + 2] ?? [2 * p2[0] - p1[0], 2 * p2[1] - p1[1]]
@@ -125,8 +127,8 @@ export function buildEdges(sch: Schematic, station: Map<string, Station>): Edge[
       const gs = geoSlot.map((q, i): [number, number] => [i, q])
       all.forEach((t, i) => {
         d.set(at(round, s0 + t * L), i * 4)
-        const u = lerp(g0, g1, t), r = curve(u), gn = normal(curve, u, 0, geo.length - 1, .02), go = slotAt(gs, u, .3)
-        g.set([r[0], r[1], gn[0] * go, gn[1] * go], i * 4)
+        const u = lerp(g0, g1, t), r = curve(u), gn = normal(curve, u, 0, geo.length - 1, .02), go = slotAt(gs, u, .3) + along(e.l?.[0], t), by = along(e.l?.[1], t)
+        g.set([r[0] + gn[0] * by, r[1] + gn[1] * by, gn[0] * go, gn[1] * go], i * 4)
       })
       out.push({ line, a: e.a, b: e.b, n, d, g })
     })
