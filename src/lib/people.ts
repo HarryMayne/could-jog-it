@@ -58,5 +58,5 @@ export function invitation(world: World, run: Run, names: string[], from = 0, to
   const a = Math.min(from, to), b = Math.max(from, to), q = new URLSearchParams(names.map(n => ['name', n]))
   if (!isWhole(run, a, b)) { q.set('from', String(a)); q.set('to', String(b)) }
   const date = plannedDate(world, run.id); if (date || world.log.planned.some(p => p.runId === run.id)) q.set('on', date ?? '')
-  return { title: 'Could Jog It', text: `${names.length ? list(names) + ', come' : 'Come'} and run ${stretch(world, run, a, b)} with us.`, url: `${location.origin}${location.pathname}${location.search}#/join/${encodeURIComponent(run.id)}${q.size ? '?' + q : ''}` }
+  return { title: 'TFUltra', text: `${names.length ? list(names) + ', come' : 'Come'} and run ${stretch(world, run, a, b)} with us.`, url: `${location.origin}${location.pathname}${location.search}#/join/${encodeURIComponent(run.id)}${q.size ? '?' + q : ''}` }
 }

@@ -1,4 +1,4 @@
-# Could Jog It: all coding agents
+# TFUltra: all coding agents
 
 Read CLAUDE.md for the established product, design and privacy rules. Read docs/STATUS.md for current priorities, then agents/README.md before starting work. These instructions apply to Codex, Claude, Gemini and their subagents.
 

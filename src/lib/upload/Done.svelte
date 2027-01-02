@@ -110,7 +110,7 @@
           {:else if last}<button class="btn plain" disabled={!!busy} onclick={() => open(last.id)}>{label('edit', 'Edit')}</button>{/if}
           {#if unsent}<button class="btn plain" disabled={!!busy} onclick={() => open(unsent)}>{busy || 'Carry on'}</button>
           {:else if done && (fresh ?? last)}{@render photos((fresh ?? last)!, true)}
-          {:else if gpx}<a class="btn plain" href="gpx/{id}.gpx" download="could-jog-it-{id}.gpx">Download GPX</a>{/if}
+          {:else if gpx}<a class="btn plain" href="gpx/{id}.gpx" download="tfultra-{id}.gpx">Download GPX</a>{/if}
           {#if card}<CardButton {world} {run} />{/if}
         {:else}
           {#if unsent}<button class="btn" disabled={!!busy} onclick={() => open(unsent)}>{busy || 'Carry on'}</button>

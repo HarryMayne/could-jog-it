@@ -28,7 +28,7 @@
 - `node tools/random-use.mjs` taps around at random and reports jumps and errors. Run it before a big release.
 - `tools/rehearse/rehearse.sh` plays the first run on four phones with a pretend GitHub, in about ten minutes. Run it after any change in `src/lib/upload/`.
 - Tests must block `api.github.com` or use `?demo`: tapping a face saves.
-- Commits to the photo store always carry "Could Jog It" and an `.invalid` address. GitHub's own commit call would use Harry's email, so it is not used.
+- Commits to the photo store always carry "TFUltra" and an `.invalid` address. GitHub's own commit call would use Harry's email, so it is not used.
 
 ## Not finished
 - iPhone Safari was checked in the simulator only: marks, ticks, photos from the library, Runs. The camera was not.

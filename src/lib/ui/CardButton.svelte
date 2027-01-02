@@ -49,7 +49,7 @@
   }
   /** Only a phone's own menu can put a picture in Photos. Some apps' browsers have no menu, but the picture can be held down. A computer gets a file. */
   async function save() {
-    const file = new File([blob!], `could-jog-it-run-${no}.png`, { type: 'image/png' })
+    const file = new File([blob!], `tfultra-run-${no}.png`, { type: 'image/png' })
     if (phone) {
       try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return } } catch (e) { if ((e as Error).name === 'AbortError') return }
       tell('save', 'Hold the picture to save it', 8000); return

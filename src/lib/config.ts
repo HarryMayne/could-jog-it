@@ -1,6 +1,6 @@
 // The one place names and repos live.
 export const SITE = {
-  name: 'Could Jog It',
+  name: 'TFUltra',
   owner: 'HarryMayne', repo: 'could-jog-it', dataRepo: 'could-jog-it-photos',
 }
 /** Photos and log.json live in their own repo, so uploads never touch the code. */

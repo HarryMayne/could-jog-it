@@ -50,7 +50,7 @@
     busy = true; said = 'Drawing the image. This can take a few seconds.'
     try {
       const { blob, width } = await posterPng(svg), a = document.createElement('a')
-      a.href = URL.createObjectURL(blob); a.download = `could-jog-it-poster${blank ? '-blank' : ''}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000)
+      a.href = URL.createObjectURL(blob); a.download = `tfultra-poster${blank ? '-blank' : ''}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000)
       said = `Image saved, ${width.toLocaleString('en-GB')} pixels wide`
     } catch (e) { console.error(e); said = 'The image could not be made here. Print to PDF instead.' }
     busy = false
@@ -58,7 +58,7 @@
 </script>
 
 <svelte:head>
-  <title>Poster, Could Jog It</title>
+  <title>Poster, TFUltra</title>
   {@html `<style>@page { size: ${PAPERS[paper].w}mm ${PAPERS[paper].h}mm; margin: 0 } @media print { html, body { margin: 0 !important; background: #fff !important } .poster { width: ${PAPERS[paper].w}mm !important; height: ${PAPERS[paper].h - 0.5}mm !important } }</style>`}
 </svelte:head>
 

@@ -10,8 +10,8 @@
     <!-- What a shared link shows. Everything after # stays in the browser, so every link shows the same. -->
     <meta name="description" content="Harry and Hal are running every Tube, DLR, Overground and Elizabeth line station." />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Could Jog It" />
-    <meta property="og:title" content="Could Jog It" />
+    <meta property="og:site_name" content="TFUltra" />
+    <meta property="og:title" content="TFUltra" />
     <meta property="og:description" content="Harry and Hal are running every Tube, DLR, Overground and Elizabeth line station." />
     <meta property="og:image" content="https://harrymayne.github.io/could-jog-it/preview.png" />
     <meta property="og:image:type" content="image/png" />
@@ -25,13 +25,13 @@
     <link rel="preload" href="./data/routes.json" as="fetch" crossorigin />
     <link rel="preload" href="./data/schematic.json" as="fetch" crossorigin />
     <link rel="preload" href="https://raw.githubusercontent.com/HarryMayne/could-jog-it-photos/main/log.json" as="fetch" crossorigin />
-    <title>Could Jog It</title>
+    <title>TFUltra</title>
   </head>
   <body>
     <div id="app"></div>
     <script>
       // Browsers from before 2022 cannot draw the page, so they get a sentence and nothing else runs.
-      if (![].at || !window.CSS || !CSS.supports('height', '100dvh')) document.body.innerHTML = '<p class="boot">Could Jog It needs a newer browser than this one.</p>'
+      if (![].at || !window.CSS || !CSS.supports('height', '100dvh')) document.body.innerHTML = '<p class="boot">TFUltra needs a newer browser than this one.</p>'
       // Two things iOS 15 does not have.
       if (window.AbortSignal && !AbortSignal.timeout) AbortSignal.timeout = function (ms) { var c = new AbortController(); setTimeout(function () { c.abort() }, ms); return c.signal }
       ;[window.CanvasRenderingContext2D, window.Path2D].forEach(function (C) {

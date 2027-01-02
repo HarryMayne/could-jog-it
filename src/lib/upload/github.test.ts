@@ -220,7 +220,7 @@ test('deleting a run with photos still takes its photos', async () => {
   const gh = start(), r = repoFor(gh); await save(gh, entry('a', { photos: [photo('1')] })); await r.warm(); await r.commit({ message: 'm', plan: x => removeEntry(x, 'a') }); expect(Object.keys(gh.files())).toEqual(['log.json'])
 })
 test('no commit ever carries anybody’s own name or email', async () => {
-  const US = 'Could Jog It <uploads@could-jog-it.invalid>', all: FakeGitHub[] = []
+  const US = 'TFUltra <uploads@could-jog-it.invalid>', all: FakeGitHub[] = []
   for (const noGraph of [false, true]) for (const gh of [start(null), start()]) {
     const theirs = gh.commits.size, r = repoFor(gh); gh.noGraph = noGraph; all.push(gh)
     await face(r, 'Sam'); await plan(r, '2027-01-09'); await saveEntry(r, { entry: entry('a', { photos: [photo('1'), photo('2'), photo('3')] }), base: null, runs, progress: { blobs: {} }, message: 'm', bytes: k => new TextEncoder().encode(k) })
