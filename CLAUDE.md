@@ -32,10 +32,10 @@ Vite, Svelte 5 (runes), TypeScript, plain CSS. Hash routes, static build, GitHub
 The real log and photos live in a second repo, `could-jog-it-photos` (`log.json`, `photos/<entry-id>/*.jpg`), read over raw.githubusercontent.com, so uploads need no redeploy and never touch code.
 
 ## Design
-The map is the site. Beside it, one fixed sidebar with three tabs that never move. Home: one statement ("48 of 420 stations"), one card for the next run, then a wall of every selfie. While the next run has no date, the newest run's selfies sit above the card. Runs: every run in order, opening in place. Members: the board of people, called guests in the code. The map goes to an open run and comes back when it closes; scrolling the sidebar never moves it.
+The map is the site. Beside it, one fixed sidebar with three tabs that never move. Home: one statement ("48 of 420 stations"), a strip with one piece for each run, one card for the next run, then a wall of every selfie. While the next run has no date, the newest run's selfies sit above the card. Runs: every run in order, opening in place. Members: the board of people, called guests in the code. The map goes to an open run and comes back when it closes; scrolling the sidebar never moves it.
 - Tokens are in `src/app.css`. Use them; add no new colours except line colours, which mean only that line. `lineStyle` and `textOn` pick white or ink for text on a line colour.
 - Google Sans (`src/fonts`, a subset with its licence) for everything. Hierarchy comes from size and weight.
-- Unrun track is the line's colour at 34%. Full colour is earned by running it.
+- Unrun track is the line's colour at 26%, with faded stations and names. Run track is wider, in full colour with a dark edge: what is done must be clear at a glance.
 - No boxes in boxes. A card holds text and buttons directly: never a panel, tray or framed form inside another card.
 - One plain statement per screen. No taglines, subtitles, captions that explain the page, grey asides, quotes or slogans.
 - No all-caps labels, middle dots, arrows, emoji, borders, gradients or shadows on the page itself. Pill buttons, one primary, symmetric: equal widths in pairs or full width. The primary keeps its place and size when a press changes the state. Joined blocks read as one rectangle: rounded outside, square inside, 3px gaps, and still so when one is open.

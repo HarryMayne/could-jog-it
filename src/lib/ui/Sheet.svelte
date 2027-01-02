@@ -12,7 +12,7 @@
   let { children, top, stop = $bindable('half'), inset = $bindable(), scroller = $bindable(), label }: { children: Snippet; top?: Snippet; stop?: Stop; inset?: Inset; scroller?: HTMLElement; label: string } = $props()
   let vw = $state(innerWidth), vh = $state(innerHeight), sheet: HTMLElement,  dragY = $state<number | null>(null)
   const phone = $derived(vw < 760)
-  const PEEK = 186, UNDER = 120 // the same as --under in app.css
+  const PEEK = 200, UNDER = 120 // the same as --under in app.css
   // The stage, not the window: the demo bar takes some of the height.
   $effect(() => { const el = sheet.parentElement!, ro = new ResizeObserver(() => { vh = el.clientHeight }); ro.observe(el); return () => ro.disconnect() })
   const shown = $derived<Record<Stop, number>>({ peek: PEEK, half: Math.round(vh * .6), full: vh - 70 })

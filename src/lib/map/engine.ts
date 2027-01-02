@@ -32,7 +32,7 @@ interface Spot { /** Looked for all round the mark, when no usual place would do
 interface Name { q: Stop; side: string; solved: boolean; on: boolean; wanted: boolean; alpha: number; /** Its letters lie on track, which gives way to them. */ clear: boolean; /** How far it has given way, 0 to 1. */ halo: number; zoom: number; ds: number; dg: number; /** What is left of a slide to a new place, in px. */ dx: number; dy: number; lean: number; /** Between the two drawings: shown in the one being left, and its size and gap in that one (a) and in the one ahead (b). */ from: boolean; a?: number[]; b?: number[] }
 
 /** A name ready to draw. */
-interface Text { alpha: number; size: number; f: Shape; v: number[]; still: boolean; halo: number; lean: number }
+interface Text { /** Its station is still to be run to. */ todo: boolean; alpha: number; size: number; f: Shape; v: number[]; still: boolean; halo: number; lean: number }
 
 /** Real London, already projected to map units. Widths are in map units too. */
 interface Backdrop { park: Path2D; water: Path2D; boundary: Path2D; rivers: { w: number; p: Path2D }[]; soft: Soft[] }
@@ -54,10 +54,12 @@ const TRACK = .74, PITCH = 1.05, TEXT = 1.12
 const BAR = .62
 // How far the marker on an open station reaches past its circle, in px.
 const MARK = 5
+/** How much wider track is once it has been run. */
+const DONE = 1.3
 const FONT = '"Google Sans", system-ui, sans-serif'
 const LOOK = {
-  light: { text: '#1b2350', ring: '#16181d', park: '#e2f1dd', edge: '#dcdfe5', faint: .34 },
-  dark: { text: '#e9ecf4', ring: '#f3f4f6', park: '#1c2b22', edge: '#2c3039', faint: .42 },
+  light: { text: '#1b2350', ring: '#16181d', park: '#e2f1dd', edge: '#dcdfe5', faint: .26 },
+  dark: { text: '#e9ecf4', ring: '#f3f4f6', park: '#1c2b22', edge: '#2c3039', faint: .36 },
 }
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 /** The width of a line, from the zoom of each drawing and how far towards the real map it is. */
@@ -375,7 +377,9 @@ export class MapEngine {
     this.tint.set(line, c); return c
   }
   /** Track nobody has run: the line's own colour, faded into the page. The Liberty line uses the plain grey, and the Northern line's black is fainter than the rest, between the Jubilee line's grey faded and in full. */
-  private faded(line: string) { return line === 'liberty' ? this.css.unrun : line === 'northern' ? blend(this.css.northern, this.css.page, this.dark ? .36 : .25) : blend(this.color(line), this.css.page, this.look.faint) }
+  private faded(line: string) { return line === 'liberty' ? this.css.unrun : line === 'northern' ? blend(this.css.northern, this.css.page, this.dark ? .3 : .19) : blend(this.color(line), this.css.page, this.look.faint) }
+  /** The edge of track that has been run. */
+  private edged(line: string) { return blend(this.color(line), this.look.ring, this.dark ? .5 : .52) }
   private get look() { return LOOK[this.dark ? 'dark' : 'light'] }
   private resize() {
     const w = this.box.clientWidth, h = this.box.clientHeight; if (!w || !h) return
@@ -451,7 +455,9 @@ export class MapEngine {
     const lines = this.world.net.lines, groups = lines.map(l => ({ l, off: [] as MapEdge[], on: [] as MapEdge[] })), at = new Map(groups.map(q => [q.l.id, q])), back = (c: string, keep: number) => sel ? blend(c, this.css.page, keep) : c
     for (const e of this.edges) if (e.w && !strong.has(e)) { const q = at.get(e.line)!; (s.progress.edges.get(e.line)?.has(e.key) && e.run !== animating ? q.on : q.off).push(e) }
     for (const q of groups) stroke(q.off, back(this.faded(q.l.id), .72), W, q.l.mode !== 'tube')
-    for (const q of groups) stroke(q.on, back(this.color(q.l.id), .6), W, q.l.mode !== 'tube')
+    // Run: wider, in full colour and with a dark edge, as the palest lines hardly differ from a faded one without it.
+    for (const q of groups) if (q.on.length) { path(q.on); ctx.strokeStyle = back(this.edged(q.l.id), .6); ctx.lineWidth = W * DONE + 2.4; ctx.stroke() }
+    for (const q of groups) stroke(q.on, back(this.color(q.l.id), .6), W * DONE, q.l.mode !== 'tube')
     for (const id of plan) if (id !== sel) { // dashed outline in the line's colour, open in the middle
       const es = (this.byRun.get(id) ?? []).map(q => q.e).filter(e => e.w && !s.progress.edges.get(e.line)?.has(e.key)); if (!es.length) continue
       const c = this.color(es[0].line); path(es); ctx.lineCap = 'butt'; ctx.setLineDash([W * 1.5, W * .9]); ctx.strokeStyle = sel ? blend(c, this.css.page, .3) : c; ctx.lineWidth = W * 1.35; ctx.stroke(); ctx.setLineDash([]); ctx.strokeStyle = this.css.page; ctx.lineWidth = W * .6; ctx.stroke(); ctx.lineCap = 'round'
@@ -507,7 +513,7 @@ export class MapEngine {
     const { ring: ink } = this.look, page = this.css.page, soft = blend(ink, page, .5), link = [new Path2D(), new Path2D()], ring = [new Path2D(), new Path2D()], core = [new Path2D(), new Path2D()], ticks = new Map<string, Path2D>()
     const r = Math.max(1.9, W), rim = Math.max(1.3, W * .34), dots = new Path2D(); let anyDot = false
     for (const q of this.stops) {
-      const [x0, y0, x1, y1] = q.ring, tick = clamp(1 - q.k * 2, 0, 1), dot = 1 - tick, k = on && !on.has(q.id) ? 1 : 0; if (Math.max(x0, x1) < -40 || Math.min(x0, x1) > w + 40 || Math.max(y0, y1) < -40 || Math.min(y0, y1) > h + 40) continue
+      const [x0, y0, x1, y1] = q.ring, tick = clamp(1 - q.k * 2, 0, 1), dot = 1 - tick, k = (on ? !on.has(q.id) : !s.progress.stations.has(q.id)) ? 1 : 0; if (Math.max(x0, x1) < -40 || Math.min(x0, x1) > w + 40 || Math.max(y0, y1) < -40 || Math.min(y0, y1) > h + 40) continue
       if (ringed(q)) q.rings.forEach((g, i) => {
         for (const p of [ring[k], core[k]]) { p.moveTo(g[0], g[1]); p.lineTo(g[2] + .01, g[3]) }
         if (i) { const o = q.rings[i - 1]; link[k].moveTo((o[0] + o[2]) / 2, (o[1] + o[3]) / 2); link[k].lineTo((g[0] + g[2]) / 2, (g[1] + g[3]) / 2) }
@@ -525,7 +531,7 @@ export class MapEngine {
       }
     }
     // One station under two names
-    for (const [a, b] of LINKED) { const p = this.stop.get(a)?.rings[0], q = this.stop.get(b)?.rings[0], k = on && !(on.has(a) && on.has(b)) ? 1 : 0; if (p && q) { link[k].moveTo((p[0] + p[2]) / 2, (p[1] + p[3]) / 2); link[k].lineTo((q[0] + q[2]) / 2, (q[1] + q[3]) / 2) } }
+    for (const [a, b] of LINKED) { const p = this.stop.get(a)?.rings[0], q = this.stop.get(b)?.rings[0], k = (on ? !(on.has(a) && on.has(b)) : !(s.progress.stations.has(a) && s.progress.stations.has(b))) ? 1 : 0; if (p && q) { link[k].moveTo((p[0] + p[2]) / 2, (p[1] + p[3]) / 2); link[k].lineTo((q[0] + q[2]) / 2, (q[1] + q[3]) / 2) } }
     ctx.globalAlpha = small; ctx.lineCap = 'butt'; ctx.lineWidth = Math.max(1.2, W * BAR); for (const [c, p] of ticks) { ctx.strokeStyle = c; ctx.stroke(p) }
     if (anyDot) { ctx.fillStyle = page; ctx.fill(dots) } ctx.globalAlpha = 1; ctx.lineCap = 'round'
     for (const k of [1, 0]) { ctx.strokeStyle = k ? soft : ink; ctx.lineWidth = rim * 1.25; ctx.stroke(link[k]); ctx.lineWidth = r * 2; ctx.stroke(ring[k]); ctx.strokeStyle = page; ctx.lineWidth = r * 2 - rim * 2; ctx.stroke(core[k]) }
@@ -565,7 +571,7 @@ export class MapEngine {
     return f.lines.map((t, i) => { const w = this.width(t) * size, up = size * .74; return [f.align === 'center' ? v[0] - w / 2 : f.align === 'right' ? v[0] - w : v[0], v[5 + i] - up, w, up + size * (/[gjpqy]/.test(t) ? .22 : .02)] })
   }
   private textSize(z: number) { return clamp(z * TEXT, 10.5, 19) }
-  private gap(q: Stop, z: number, W: number, solved: boolean, geo: number) { const g = (q.big ? 1.25 : 1) * z; return solved ? g : Math.max(/* clear of the marker on an open station */ q.id === this.s.selectedStation ? Math.max(1.9, W) + MARK + 3 : 0, q.big || q.end ? W * .95 + 3 : (geo ? W * .5 : W * 1.15) + 3, Math.min(g, 20) * (geo ? .9 : 1)) }
+  private gap(q: Stop, z: number, W: number, solved: boolean, geo: number) { const g = (q.big ? 1.25 : 1) * z + /* run track is wider */ (this.s.progress.stations.has(q.id) ? W * (DONE - 1) / 2 + 1.2 : 0); return solved ? g : Math.max(/* clear of the marker on an open station */ q.id === this.s.selectedStation ? Math.max(1.9, W) + MARK + 3 : 0, q.big || q.end ? W * .95 + 3 : (geo ? W * .5 : W * 1.15) + 3, Math.min(g, 20) * (geo ? .9 : 1)) }
   /** How far inside the clear part of the map a box is. Negative if the panel, the screen edge or the buttons would cut it. */
   private room(b: Box, over = this.over()) {
     const i = this.s.inset, right = b[0] + b[2], low = b[1] + b[3], d = Math.min(b[0] - i.left, this.w - right, b[1], this.h - (i.bottom > 60 ? i.bottom : 0) - low)
@@ -605,13 +611,13 @@ export class MapEngine {
       if (!n.wanted && n.alpha === 0 && !(this.titled && n.from)) { this.names.delete(key); continue }
       const alpha = n.alpha * (1 - 2.8 * this.t * (1 - this.t)) * this.labelFade * clamp(1 + room / 12, 0, 1); if (alpha <= 0) continue
       if (n.wanted) this.shown.push({ id: n.q.id, box })
-      out.push({ alpha, size, f, v, still: !this.moving && !n.ds && !n.dx && !n.dy, halo: n.halo, lean: n.lean })
+      out.push({ todo: !this.s.selectedRun && !this.s.progress.stations.has(n.q.id), alpha, size, f, v, still: !this.moving && !n.ds && !n.dx && !n.dy, halo: n.halo, lean: n.lean })
     }
     return out
   }
   /** The track stops short of letters that would lie on it, so they read as well on a line that has been run. Under the circles, which stay whole. */
   private halos(names: Text[]) { const { ctx } = this, on = names.filter(n => n.halo); if (!on.length) return; ctx.strokeStyle = this.css.page; this.each(on, (t, n) => { ctx.lineWidth = HALO * n.halo * 32 / n.size; ctx.strokeText(t, 0, 0) }) }
-  private write(names: Text[]) { this.ctx.fillStyle = this.look.text; this.each(names, t => this.ctx.fillText(t, 0, 0)) }
+  private write(names: Text[]) { const todo = blend(this.look.text, this.css.page, .7); this.each(names, (t, n) => { this.ctx.fillStyle = n.todo ? todo : this.look.text; this.ctx.fillText(t, 0, 0) }) }
   private each(names: Text[], draw: (t: string, n: Text) => void) {
     const { ctx, dpr } = this; ctx.font = `500 16px ${FONT}`; ctx.textRendering = 'geometricPrecision'
     for (const n of names) { ctx.globalAlpha = n.alpha; ctx.textAlign = n.f.align; const k = n.size / 16 * dpr, long = n.lean ? Math.max(...n.f.lines.map(t => this.width(t))) : 0; n.f.lines.forEach((t, i) => { const y = n.v[5 + i] * dpr, x = n.v[0] + (n.lean ? n.lean * (long - this.width(t)) * n.size : 0); ctx.setTransform(k, 0, 0, k, x * dpr, n.still ? Math.round(y) : y); draw(t, n) }) }
