@@ -1,7 +1,7 @@
 <!doctype html><html><head><base href="/"><meta charset="utf-8"><style>
 *{box-sizing:border-box;margin:0;padding:0}
-@font-face{font-family:"Google Sans Flex";src:url('/src/fonts/google-sans-flex.woff2');font-weight:1 1000;font-stretch:25% 151%}
-body{width:600px;overflow-x:clip;font-family:"Google Sans Flex";color:var(--ink);background:var(--bg)}
+@font-face{font-family:"Google Sans";src:url('/src/fonts/google-sans.woff2');font-weight:1 1000;font-stretch:25% 151%}
+body{width:600px;overflow-x:clip;font-family:"Google Sans";color:var(--ink);background:var(--bg)}
 #top{padding:30px 32px 0}.row{display:flex;justify-content:space-between;font-weight:600;font-size:20px;padding-bottom:22px}
 .big{font-weight:700;letter-spacing:-.05em;line-height:1;white-space:pre;transform-origin:0 0}
 body{position:relative}#top{position:absolute;inset:0 0 auto;z-index:1}
@@ -18,20 +18,20 @@ import { flat, lineTitle, textOn } from '/src/lib/print/shared.ts'
 const q = new URLSearchParams(location.search), get = f => fetch('/' + f).then(r => r.json()), id = q.get('run'), $ = s => document.getElementById(s)
 const [net, routes, geo] = await Promise.all([get('data/network.json'), get('data/routes.json'), get(`geo/${id}.json`)])
 const run = net.runs.find(r => r.id === id), line = net.lines.find(l => l.id === run.line), name = i => net.stations.find(s => s.id === i).name, bg = line.color, ink = textOn(bg), ends = [name(run.from), name(run.to)], { km, ascent } = routes[id]
-document.documentElement.style.cssText = `--bg:${bg};--ink:${ink}`; await Promise.all([600, 700].map(w => document.fonts.load(`${w} 40px "Google Sans Flex"`)))
+document.documentElement.style.cssText = `--bg:${bg};--ink:${ink}`; await Promise.all([600, 700].map(w => document.fonts.load(`${w} 40px "Google Sans"`)))
 const add = (to, cls, s) => { const e = document.createElement('div'); e.className = cls; e.textContent = s; to.append(e); return e }
 const row = add($('top'), 'row', ''); for (const s of [lineTitle(line), `Run ${run.order} of ${net.runs.length}`]) row.append(Object.assign(document.createElement('span'), { textContent: s }))
 // Every line of the headline is as wide as the page, whatever it says, like a letterpress poster. Measured by its ink, not its box.
 const pen = document.createElement('canvas').getContext('2d')
 for (const s of q.get('head').split('|')) {
-  const e = add($('top'), 'big', s); pen.font = '700 200px "Google Sans Flex"'; pen.letterSpacing = '-10px'; const m = pen.measureText(s), size = Math.min(230, 200 * 536 / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight)), k = size / 200
+  const e = add($('top'), 'big', s); pen.font = '700 200px "Google Sans"'; pen.letterSpacing = '-10px'; const m = pen.measureText(s), size = Math.min(230, 200 * 536 / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight)), k = size / 200
   const down = /[gjpqy,]/.test(s) ? m.actualBoundingBoxDescent * k : 0, up = m.actualBoundingBoxAscent * k
   e.style.cssText = `font-size:${size}px;height:${up + down + 16}px;line-height:${up + down}px;margin-left:${m.actualBoundingBoxLeft * k}px`; const base = document.createRange(); base.selectNodeContents(e)
   // Put the ink's top at the top of the box.
-  e.innerHTML = ''; const svg = `<svg width="536" height="${up + down + 4}" style="display:block;overflow:visible"><text x="0" y="${up}" fill="${ink}" style="font:700 ${size}px 'Google Sans Flex';letter-spacing:${-.05 * size}px"></text></svg>`; e.innerHTML = svg; e.querySelector('text').textContent = s
+  e.innerHTML = ''; const svg = `<svg width="536" height="${up + down + 4}" style="display:block;overflow:visible"><text x="0" y="${up}" fill="${ink}" style="font:700 ${size}px 'Google Sans';letter-spacing:${-.05 * size}px"></text></svg>`; e.innerHTML = svg; e.querySelector('text').textContent = s
 }
 const over = $('top').offsetHeight
-for (const [i, n] of ends.entries()) { const e = add($('stops'), 'stop', ''); e.append(document.createElement('i')); const b = document.createElement('b'); b.textContent = n; e.append(b); pen.font = '700 60px "Google Sans Flex"'; pen.letterSpacing = '-2.7px'; b.style.fontSize = Math.min(60, 60 * 470 / pen.measureText(n).width) + 'px'; b.style.whiteSpace = 'nowrap'; }
+for (const [i, n] of ends.entries()) { const e = add($('stops'), 'stop', ''); e.append(document.createElement('i')); const b = document.createElement('b'); b.textContent = n; e.append(b); pen.font = '700 60px "Google Sans"'; pen.letterSpacing = '-2.7px'; b.style.fontSize = Math.min(60, 60 * 470 / pen.measureText(n).width) + 'px'; b.style.whiteSpace = 'nowrap'; }
 const H = 610 + over, k = 2, c = document.querySelector('canvas'), x = c.getContext('2d'); c.width = 600 * k; c.height = H * k
 const pts = geo.line.map(([a, b]) => flat(a, b)), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), [t, r, b, l] = [over + 40, 62, 160, 62]
 const s = Math.min((600 - l - r) / (x1 - x0), (H - t - b) / (y1 - y0)) * k, ox = (l + (600 - l - r) / 2) * k - s * (x0 + x1) / 2, oy = (t + (H - t - b) / 2) * k - s * (y0 + y1) / 2, view = viewOf(s, ox, oy, c.width, c.height)
@@ -46,7 +46,7 @@ const long = Math.max(...run.stations.map(() => 0), D.at(-1)), lw = (long > 4200
 const tip = f => { const d = f * D.at(-1); let i = D.findIndex(v => v >= d); if (i < 1) i = 1; const q = (d - D[i - 1]) / (D[i] - D[i - 1] || 1); return [i, [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * q, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * q]] }
 const path = f => { const [n, e] = tip(f), l = [...P.slice(0, n), e]; x.beginPath(); x.moveTo(...l[0]); for (let i = 1; i < l.length - 1; i++) x.quadraticCurveTo(...l[i], (l[i][0] + l[i + 1][0]) / 2, (l[i][1] + l[i + 1][1]) / 2); x.lineTo(...e); return e }
 const dot = (p, r, inner) => { x.beginPath(); x.arc(...p, r, 0, 7); x.fillStyle = inner; x.fill(); x.lineWidth = lw * .58; x.strokeStyle = ink; x.stroke() }
-x.font = `700 ${24 * k}px "Google Sans Flex"`; x.letterSpacing = `${-.5 * k}px`
+x.font = `700 ${24 * k}px "Google Sans"`; x.letterSpacing = `${-.5 * k}px`
 // Each name goes on whichever side covers least of the route.
 const spots = ends.map((n, i) => {
   const p = i ? P.at(-1) : P[0], w = x.measureText(n).width, h = 26 * k, g = lw + 12 * k

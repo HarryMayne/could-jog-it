@@ -1,18 +1,20 @@
 // Draws one run's route over its streets, on a single canvas. The streets are painted once into square
 // tiles, a few per frame, so moving about only ever copies pictures and draws the line and the names.
-import { door, nearest, spots, track, wx, wy, worldMetres, type LatLon, type Track } from './geo'
+import { door, nearest, passes, spots, track, wx, wy, worldMetres, type LatLon, type Track } from './geo'
 import { CELL, type Area, type Box, type Label, type Main, type Streets, type Way, type Wide } from './streets'
 
 export interface Stop { id: string; name: string; lat: number; lon: number }
 export interface Inset { top: number; right: number; bottom: number; left: number; /** buttons in the top right corner: width and height */ corner?: [number, number] }
-interface Options { route: LatLon[]; stops: Stop[]; km?: number; inset: Inset; still?: boolean; /** Metres along the route: outside this stretch it is faint, and the view fits the stretch. */ part?: [number, number]; /** Fetches a square of streets. */ cell?: (id: string) => Promise<Streets>; onview?: (v: { fit: boolean; in: boolean; out: boolean }) => void }
+interface Options { route: LatLon[]; stops: Stop[]; km?: number; inset: Inset; still?: boolean; /** Each at an index into `stops`; half way between two was taken on the way. */ photos?: { src: string; at: number }[]; onphoto?: (i: number) => void; /** Metres along the route: outside this stretch it is faint, and the view fits the stretch. */ part?: [number, number]; /** Fetches a square of streets. */ cell?: (id: string) => Promise<Streets>; onview?: (v: { fit: boolean; in: boolean; out: boolean }) => void }
 /** `ids` are the squares of streets under it and `had` which of them it shows, a bit each. */
 interface Tile { c: HTMLCanvasElement; used: number; ids: string[]; had: number; age: number; at: number }
 interface Cam { x: number; y: number; z: number }
 interface Pin { id: string; name: string; x: number; y: number; tx: number; ty: number; far: boolean; end: string; rank: number; w: number }
+/** One photo on the map, and where its picture last went. */
+interface Pic { i: number; x: number; y: number; img: HTMLImageElement; box?: Box }
 interface Name { x: number; y: number; a: number; on: boolean; text: string; w: number; aside: number /* how far the route is to one side of the street, in world units */ }
 
-const T = 512, MAX = 18.5, FONT = '"Google Sans Flex", system-ui, sans-serif'
+const T = 512, MAX = 18.5, FONT = '"Google Sans", system-ui, sans-serif'
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x))
 const ease = (t: number) => 1 - (1 - t) ** 3
 const hit = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
@@ -22,7 +24,7 @@ const ROAD = [17, 13, 9.5, 5, 0, 0], LEAST = [1.6, 1.2, .9, .8, 0, 0], FROM = [9
 const ON = [22, 19, 14, 9, 6, 6, 0, 0]
 
 export class RouteView {
-  private ctx: CanvasRenderingContext2D; private t: Track; private pins: Pin[]; private cam: Cam = { x: .5, y: .35, z: 10 }; private w = 0; private h = 0; private dpr = 1
+  private ctx: CanvasRenderingContext2D; private t: Track; private pins: Pin[]; private pics: Pic[] = []; private cam: Cam = { x: .5, y: .35, z: 10 }; private w = 0; private h = 0; private dpr = 1
   private box: Box; private all: Box | null = null; private mpw: number; private main: Main | null = null; private wide: Wide | null = null; private inset: Inset
   /** The squares of streets here now, the ones used longest ago first. */
   private cells = new Map<string, Streets>(); private going = new Set<string>(); private need: string[] = []; private missed = new Map<string, { n: number; until: number }>()
@@ -41,6 +43,7 @@ export class RouteView {
       const px = wx(s.lon), py = wy(s.lat), { x, y } = !o.part && (s.id === first || s.id === end) ? door(this.t, px, py, s.id !== first, 300 / this.mpw) : { x: px, y: py }, q = nearest(this.t, x, y)
       return { id: s.id, name: s.name, x, y, tx: q.x, ty: q.y, far: q.d * this.mpw > 22, end: s.id === first ? first === end ? 'Start and finish' : 'Start' : s.id === end ? 'Finish' : '', rank: s.id === first || s.id === end ? -1 : i, w: 0 }
     }).sort((a, b) => a.rank - b.rank)
+    this.pics = this.place(o.photos ?? [])
     const b: Box = [1, 1, 0, 0], add = (x: number, y: number) => { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y) }
     const [from, to] = o.part ?? [0, Infinity]; for (let i = 0; i < this.t.n; i++) if (this.t.at[i] >= from && this.t.at[i] <= to) add(this.t.p[i * 2], this.t.p[i * 2 + 1])
     if (o.part) for (const p of this.pins) add(p.tx, p.ty)
@@ -54,6 +57,19 @@ export class RouteView {
     const ro = new ResizeObserver(() => this.size()); ro.observe(canvas); this.off.push(() => ro.disconnect())
     document.fonts.load(`600 14px ${FONT}`).finally(() => { if (!this.dead) { this.widths.clear(); this.names = new WeakMap(); for (const p of this.pins) p.w = 0; this.wake() } })
     this.size(); if (!o.still) this.listen()
+  }
+  /** At a station a photo sits on its ring, otherwise spread along the line to the next one. The two ends go first, as they get the room. */
+  private place(photos: { src: string; at: number }[]): Pic[] {
+    if (!photos.length) return []
+    const t = this.t, at = passes(t, this.o.stops.map(s => [wx(s.lon), wy(s.lat)])), end = this.o.stops.length - 1
+    const pics = photos.map(({ src, at: a }, i): Pic => {
+      const pin = a % 1 ? undefined : this.pins.find(p => p.id === this.o.stops[a]?.id), img = new Image(); img.onload = () => this.wake(); img.src = src
+      if (pin) return { i, x: pin.x, y: pin.y, img }
+      const same = photos.flatMap((p, j) => p.at === a ? [j] : []), from = at[Math.floor(a)], to = at[Math.min(end, Math.ceil(a))], m = from + (to - from) * (same.indexOf(i) + 1) / (same.length + 1)
+      let s = 0; while (s < t.n - 2 && t.at[s + 1] < m) s++; const f = clamp((m - t.at[s]) / (t.at[s + 1] - t.at[s] || 1), 0, 1)
+      return { i, x: t.p[s * 2] + f * (t.p[s * 2 + 2] - t.p[s * 2]), y: t.p[s * 2 + 1] + f * (t.p[s * 2 + 3] - t.p[s * 2 + 1]), img }
+    })
+    return [...new Set([pics[0], pics[pics.length - 1], ...pics])]
   }
   destroy() { this.dead = true; cancelAnimationFrame(this.raf); for (const f of this.off) f(); this.clear(); this.spare = [] }
   /** The main roads to show at once, and the list of squares to fetch as they come into view. */
@@ -162,7 +178,7 @@ export class RouteView {
     })
     on('pointermove', e => {
       const was = ptr.get(e.pointerId), q = at(e)
-      if (!was) { if (e.pointerType === 'mouse') c.style.cursor = this.under(q.x, q.y) ? 'pointer' : ''; return }
+      if (!was) { if (e.pointerType === 'mouse') c.style.cursor = this.picAt(q.x, q.y) || this.under(q.x, q.y) ? 'pointer' : ''; return }
       if (!moved && Math.hypot(q.x - x0, q.y - y0) < (e.pointerType === 'mouse' ? 3 : 7) && ptr.size === 1) return
       if (!moved) { moved = true; if (ptr.size === 1) { ptr.set(e.pointerId, q); if (slide) slide.y0 = q.y; t = e.timeStamp; return } }
       this.free()
@@ -184,7 +200,8 @@ export class RouteView {
       if (moved) { if (multi || slide || e.timeStamp - t > 60 || this.still.matches) this.vel = { x: 0, y: 0 }; lastTap.t = -1e9; this.wake(); return }
       if (multi) { this.zoom(-1, x0, y0); return }
       if (slide) { lastTap.t = -1e9; this.zoom(e.shiftKey ? -1 : 1.2, x0, y0); return }
-      const q = at(e), id = this.under(q.x, q.y); if (id) { this.show(id); lastTap.t = -1e9 } else { this.hot = null; lastTap = { t: e.timeStamp, ...q }; this.wake() }
+      const q = at(e), pic = this.picAt(q.x, q.y); if (pic) { lastTap.t = -1e9; this.o.onphoto?.(pic.i); return }
+      const id = this.under(q.x, q.y); if (id) { this.show(id); lastTap.t = -1e9 } else { this.hot = null; lastTap = { t: e.timeStamp, ...q }; this.wake() }
     }
     on('pointerup', up); on('pointercancel', up)
     on('wheel', e => {
@@ -192,6 +209,7 @@ export class RouteView {
       this.free(); const from = this.wheel?.z ?? this.aim.z; this.fly = null; this.vel = { x: 0, y: 0 }; this.wheel = { z: clamp(from - clamp(d, -.8, .8), this.least(), MAX), ...q }; this.busy = performance.now(); this.wake()
     }, { passive: false })
   }
+  private picAt(x: number, y: number) { return this.pics.find(({ box: b }) => b && x > b[0] && x < b[2] && y > b[1] && y < b[3]) }
   private under(x: number, y: number) {
     let best = 24, id = ''; for (const p of this.pins) { const [a, b] = this.xy(p.x, p.y), d = Math.hypot(a - x, b - y); if (d < best) { best = d; id = p.id } }
     return id || this.labels.find(l => x > l.box[0] && x < l.box[2] && y > l.box[1] && y < l.box[3])?.id || ''
@@ -376,6 +394,7 @@ export class RouteView {
       const put = (text: string, f: string, yy: number, c: string) => { const lw = this.width(text, f); ctx.font = `${f} ${FONT}`; this.say(text, best[0] + (tw - lw) * best[2], yy, c, 5) }
       put(p.name, font, best[1] + 10, this.css.ink); if (two) put(p.end, small, best[1] + 27, this.css.muted)
     }
+    this.photos(taken, rings, r, hidden)
     for (const q of this.marks) {
       if (q.x < -40 || q.x > w + 40 || q.y < -20 || q.y > h + 20) continue
       // On the line if there is room, otherwise just beside it.
@@ -412,6 +431,27 @@ export class RouteView {
       const [x, y] = this.xy(a.x, a.y), b: Box = [x - tw / 2 - 4, y - 10, x + tw / 2 + 4, y + 10], same = where.get(a.name)
       if (same?.some(([c, d]) => Math.hypot(c - x, d - y) < 340) || !clear(b) || this.covers(b)) continue
       taken.push(b); if (same) same.push([x, y]); else where.set(a.name, [[x, y]]); ctx.font = `500 13px ${FONT}`; this.say(a.name, x - tw / 2, y, this.css.muted)
+    }
+  }
+  /** Each photo beside the place it was taken, where it covers least. Zoomed out, the ones with no room wait until there is some. */
+  private photos(taken: Box[], rings: Box[], r: number, hidden: (b: Box) => number) {
+    const { ctx, w, h } = this, still = this.o.still, size = still ? 52 : 64, far = r + size / 2 + 12, d = far * .8
+    const close: Box = [0, 0, 112, 72]   // the Close button, in the top left corner
+    for (const p of this.pics) {
+      p.box = undefined; if (!p.img.complete || !p.img.naturalWidth) continue
+      const [x, y] = this.xy(p.x, p.y); if (x < -size || x > w + size || y < -size || y > h + size) continue
+      let best: Box | undefined, least = Infinity
+      for (const [a, b] of [[0, -far], [0, far], [far, 0], [-far, 0], [d, -d], [-d, -d], [d, d], [-d, d]]) {
+        const q: Box = [x + a - size / 2, y + b - size / 2, x + a + size / 2, y + b + size / 2]; if (taken.some(o => hit(o, q)) || !still && hit(close, q) || still && (q[0] < 6 || q[1] < 6 || q[2] > w - 6 || q[3] > h - 6)) continue
+        const s = this.covers(q) + hidden(q) + 2 * rings.filter(o => hit(o, q)).length; if (s < least) { least = s; best = q }
+      }
+      // On the small picture the line matters more.
+      if (!best || still && least > 2 && p !== this.pics[0] && p !== this.pics[1]) continue
+      p.box = best; taken.push([best[0] - 3, best[1] - 3, best[2] + 3, best[3] + 3])
+      const cx = (best[0] + best[2]) / 2, cy = (best[1] + best[3]) / 2, l = Math.hypot(cx - x, cy - y), { naturalWidth: iw, naturalHeight: ih } = p.img, s = Math.min(iw, ih)
+      ctx.beginPath(); ctx.moveTo(x + (cx - x) / l * (r + 3), y + (cy - y) / l * (r + 3)); ctx.lineTo(cx, cy); ctx.strokeStyle = this.css.ink; ctx.lineWidth = 2; ctx.stroke()
+      ctx.beginPath(); ctx.roundRect(best[0] - 3, best[1] - 3, size + 6, size + 6, 17); ctx.fillStyle = this.css.page; ctx.fill()
+      ctx.save(); ctx.beginPath(); ctx.roundRect(best[0], best[1], size, size, 14); ctx.clip(); ctx.drawImage(p.img, (iw - s) / 2, (ih - s) / 2, s, s, best[0], best[1], size, size); ctx.restore()
     }
   }
   /** Roughly how much of the route runs behind a box on screen. */

@@ -21,6 +21,7 @@ Vite, Svelte 5 (runes), TypeScript, plain CSS. Hash routes, static build, GitHub
 | `public/data/network.json` | Stations, lines, runs. Built by `tools/network`. Ids are stable: never rename them |
 | `public/data/schematic.json` | Diagram layout, our own drawing |
 | `routes/<run-id>.json` | Hand-designed route specs; `tools/route.sh build <id>` writes `public/gpx` and `public/geo`; `tools/route.sh index` writes `public/data/routes.json` |
+| `src/lib/ran.json`, `public/geo/ran`, `public/gpx/ran` | The ways really run, from Garmin. Written by `tools/ran.py` |
 | `src/lib/types.ts` | The data contract. Read it first |
 | `src/lib/progress.ts` | All progress maths. Do not recompute it elsewhere |
 | `src/lib/config.ts` | Names, repos, people |
@@ -33,7 +34,7 @@ The real log and photos live in a second repo, `could-jog-it-photos` (`log.json`
 ## Design
 The map is the site. Beside it, one fixed sidebar with three tabs that never move. Home: one statement ("48 of 420 stations"), one card for the next run, then a wall of every selfie. While the next run has no date, the newest run's selfies sit above the card. Runs: every run in order, opening in place. Members: the board of people, called guests in the code. The map goes to an open run and comes back when it closes; scrolling the sidebar never moves it.
 - Tokens are in `src/app.css`. Use them; add no new colours except line colours, which mean only that line. `lineStyle` and `textOn` pick white or ink for text on a line colour.
-- Google Sans Flex (`src/fonts`, a subset with its licence) for everything. Hierarchy comes from size and weight.
+- Google Sans (`src/fonts`, a subset with its licence) for everything. Hierarchy comes from size and weight.
 - Unrun track is the line's colour at 34%. Full colour is earned by running it.
 - No boxes in boxes. A card holds text and buttons directly: never a panel, tray or framed form inside another card.
 - One plain statement per screen. No taglines, subtitles, captions that explain the page, grey asides, quotes or slogans.

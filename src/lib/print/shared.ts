@@ -5,7 +5,7 @@ import { photoUrl } from '../data'
 
 export const INK = '#121317', PAPER = '#ffffff', UNRUN = '#d3d5d9', RIVER = '#d8ecf7'
 /** Weights run from 400 to 700. The rest is for a guest's name the typeface has no letters for. */
-export const FACE = '"Google Sans Flex", system-ui, sans-serif'
+export const FACE = '"Google Sans", system-ui, sans-serif'
 export const ADDRESS = 'harrymayne.github.io/could-jog-it'
 
 export type Pt = [number, number]
@@ -28,7 +28,7 @@ export const names = (g: Guest[]) => [...new Set(g.map(x => x.name.trim()).filte
 export const joinNames = (n: string[]) => n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`
 
 /** Fonts are only fetched when used, so ask before touching a canvas. */
-export const fontsReady = () => document.fonts.load('600 16px "Google Sans Flex"').catch(() => []).then(() => document.fonts.ready)
+export const fontsReady = () => document.fonts.load('600 16px "Google Sans"').catch(() => []).then(() => document.fonts.ready)
 
 const cache = new Map<string, Promise<HTMLImageElement>>()
 export function loadPhoto(p: Photo): Promise<HTMLImageElement> {

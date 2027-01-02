@@ -68,7 +68,7 @@ async function draw() {
 }
 const { color: bg } = net.lines.find(l => l.id === run.line), lum = [1, 3, 5].map(i => parseInt(bg.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0)
 const [ink, on] = 1.05 / (lum + .05) >= 3 ? ['#ffffff', '#121317'] : ['#121317', '#ffffff']
-const font = `font-family:'Google Sans Flex','Google Sans',-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:${ink}`, fill = c => `background-color:${c};background-image:linear-gradient(${c},${c})`     // the second stops dark mode from turning it round
+const font = `font-family:'Google Sans',-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:${ink}`, fill = c => `background-color:${c};background-image:linear-gradient(${c},${c})`     // the second stops dark mode from turning it round
 const button = (to, words, back, colour, round, top) => `<tr><td style="padding-top:${top}px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="${back}" style="${fill(back)};border-radius:${round}"><a href="${esc(to)}" style="${font};display:block;padding:20px;font-size:21px;line-height:26px;font-weight:700;color:${colour};text-decoration:none">${words}</a></td></tr></table></td></tr>`
 const picture = (src, alt) => `<tr><td><a href="${esc(link)}" style="${font};font-size:26px;line-height:1.3;font-weight:700;text-decoration:none"><img src="${src}" width="600" alt="${esc(alt)}" style="display:block;width:100%;height:auto;border:0"></a></td></tr>`
 // Tables and styles on each part, because that is all some mail apps understand.

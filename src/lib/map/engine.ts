@@ -54,7 +54,7 @@ const TRACK = .74, PITCH = 1.05, TEXT = 1.12
 const BAR = .62
 // How far the marker on an open station reaches past its circle, in px.
 const MARK = 5
-const FONT = '"Google Sans Flex", system-ui, sans-serif'
+const FONT = '"Google Sans", system-ui, sans-serif'
 const LOOK = {
   light: { text: '#1b2350', ring: '#16181d', park: '#e2f1dd', edge: '#dcdfe5', faint: .34 },
   dark: { text: '#e9ecf4', ring: '#f3f4f6', park: '#1c2b22', edge: '#2c3039', faint: .42 },

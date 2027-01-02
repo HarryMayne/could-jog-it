@@ -1,7 +1,8 @@
 import { DATA_BASE } from './config'
-import type { Log, Network, RouteInfo, Run, Station, Line } from './types'
+import type { Entry, Log, Network, RouteInfo, Run, Station, Line } from './types'
 import { cleanLog, revOf } from './upload/log'
 import { logs } from './logs.svelte'
+import RAN from './ran.json'
 export const isDemo = () => new URLSearchParams(location.search).has('demo')
 const get = async <T>(u: string, init?: RequestInit): Promise<T> => { const r = await fetch(u, init); if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json() }
 /** What a new photo repo starts with. */
@@ -88,6 +89,15 @@ export async function newerLog(net: Network): Promise<Log | undefined> {
   const l = await get<unknown>(DATA_BASE + 'log.json', { cache: 'no-cache', signal: AbortSignal.timeout(20_000) }), was = JSON.stringify((newest ?? seen())?.log)
   return take(l) && JSON.stringify(l) !== was ? cleanLog(l, net) : undefined
 }
+/** The outing whose own track stands in for the planned route: one that did the whole run. See tools/ran.py. */
+export function ranOf(w: World, run: Run): { entry: Entry; km: number } | undefined {
+  const last = run.stations.length - 1, entry = w.log.entries.find(e => e.runId === run.id && Object.hasOwn(RAN, e.id) && e.done.some(([a, b]) => Math.min(a, b) <= 0 && Math.max(a, b) >= last))
+  return entry && { entry, km: (RAN as Record<string, { km: number }>)[entry.id].km }
+}
+/** Where its files are, under geo/ and gpx/. */
+export const pathOf = (w: World, run: Run) => { const r = ranOf(w, run); return r ? `ran/${r.entry.id}` : run.id }
+/** The way it was really run, if it has been, otherwise the way it is planned. */
+export const wayOf = async (w: World, run: Run): Promise<Geo | null> => { const p = pathOf(w, run); return p === run.id ? geoOf(p) : await geoOf(p).catch(() => null) ?? geoOf(run.id) }
 /** Photo paths in the log are relative to the data repo, except in the demo. */
 export interface Geo { km: number; line: [number, number][] }
 const kept = new Map<string, Promise<Geo | null>>()

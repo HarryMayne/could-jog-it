@@ -1,7 +1,7 @@
 <script lang="ts">
   import { inApp } from './helpers'
   let { id, whole = false }: { id: string; /** Said when the page is about only part of the run. */ whole?: boolean } = $props()
-  const href = $derived(`gpx/${id}.gpx`), name = $derived(`tfultra-${id}.gpx`), app = inApp()
+  const href = $derived(`gpx/${id}.gpx`), name = $derived(`tfultra-${id.replace('ran/', '')}.gpx`), app = inApp()
   let stuck = $state(0), el: HTMLElement, file: File | undefined, timer: ReturnType<typeof setTimeout> | undefined
   // `stuck` is the button's width while it says so, so other words do not change its size.
   const say = () => { stuck ||= el.offsetWidth; clearTimeout(timer); timer = setTimeout(() => stuck = 0, 6000) }

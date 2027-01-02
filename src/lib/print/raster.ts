@@ -1,5 +1,5 @@
 // The poster SVG as a big PNG. An SVG drawn as an image cannot fetch anything, so the typeface and photos go in with it.
-import face from '../../fonts/google-sans-flex.woff2?url'
+import face from '../../fonts/google-sans.woff2?url'
 import { loadPhoto } from './shared'
 
 const dataUrl = async (u: string) => { const b = await (await fetch(u)).blob(); return new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = no; r.readAsDataURL(b) }) }
@@ -13,7 +13,7 @@ async function small(src: string) {
 
 export async function posterPng(svg: SVGSVGElement): Promise<{ blob: Blob; width: number }> {
   const copy = svg.cloneNode(true) as SVGSVGElement
-  const style = document.createElementNS('http://www.w3.org/2000/svg', 'style'); style.textContent = `@font-face{font-family:"Google Sans Flex";font-weight:400 700;src:url(${await dataUrl(face)}) format("woff2")}`; copy.prepend(style)
+  const style = document.createElementNS('http://www.w3.org/2000/svg', 'style'); style.textContent = `@font-face{font-family:"Google Sans";font-weight:400 700;src:url(${await dataUrl(face)}) format("woff2")}`; copy.prepend(style)
   await Promise.all([...copy.querySelectorAll('image')].map(async i => i.setAttribute('href', await small(i.getAttribute('href')!).catch(() => ''))))
   const box = svg.viewBox.baseVal
   // 300 dpi on A2 first. Phones cap a canvas at 16.7 million pixels, which is still 300 dpi on A3.

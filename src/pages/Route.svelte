@@ -3,13 +3,14 @@
   import '../lib/ui/ui.css'
   import { onMount, untrack } from 'svelte'
   import { SITE } from '../lib/config'
-  import { geoOf, type World } from '../lib/data'
+  import { pathOf, photoUrl, ranOf, wayOf, type World } from '../lib/data'
   import { came, leave } from '../lib/router.svelte'
   import type { LatLon } from '../lib/route/geo'
   import { RouteView, type Inset } from '../lib/route/engine'
   import { loadCell, loadMain, loadWide } from '../lib/route/streets'
   import Gpx from '../lib/ui/Gpx.svelte'
-  import { lineStyle, n1, runName, stName } from '../lib/ui/helpers'
+  import { lineStyle, n1, runName, shots, stName } from '../lib/ui/helpers'
+  import Viewer from '../lib/ui/Viewer.svelte'
   let { world, id }: { world: World; id: string; query?: URLSearchParams } = $props()
   // Close goes back to whatever it was opened from: a run, Home or an invitation.
   const opened = came.from?.startsWith('#/route/') ? undefined : came.from
@@ -21,15 +22,21 @@
   const inset = $derived<Inset>(vw < 760 ? { top: 84, right: 34, bottom: 232, left: 34, corner: [68, 172] } : { top: 80, right: 100, bottom: 116, left: 100, corner: [72, 176] })
   const stops = $derived(run ? [...new Set(run.stations)].map(s => world.station.get(s)!) : [])
 
+  const ran = $derived(run && ranOf(world, run)), pics = $derived(run && ran ? shots(run, ran.entry) : [])
+  const near = (p: { at: number; loose: boolean }) => (p.loose ? 'near ' : 'at ') + stName(world, run!.stations[Math.floor(p.at)])
+  let looking = $state<number | null>(null)
+  /** Which file is showing. It changes if the run is marked or taken back while this is open. */
+  const path = $derived(run && pathOf(world, run))
+
   async function open(r: string) {
     geo = undefined; lost = false
-    try { const g = await geoOf(r); if (r === id) geo = g && g.line?.length > 1 ? g : null } catch { if (r === id) lost = true }
+    try { const g = await wayOf(world, run!); if (r === id) geo = g && g.line?.length > 1 ? g : null } catch { if (r === id) lost = true }
   }
-  $effect(() => { if (run) open(run.id) })
+  $effect(() => { if (path) untrack(() => open(run!.id)) })
   async function streets(v: RouteView) { noStreets = false; try { const s = await loadMain(); if (view === v) v.setStreets(s) } catch { if (view === v) noStreets = true } }
   $effect(() => {
     if (!canvas || !geo || !run) return
-    const v = new RouteView(canvas, { route: geo.line, km: geo.km, stops: run.stations.map(s => world.station.get(s)!), inset: untrack(() => inset), cell: loadCell, onview: x => can = x })
+    const v = new RouteView(canvas, { route: geo.line, km: geo.km, stops: run.stations.map(s => world.station.get(s)!), inset: untrack(() => inset), photos: pics.map(s => ({ src: photoUrl(s.photo.src), at: s.at })), onphoto: i => looking = i, cell: loadCell, onview: x => can = x })
     view = v; loadWide().then(d => { if (view === v) v.setWide(d) }).catch(() => {}); streets(v)
     return () => { v.destroy(); if (view === v) view = undefined }
   })
@@ -38,7 +45,7 @@
   onMount(() => { const on = () => { if (lost && run) open(run.id); else if (noStreets && view) streets(view); else view?.again() }; const seen = () => { if (!document.hidden) on() }; addEventListener('online', on); document.addEventListener('visibilitychange', seen); return () => { removeEventListener('online', on); document.removeEventListener('visibilitychange', seen) } })
 
   function key(e: KeyboardEvent) {
-    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (looking !== null || e.metaKey || e.ctrlKey || e.altKey) return
     if (e.key === 'Escape') { leave(back); return }
     if (!view || list?.contains(e.target as Node) && e.key.startsWith('Arrow')) return
     const step = e.shiftKey ? 320 : 120, k: Record<string, () => void> = { ArrowLeft: () => view!.pan(-step, 0), ArrowRight: () => view!.pan(step, 0), ArrowUp: () => view!.pan(0, -step), ArrowDown: () => view!.pan(0, step), '+': () => view!.zoom(1), '=': () => view!.zoom(1), '-': () => view!.zoom(-1), _: () => view!.zoom(-1), 0: () => view!.fit() }
@@ -62,7 +69,8 @@
     </div>
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <ol class="sr" bind:this={list} onkeydown={walk} aria-label="Stations">{#each stops as s, i (s.id)}<li><button tabindex={i === at ? 0 : -1} onfocus={e => { at = i; if (e.currentTarget.matches(':focus-visible')) view?.show(s.id) }} onclick={() => view?.show(s.id)}>{stName(world, s.id)}</button></li>{/each}</ol>
-    <div class="foot float"><b>{n1(geo.km)} km</b><Gpx id={run.id} /></div>
+    {#if pics.length}<ol class="sr" aria-label="Photos">{#each pics as p, i (p.photo.src)}<li><button onclick={() => looking = i}>Photo {near(p)}</button></li>{/each}</ol>{/if}
+    <div class="foot float"><b>{n1(geo.km)} km</b><Gpx id={path!} /></div>
     {#if noStreets}<p class="note float" role="status">The streets did not load.<button class="link tap" onclick={() => view && streets(view)}>Try again</button></p>{/if}
   {:else}
     <div class="say2" role="status">
@@ -73,6 +81,7 @@
     </div>
   {/if}
 </main>
+{#if looking !== null}<Viewer {world} shots={pics} start={looking} onclose={() => looking = null} />{/if}
 <style>
   main { position: absolute; inset: 0 0 auto; height: calc(100dvh + var(--under)); overflow: clip; background: light-dark(var(--soft), var(--page)) }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent }

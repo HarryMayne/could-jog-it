@@ -4,7 +4,7 @@
 <script lang="ts">
   // Inside an open run: mark it as done in one tap, add its photos, say who came, undo that, edit it, or set the date it is planned for.
   import { onMount, tick, untrack } from 'svelte'
-  import type { World } from '../data'
+  import { pathOf, type World } from '../data'
   import { progress } from '../progress'
   import type { Entry, Run } from '../types'
   import { hold } from '../ui/hold'
@@ -24,7 +24,7 @@
 
   // Every page makes a new one of these for each run, and a save can finish after this has gone.
   // svelte-ignore state_referenced_locally
-  const gate = new Gate(world), show = gate.show, problem = gate.problem, id = run.id
+  const gate = new Gate(world), show = gate.show, problem = gate.problem, id = run.id, file = $derived(pathOf(world, run))
   let view = $state<'idle' | 'date' | 'edit'>('idle'), pressed = $state<'edit' | 'photos' | 'date'>('edit')
   let base = $state.raw<Entry>(), files = $state.raw<File[]>([]), box: HTMLElement
   const busy = $derived(working[id]?.text || gate.busy)
@@ -110,7 +110,7 @@
           {:else if last}<button class="btn plain" disabled={!!busy} onclick={() => open(last.id)}>{label('edit', 'Edit')}</button>{/if}
           {#if unsent}<button class="btn plain" disabled={!!busy} onclick={() => open(unsent)}>{busy || 'Carry on'}</button>
           {:else if done && (fresh ?? last)}{@render photos((fresh ?? last)!, true)}
-          {:else if gpx}<a class="btn plain" href="gpx/{id}.gpx" download="tfultra-{id}.gpx">Download GPX</a>{/if}
+          {:else if gpx}<a class="btn plain" href="gpx/{file}.gpx" download="tfultra-{file.replace('ran/', '')}.gpx">Download GPX</a>{/if}
           {#if card}<CardButton {world} {run} />{/if}
         {:else}
           {#if unsent}<button class="btn" disabled={!!busy} onclick={() => open(unsent)}>{busy || 'Carry on'}</button>

@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { geoOf, type World } from '../data'
+  import { pathOf, ranOf, wayOf, type World } from '../data'
   import type { Progress } from '../progress'
-  import type { Run } from '../types'
+  import type { Entry, Run } from '../types'
   import { allDay, covered, duration, isWhole, lineName, lineStyle, list, longDate, n1, plannedDate, runKm, runName, shots, status, stName, stretch } from './helpers'
   import Done from '../upload/Done.svelte'
   import Coming from './Coming.svelte'
@@ -14,7 +14,9 @@
   const line = $derived(world.line.get(run.line)!), info = $derived(world.routes[run.id]), s = $derived(status(world, progress, run.id))
   const entries = $derived(world.log.entries.filter(e => e.runId === run.id).sort((a, b) => a.date.localeCompare(b.date)))
   const date = $derived(plannedDate(world, run.id)), next = $derived(date && s !== 'done' && !entries.some(e => e.date >= date) ? date : undefined)
-  const geo = $derived(geoOf(run.id).catch(() => null))
+  const geo = $derived(wayOf(world, run).catch(() => null)), ran = $derived(ranOf(world, run))
+  /** What was typed in, or else what the watch said. */
+  const went = (e: Entry) => e.km ?? (ran?.entry.id === e.id ? ran.km : undefined)
   const been = $derived(covered(run, entries)), pics = $derived(entries.flatMap(e => shots(run, e)))
   const place = (p: { at: number; loose: boolean }) => (p.loose ? 'Near ' : '') + stName(world, run.stations[Math.floor(p.at)])
   /** A number stays on the same line as its unit. */
@@ -26,11 +28,11 @@
     <div class="ends"><a class="btn plain" href={back}>Close</a><CardButton {world} {run} /></div>
     <h1 tabindex="-1">{runName(world, run)}</h1>
     <p>{whole(`Run ${progress.place.get(run.id)}`)}, {lineName(line)}, {whole(`${runKm(world, run)} km`)}, {whole(`${run.stations.length} stations`)}</p>
-    {#each entries as e (e.id)}<p><b>{longDate(e.date)}</b>{e.km || e.minutes ? `, ${[e.km && whole(`${n1(e.km)} km`), e.minutes && `${e.km ? 'in ' : ''}${whole(duration(e.minutes))}`].filter(Boolean).join(' ')}` : ''}{#if e.done.length && !e.done.some(([a, b]) => isWhole(run, a, b))}, {list(e.done.map(([a, b]) => stretch(world, run, a, b)))}{/if}{#if e.guests.length}, with {list(e.guests.map(g => allDay(e, g) ? g.name : `${g.name} from ${stretch(world, run, g.from, g.to)}`))}{/if}</p>{/each}
+    {#each entries as e (e.id)}<p><b>{longDate(e.date)}</b>{went(e) || e.minutes ? `, ${[went(e) && whole(`${n1(went(e)!)} km`), e.minutes && `${went(e) ? 'in ' : ''}${whole(duration(e.minutes))}`].filter(Boolean).join(' ')}` : ''}{#if e.done.length && !e.done.some(([a, b]) => isWhole(run, a, b))}, {list(e.done.map(([a, b]) => stretch(world, run, a, b)))}{/if}{#if e.guests.length}, with {list(e.guests.map(g => allDay(e, g) ? g.name : `${g.name} from ${stretch(world, run, g.from, g.to)}`))}{/if}</p>{/each}
     {#if next}<p>Planned for <b>{longDate(next)}</b></p>{:else if !entries.length}<!-- Room for its date, so marking it as done moves nothing. --><p aria-hidden="true">&nbsp;</p>{/if}
   </header>
   <div class="mark"><Done {world} {run} /></div>
-  {#await geo}<div class="row do" style="height:48px"></div>{:then g}{#if g}<div class="row do"><Gpx id={run.id} /></div>{/if}{/await}
+  {#await geo}<div class="row do" style="height:48px"></div>{:then g}{#if g}<div class="row do"><Gpx id={pathOf(world, run)} /></div>{/if}{/await}
   {#if s !== 'done'}<div class="who"><Coming {world} {run} start={inviting} parts /></div>{/if}
   {#if s !== 'done' && info?.warnings?.length}<ul>{#each info.warnings as w}<li>{w}</li>{/each}</ul>{/if}
   {#if s !== 'done'}{@render route()}{/if}
@@ -43,7 +45,7 @@
   {/if}
   {#if s === 'done'}{@render route()}{/if}
 </article>
-{#snippet route()}{#await geo then g}{#if g}<div class="route"><RoutePreview {world} {run} route={g.line} /></div>{/if}{/await}{/snippet}
+{#snippet route()}{#await geo then g}{#if g}<div class="route"><RoutePreview {world} {run} route={g.line} shots={ran && shots(run, ran.entry)} /></div>{/if}{/await}{/snippet}
 {#if open !== null}<Viewer {world} shots={pics} start={open} onclose={() => open = null} />{/if}
 <style>
   header { padding: 1rem 1.2rem 1.4rem 1.4rem; border-radius: 28px; background: var(--line); color: var(--on-line) }

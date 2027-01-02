@@ -1,7 +1,7 @@
-@font-face { font-family: 'Google Sans Flex'; font-weight: 400 700; font-display: swap; src: url('./fonts/google-sans-flex.woff2') format('woff2') }
+@font-face { font-family: 'Google Sans'; font-weight: 400 700; font-display: swap; src: url('./fonts/google-sans.woff2') format('woff2') }
 :root {
   color-scheme: light dark;
-  --body: 'Google Sans Flex', system-ui, sans-serif;
+  --body: 'Google Sans', system-ui, sans-serif;
   --page: light-dark(#ffffff, #15171c);
   --card: var(--page);
   --soft: light-dark(#f1f2f4, #262930);                    /* joined rows, quiet buttons, form fields */
